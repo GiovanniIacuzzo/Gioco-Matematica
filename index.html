@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ruscello</title>
+  <link rel="stylesheet" href="./src/web/style.css">
+  <script type="module" src="./src/web/main.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Ruscello</h1>
+      <p>Porta l’acqua ai mulini e aggira la presa.</p>
+    </header>
+    <section aria-label="Scelta della mappa">
+      <form id="seed-form" class="actions">
+        <button id="new-map" type="button">Nuova mappa</button>
+        <label>Seed <input id="seed" name="seed" maxlength="64" required></label>
+        <button id="load-map" type="submit">Carica seed</button>
+      </form>
+      <output id="generation-status" role="status"></output>
+    </section>
+    <section id="play" aria-labelledby="map-title" inert>
+      <div class="line">
+        <h2 id="map-title">La biforcazione</h2>
+        <span id="budget"></span>
+      </div>
+      <p id="objective" class="line"></p>
+      <div id="board">
+        <canvas id="map" aria-label="Mappa del ruscello vista dall’alto" aria-describedby="map-help"></canvas>
+      </div>
+      <p id="map-help">Tocca o clicca per posare un tronco, trascinalo per spostarlo. Il bordo verde indica una posizione valida. Cambia l’angolo qui sotto.</p>
+      <form id="placement" class="actions">
+        <label>Tronco <select id="selection" aria-label="Tronco"></select></label>
+        <label>X <input id="log-x" type="number" step="any" required></label>
+        <label>Y <input id="log-y" type="number" step="any" required></label>
+        <label>Angolo (°) <input id="log-angle" type="number" step="any" required></label>
+        <button id="apply" type="submit">Posa tronco</button>
+        <button id="remove" type="button">Rimuovi</button>
+      </form>
+      <div class="actions">
+        <button id="start" type="button">Avvia prova</button>
+        <button id="reset" type="button" disabled>Azzera prova</button>
+        <output id="status" role="status">Anteprima del flusso</output>
+      </div>
+    </section>
+    <section aria-labelledby="result-title">
+      <div class="line">
+        <h2 id="result-title">Bilancio della prova</h2>
+        <span id="time">—</span>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Destinazione</th><th scope="col">Acqua</th><th scope="col">Punti</th></tr></thead>
+        <tbody id="results"></tbody>
+        <tfoot><tr><th scope="row">Totale</th><td id="injected">—</td><td id="score">—</td></tr></tfoot>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
