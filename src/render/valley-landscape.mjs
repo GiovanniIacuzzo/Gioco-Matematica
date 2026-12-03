@@ -6,10 +6,36 @@ export const worldX = x => (x-800)*sx;
 export const worldZ = y => (y-400)*sx;
 const ground = (x,y)=>terrainAt(x,y)*sy;
 
+function forest(){
+  const treeData=[];
+  for(let i=0;i<600;i++){
+    const x=((i*161.803)%1590)+5,y=((i*97.73)%790)+5;
+    if(Math.abs(y-riverY(x))<130||terrainAt(x,y)<13)continue;
+    treeData.push([x,y,.11+(i%7)*.014]);
+  }
+  return treeData;
+}
+function houseOrigin(i){return [1110+i%6*29,468+Math.floor(i/6)*31];}
+
+function bakeOcclusion(columns,rows){
+  const shade=new Float32Array((columns+1)*(rows+1)).fill(1);
+  const occluders=[...forest().map(([x,y,a])=>[x,y,a*155]),
+    ...Array.from({length:12},(_,i)=>[...houseOrigin(i),22])];
+  for(const [x,y,radius] of occluders){
+    const fromX=Math.max(0,Math.floor((x-radius)/10)),toX=Math.min(columns,Math.ceil((x+radius)/10));
+    const fromY=Math.max(0,Math.floor((y-radius)/10)),toY=Math.min(rows,Math.ceil((y+radius)/10));
+    for(let j=fromY;j<=toY;j++)for(let i=fromX;i<=toX;i++){
+      const d=Math.hypot(i*10-x,j*10-y)/radius;
+      if(d<1)shade[j*(columns+1)+i]*=1-.33*(1-d)*(1-d);
+    }
+  }
+  return shade;
+}
+
 export function terrainGeometry(){
   const columns=160, rows=80, size=(columns+1)*(rows+1);
   const position=new Float32Array(size*3), colors=position.slice(), indices=[];
-  const rgb=new T.Color();
+  const rgb=new T.Color(), occlusion=bakeOcclusion(columns,rows);
   for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
     const x=i*10,y=j*10,k=j*(columns+1)+i,z=terrainAt(x,y);
     position.set([worldX(x),z*sy,worldZ(y)],3*k);
@@ -18,7 +44,7 @@ export function terrainGeometry(){
     const bank=Math.abs(y-riverY(x));
     const millrace=x>560&&x<820&&Math.abs(y-riverY(x)-62)<12;
     rgb.set(millrace?0x9a8b72:field?(Math.floor(y/10)%2?0xa9a257:0x87964e):bank<11?0x9d8b72:bank<19?0xbba675:slope>.32?0xa29482:z>28?0x617b53:0x8ca463);
-    rgb.multiplyScalar(.91+.095*Math.sin(x*.024+y*.021)**2);
+    rgb.multiplyScalar(occlusion[k]*(.91+.095*Math.sin(x*.024+y*.021)**2));
     colors.set([rgb.r,rgb.g,rgb.b],3*k);
     if(i<columns&&j<rows)indices.push(k,k+columns+1,k+1,k+1,k+columns+1,k+columns+2);
   }
@@ -35,12 +61,7 @@ function box(scene,color,x,y,z,w,h,d){
 }
 
 export function buildLandmarks(scene) {
-  const treeData=[];
-  for(let i=0;i<600;i++){
-    const x=((i*161.803)%1590)+5,y=((i*97.73)%790)+5;
-    if(Math.abs(y-riverY(x))<130||terrainAt(x,y)<13)continue;
-    treeData.push([x,y,.11+(i%7)*.014]);
-  }
+  const treeData=forest();
   const trees=new T.InstancedMesh(new T.ConeGeometry(1,2.4,6),solid(0x405e4a),treeData.length);
   const dummy=new T.Object3D();
   treeData.forEach(([x,y,a],i)=>{
@@ -50,7 +71,7 @@ export function buildLandmarks(scene) {
   const houses=new T.InstancedMesh(new T.BoxGeometry(.23,.18,.18),solid(0xffddb4),12);
   const roofs=new T.InstancedMesh(new T.ConeGeometry(.175,.145,4),solid(0xa34f44),12);
   for(let i=0;i<12;i++){
-    const x=1110+i%6*29,y=468+Math.floor(i/6)*31,z=ground(x,y);
+    const [x,y]=houseOrigin(i),z=ground(x,y);
     dummy.scale.setScalar(1);dummy.rotation.y=0;dummy.position.set(worldX(x),z+.083,worldZ(y));dummy.updateMatrix();houses.setMatrixAt(i,dummy.matrix);
     dummy.rotation.y=Math.PI/4;dummy.position.y=z+.205;dummy.updateMatrix();roofs.setMatrixAt(i,dummy.matrix);
   }

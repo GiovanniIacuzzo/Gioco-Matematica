@@ -39,3 +39,6 @@ registrazione e pesano meno di 5 MB l’uno.
 - Giorno 5. Confrontare griglie di risoluzione diversa presso la roggia e la piana.
 - Giorno 6. Tarare l’attrito e verificare il Modello con misure tenute da parte.
 - Giorno 7. Scegliere le difese con il Modello e affrontare la piena nella Realtà.
+
+Gli alberi e il villaggio usano istanze. Le ombre morbide a terra
+sono precalcolate nei colori del terreno intorno a case e alberi.
