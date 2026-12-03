@@ -1,3 +1,4 @@
+import { createForecastPlane } from "./forecast-plane.mjs";
 import { sampleCell } from "./sample-cell.mjs";
 import * as T from "../ui/vendor/three.module.min.js";
 
@@ -25,6 +26,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
   addDecoration(world, !compact);
   const waypointTextures = addWaypoints(world, waypoints);
   const markers = world.children.filter((item) => item.userData.waypoint != null);
+  const forecast = live ? createForecastPlane(world) : () => {};
   const { wheel, lock, staffs } = createFixtures(world, { wheelAt, fieldPads, sluice });
   const land = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({
     roughness: 1, vertexColors: true, side: T.DoubleSide
@@ -204,6 +206,10 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
   }
 
   return {
+    forecast(heightM, point) {
+      forecast(heightM, point);
+      changed = true;
+    },
     use(state, log = state.obstacle) {
       if (disposed) return;
       changed = true;

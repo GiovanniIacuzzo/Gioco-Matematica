@@ -11,10 +11,11 @@ visivo, commit e push su main.
 - [x] Avviare il modulo di flusso C++17 con CMake, prove native e WASM.
 
 ## 2. Motore
-- [ ] MUSCL, HLLC, SSP-RK2, Audusse, asciutto/bagnato, Manning, CFL e contorni.
-- [ ] Ritter, Stoker, Thacker, simmetria, ripetibilità, ordine misurato e benchmark.
-- [ ] Modello locale come piano e proiezioni spaziali su griglia più grossa.
-- [ ] Documentazione matematica e grafici delle verifiche.
+- [x] MUSCL, HLLC, SSP-RK2, idrostatica, asciutto/bagnato, Manning, CFL e contorni nel solutore nativo.
+- [ ] Integrare il nuovo backend nella Realtà e ritarare i sette scenari sul WASM.
+- [x] Ritter, Stoker, Thacker, simmetria, ripetibilità, ordine misurato e benchmark.
+- [x] Modello locale come piano e prova di chiusura spaziale su griglia grossa in un altro Worker.
+- [x] Documentazione matematica e grafico della convergenza.
 
 ## 3. Prestazioni
 - [ ] Accumulatore in tempo reale, campioni trasferibili e interpolazione.

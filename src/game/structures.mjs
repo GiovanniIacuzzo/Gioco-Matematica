@@ -28,3 +28,18 @@ export function rasterStructures({ cols, rows, dx }, level) {
   }
   return { inlet, outlets, drain };
 }
+
+export function createForcing(grid, level, controls, startS = 0) {
+  const { inlet, outlets, drain } = rasterStructures(grid, level);
+  const sources = new Set(inlet), sinks = outlets.map((items) => new Set(items)), drains = new Set(drain);
+  const { mill, fields, drain: outlet } = level.structures;
+  const source = (i, time, depth) => {
+    const { gate, release, irrigation } = controls();
+    if (sources.has(i)) return gate ? hydrograph(level.hydrograph, time + startS) / (inlet.length * grid.dx ** 2) : 0;
+    if (mill && sinks[0].has(i)) return -mill.ratePerS * depth;
+    if (fields && irrigation >= 0 && sinks[irrigation].has(i)) return -fields.ratePerS * depth;
+    if (outlet && drains.has(i)) return -(release ? outlet.openPerS ?? 0 : outlet.closedPerS) * depth;
+    return 0;
+  };
+  return { inlet, outlets, source };
+}

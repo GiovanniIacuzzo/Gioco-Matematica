@@ -6,3 +6,7 @@ export function projectReading(history, window, horizon, key = "height") {
   return { from: first.time, time: last.time, start: last[key], until: last.time + horizon,
     slope, target: last[key] + horizon * slope };
 }
+
+export function forecastAt(projection, time) {
+  return projection.start + projection.slope * (time - projection.time);
+}

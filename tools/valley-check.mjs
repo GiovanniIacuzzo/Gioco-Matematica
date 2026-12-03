@@ -56,6 +56,15 @@ async function trial(level, win, size = viewport) {
         await id("lens-action").click();
         await id("ghost-play").click();
         await page.waitForFunction(() => document.querySelector("#trace-info").textContent.startsWith("Fantasma"));
+        if (level.teaching.forecast === "recent") {
+          const time = await id("round-clock").textContent();
+          await id("model-gate").click();
+          await page.getByText(/griglia grossa…|28×14 celle/).first().waitFor();
+          await page.getByText(/28×14 celle/).waitFor();
+          assert.equal(await id("round-clock").textContent(), time);
+          await id("ghost-play").click();
+          await page.waitForFunction(() => document.querySelector("#trace-info").textContent.includes("quota locale"));
+        }
         await page.screenshot({path: `${output}/${level.id}-modello.png`});
         await id("lens-action").click();
         await clickAction();

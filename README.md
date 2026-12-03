@@ -36,5 +36,6 @@ Con il server attivo, `npm run check` scrive video e schermate in
 | `src/render` e `src/ui` | Diorama, input, HUD, salvataggi e Quaderno. |
 
 Il modulo WebAssembly si compila con `emcmake cmake -S engine -B build/wasm`
-seguito da `cmake --build build/wasm`. Per ora verifica la faccia numerica,
-mentre le sette partite usano il solutore di riferimento. [Architettura](docs/architettura.md) · [Verifiche numeriche](docs/laboratorio-numerico.md)
+seguito da `cmake --build build/wasm`. Il modulo verifica anche il bilancio della griglia, mentre le sette partite
+usano ancora il solutore di riferimento. Il benchmark nativo si avvia con
+`build/native/hydraulic_bench`. [Architettura](docs/architettura.md) · [Modello matematico](docs/modello-matematico.md)

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="255" viewBox="0 0 510 255" role="img" aria-labelledby="title description">
+  <title id="title">Convergenza del solutore nativo su un’onda regolare</title>
+  <desc id="description">L’errore scende da 0,000603 a 0,000168 a 0,0000448 con 64, 128 e 256 celle.</desc>
+  <rect x="1" y="1" width="508" height="253" rx="12" fill="#162e38"/>
+  <g font-family="system-ui,sans-serif" fill="#fff2dc">
+    <text x="20" y="29" font-size="16" font-weight="700">Errore L¹ · asse verticale logaritmico</text>
+    <g font-size="12">
+      <text x="30" y="63">10⁻³</text><text x="30" y="154">10⁻⁴</text>
+      <text x="98" y="225">64</text><text x="241" y="225">128</text>
+      <text x="392" y="225">256 celle</text>
+    </g>
+    <g stroke="#648891" stroke-width="1">
+      <path d="M75 58H479M75 149H479" opacity=".55"/>
+      <path d="M75 54V200H479" fill="none"/>
+    </g>
+    <path d="M106 78L249 129L400 181" fill="none" stroke="#92e7d2" stroke-width="3"/>
+    <g fill="#ffd7a3"><circle cx="106" cy="78" r="5"/><circle cx="249" cy="129" r="5"/><circle cx="400" cy="181" r="5"/></g>
+  </g>
+</svg>

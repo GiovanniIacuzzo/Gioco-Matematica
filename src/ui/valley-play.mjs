@@ -1,7 +1,7 @@
 import { paintPlanimetry } from "../render/planimetry.mjs";
 import { renderHUD } from "./valley-hud.mjs";
 import { village } from "../game/structures.mjs";
-import { projectReading } from "../game/forecast.mjs";
+import { forecastAt, projectReading } from "../game/forecast.mjs";
 import { math, sampleText } from "./math-display.mjs";
 import { drawTrace, fmt } from "./valley-trace.mjs";
 
@@ -11,7 +11,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
   let worker, scene, level, state, timer, replay, epoch = 0, pending = false;
   let running = false, rapid = false, model = false, tool, angle, actions, prediction, ghost, history;
   let rotationTimer;
-  let stakes = [], stage = 0, virtualGate = false;
+  let stakes = [], stage = 0, coarseWorker, coarseId = 0;
   const isDrain = () => Boolean(level?.structures.drain?.openPerS);
   const isGate = () => Boolean(level?.structures.inletGate);
   const isFields = () => Boolean(level?.structures.fields);
@@ -76,10 +76,6 @@ export function createPlay($, { onEnd, lesson, cue }) {
     const sample = $("model-time").valueAsNumber;
     const readings = state.history.slice(0, sample + 1);
     prediction = projectReading(readings, window, $("model-horizon").valueAsNumber * .125);
-    if (prediction && virtualGate) {
-      prediction.bend = Math.min(prediction.until, prediction.time + .75);
-      prediction.target = prediction.start + prediction.slope * (prediction.bend - prediction.time);
-    }
     if (!prediction) {
       narrate("Fai scorrere un po’ d’acqua. Servono due misure.");
       return;
@@ -101,12 +97,10 @@ export function createPlay($, { onEnd, lesson, cue }) {
       const time = $("model-time");
       time.max = Math.max(1, state.history.length - 1);
       time.value = time.max;
-      virtualGate = false;
       $("model-gate").hidden = !isGate();
-      $("model-gate").setAttribute("aria-pressed", "false");
-      $("model-gate").textContent = "Prova la chiusura nel Modello";
+      $("model-gate").textContent = "Prova la chiusura su griglia grossa";
     }
-    clearInterval(ghost);
+    stopProjection();
     $("model-controls").hidden = !model;
     $("cell-reading").hidden = !model;
     $("lens-action").setAttribute("aria-pressed", String(model));
@@ -121,20 +115,15 @@ export function createPlay($, { onEnd, lesson, cue }) {
 
   function animateGhost() {
     if (!model || !prediction) return;
-    clearInterval(ghost);
-    const original = state.field, start = prediction;
+    stopProjection();
+    paintField(state);
+    const start = prediction;
     let frame = 0;
     ghost = setInterval(() => {
-      const ratio = ++frame / 12;
-      const time = ratio * (start.until - start.time);
-      const change = start.slope * Math.min(time, (start.bend ?? start.until) - start.time);
-      const depth = original.depth.map((h, i) => {
-        const x = (i % original.cols + .5) * 4 / original.cols;
-        const y = (Math.floor(i / original.cols) + .5) * 2 / original.rows;
-        return Math.max(0, h + change * Math.exp(-((x - village[0]) ** 2 + (y - village[1]) ** 2) / .32));
-      });
-      paintField({ ...state, field: { ...original, depth } }, true);
-      $("trace-info").textContent = `Fantasma · +${fmt(ratio * (start.until - start.time))} s · ${fmt(start.start + change,3)} m`;
+      const time = start.time + (++frame / 12) * (start.until - start.time);
+      const height = forecastAt(start, time);
+      scene?.forecast(height, village);
+      $("trace-info").textContent = `Fantasma · +${fmt(time - start.time)} s · quota locale ${fmt(height,3)} m`;
       if (frame === 12) clearInterval(ghost);
     }, 64);
   }
@@ -217,17 +206,35 @@ export function createPlay($, { onEnd, lesson, cue }) {
   $("gate-action").addEventListener("click", () => act("gate"));
   $("drain-action").addEventListener("click", () => act("drain"));
   $("lens-action").addEventListener("click", () => toggleModel());
-  for (const id of ["model-window", "model-horizon", "model-time"]) $(id).addEventListener("input", () => {
+  function stopProjection() {
     clearInterval(ghost);
+    coarseWorker?.terminate();
+    coarseWorker = null;
+    coarseId += 1;
+    scene?.forecast(null, village);
+  }
+  for (const id of ["model-window", "model-horizon", "model-time"]) $(id).addEventListener("input", () => {
+    stopProjection();
     paintField(state);
     updateProjection();
   });
   $("model-gate").addEventListener("click", () => {
-    virtualGate = !virtualGate;
-    $("model-gate").setAttribute("aria-pressed", String(virtualGate));
-    $("model-gate").textContent = virtualGate ? "Nel Modello: chiusura, inerzia 0,75 s" : "Prova la chiusura nel Modello";
-    updateProjection();
-    animateGhost();
+    if (!model || !state) return;
+    stopProjection();
+    const id = coarseId;
+    coarseWorker = new Worker(new URL("../sim/coarse-worker.ts", import.meta.url), { type: "module" });
+    $("trace-info").textContent = "Calcolo la chiusura su una griglia grossa…";
+    coarseWorker.addEventListener("message", ({ data }) => {
+      if (!model || data.id !== coarseId) return;
+      coarseWorker.terminate();
+      coarseWorker = null;
+      if (data.error) { $("trace-info").textContent = data.error; return; }
+      paintField({ ...state, field: data.field }, true);
+      $("trace-info").textContent = `Paratoia chiusa nel Modello · ${data.field.cols}×${data.field.rows} celle · quota ${fmt(data.etaM,3)} m a ${fmt(data.field.time)} s`;
+    });
+    coarseWorker.postMessage({ id, levelId: level.id, field: state.field,
+      horizonS: $("model-horizon").valueAsNumber * .125,
+      controls: { gate: false, release: state.release, irrigation: state.irrigation, log: state.log } });
   });
   $("ghost-play").addEventListener("click", animateGhost);
   $("round-play").addEventListener("click", () => {
@@ -242,7 +249,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
 
   function close() {
     epoch += 1;
-    clearTimeout(timer); clearTimeout(rotationTimer); rotationTimer = null; clearInterval(ghost); clearInterval(replay);
+    clearTimeout(timer); clearTimeout(rotationTimer); rotationTimer = null; stopProjection(); clearInterval(replay);
     worker?.terminate(); worker = null;
     scene?.destroy(); scene = null;
     state = null; running = false;

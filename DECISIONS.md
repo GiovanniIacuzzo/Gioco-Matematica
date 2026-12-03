@@ -81,3 +81,5 @@
 - Il Worker TypeScript è il primo confine strict. Trasferisce quattro buffer Float32 per la scena. La precisione Float64 del riferimento e il bilancio restano nella simulazione. La migrazione strict della UI e il riuso dei buffer rimangono in roadmap.
 - Il modulo C++ usa CMake, doctest ed Embind. Il primo modulo numerico verificato è la faccia idrostatica con HLLC. Il gioco usa ancora lo schema JavaScript a volumi finiti di primo ordine durante la validazione del porting.
 - Pages riusa la build prodotta dalla verifica. L’installazione delle dipendenze riguarda sviluppo e CI, mentre il gioco pubblicato resta statico.
+- La lente distingue il piano della proiezione locale da una simulazione spaziale esplicita. Il piano usa lo stesso valore della retta. La griglia grossa usa il riferimento della partita in un Worker separato e applica soltanto lì la chiusura ipotetica.
+- Il porting C++ include griglia, flussi, SSP-RK2, contorni e benchmark. Si mantiene il riferimento JavaScript nelle partite finché il backend WASM e la taratura della valle non superano un collaudo congiunto.

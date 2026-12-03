@@ -34,7 +34,7 @@ export function drawTrace(node, level, history, forecast, alternate) {
   keys.forEach((key,i) => line(history.map((p)=>[p.time,value(p,key)]).filter(([,h])=>Number.isFinite(h)), ["#a9edde","#ffdb9a"][i]));
   if (alternate) line([[alternate.time,alternate.start],[alternate.until,alternate.target]], "#90bac9",true);
   if (forecast) {
-    line([[forecast.time,forecast.start],[forecast.bend ?? forecast.until,forecast.target],[forecast.until,forecast.target]],"#fce7a8",true);
+    line([[forecast.time,forecast.start],[forecast.until,forecast.target]],"#fce7a8",true);
     for (const t of [forecast.from, forecast.time]) {
       const reading = history.find((p) => p.time === t);
       if (reading) add("circle",{cx:X(t),cy:Y(reading.height),r:4,fill:"#fce7a8"});

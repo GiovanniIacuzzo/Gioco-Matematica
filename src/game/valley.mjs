@@ -1,7 +1,7 @@
 import { shallowWater } from "../core/saint-venant.mjs";
 import { heightmap } from "../content/valley.mjs";
 import { failure } from "./objectives.mjs";
-import { hydrograph, rasterStructures, village } from "./structures.mjs";
+import { createForcing, village } from "./structures.mjs";
 import { projectReading } from "./forecast.mjs";
 
 export const interval = .125;
@@ -11,23 +11,15 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function makeValley(level) {
   const grid = heightmap(level.map);
   const { cols, rows, dx, bed } = grid;
-  const { inlet, outlets, drain } = rasterStructures(grid, level);
-  const { log: canLog, stakes: canMeasure, inletGate, mill, fields, drain: outlet } = level.structures;
+  const { log: canLog, stakes: canMeasure, inletGate, fields, drain: outlet } = level.structures;
   const peak = level.objectives.find(({ kind }) => kind === "timedDrain");
   let gate = true, release = false, irrigation = -1, log = null, peakRelease = false;
   let previous = [0, 0], water = [0, 0], flow = 0, result = null;
   const history = [];
   let stakes = [];
-  const sources = new Set(inlet), sinks = outlets.map((items) => new Set(items)), drains = new Set(drain);
-  const model = shallowWater({ ...grid, trackSources: true, manning: .025,
-    source(i, t, h) {
-      if (sources.has(i)) return gate ? hydrograph(level.hydrograph, t) / (inlet.length * dx ** 2) : 0;
-      if (mill && sinks[0].has(i)) return -mill.ratePerS * h;
-      if (fields && irrigation >= 0 && sinks[irrigation].has(i)) return -fields.ratePerS * h;
-      if (outlet && drains.has(i)) return -(release ? outlet.openPerS ?? 0 : outlet.closedPerS) * h;
-      return 0;
-    }
-  });
+  const controls = { gate, release, irrigation };
+  const { inlet, outlets, source } = createForcing(grid, level, () => controls);
+  const model = shallowWater({ ...grid, trackSources: true, manning: .025, source });
   const point = ([x,y]) => clamp(Math.floor(y / dx),0,rows-1) * cols + clamp(Math.floor(x / dx),0,cols-1);
   function measure(state) {
     const surface = (at) => state.depth[point(at)] + bed[point(at)];
@@ -69,6 +61,7 @@ export function makeValley(level) {
       }
     }
     if (kind === "field" && fields && Number.isInteger(value) && value >= 0 && value < fields.at.length) irrigation = irrigation === value ? -1 : value;
+    Object.assign(controls, { gate, release, irrigation });
   }
   function view() {
     return { field: state, reading: history.at(-1), history: history.slice(), stakes, log, gate, release, irrigation, result };
