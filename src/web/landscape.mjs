@@ -23,12 +23,13 @@ const gravel = [[123, 108, 80], [153, 135, 99], [181, 159, 112]];
 const water = [[86, 175, 161], [52, 148, 153], [34, 123, 142], [24, 93, 122], [17, 72, 103]];
 const choose = (palette, value) => palette[Math.min(palette.length - 1, Math.floor(value * palette.length))];
 
-export function createLandscape(context, level, width, height) {
+export function createLandscape(context, level, width, height, chapter = 0) {
   const land = context.createImageData(width, height);
   const surface = context.createImageData(width, height);
   const wet = new Uint8Array(width * height);
   const samples = [];
   const rocks = [];
+  const plants = [];
   const { cols, rows } = level.grid;
   const cellIndex = (x, y) => Math.max(0, Math.min(rows - 1, y)) * cols + Math.max(0, Math.min(cols - 1, x));
   const fixtures = [level.source, ...level.outlets];
@@ -51,7 +52,17 @@ export function createLandscape(context, level, width, height) {
       else color = choose(gravel, texture);
 
       land.data.set(color, i * 4);
+      if (chapter) {
+        land.data[i * 4] = color[0] * (chapter === 2 ? 0.79 : 1.08);
+        land.data[i * 4 + 1] = color[1] * (chapter === 2 ? 0.82 : 0.92);
+        land.data[i * 4 + 2] = color[2] * (chapter === 2 ? 1.10 : 0.87);
+      }
       land.data[i * 4 + 3] = 255;
+
+      if (bank > 40 && px > 16 && px < width - 16 && py > 18 && py < height - 14 &&
+          px % 34 === 0 && py % 24 === 0 && fine > 0.22) {
+        plants.push({ px, py, size: fine > 0.63 ? 10 : 5, seed: coarse });
+      }
 
       const shore = bank > -5 && bank < 2;
       if (px % 21 === 0 && py % 19 === 0 && (shore || (bank > 18 && bank < 38)) && fine > 0.32 &&
@@ -71,6 +82,26 @@ export function createLandscape(context, level, width, height) {
         a: cellIndex(cx, cy), b: cellIndex(cx + 1, cy), c: cellIndex(cx, cy + 1), d: cellIndex(cx + 1, cy + 1),
         u, v
       });
+    }
+  }
+
+  function tile(x, y, color) {
+    land.data.set(color, (y * width + x) * 4);
+  }
+  for (const { px, py, size, seed } of plants) {
+    const crown = chapter === 2 ? [46, 75, 67] : chapter === 1 ? [88, 104, 49] : [47, 94, 62];
+    for (let y = -size; y <= size; y += 1) {
+      for (let x = -size; x <= size; x += 1) {
+        const d = Math.hypot(x, y * 1.2);
+        if (d > size - (noise(x + px, y + py) > 0.65 ? 1 : 0)) continue;
+        const light = y < -2 ? 14 : d > size - 2 ? -13 : 0;
+        tile(px + x, py + y, crown.map((value) => value + light));
+      }
+    }
+    for (let i = 0; i < 5; i += 1) {
+      const x = px + (i % 3) * 4 - 5;
+      const y = py + 7 + Math.floor(i / 3) * 2;
+      if (seed > 0.36) tile(x, y, chapter === 2 ? [191, 157, 177] : [237, 191, 111]);
     }
   }
 

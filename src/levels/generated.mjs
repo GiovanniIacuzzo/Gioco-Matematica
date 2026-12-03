@@ -145,3 +145,8 @@ export function generateChallenge(requestedSeed) {
   if (!challenge) throw new Error("La mappa di riserva non è valida.");
   return { ...challenge, seed: reserveSeed, attempt: 0 };
 }
+
+export function seededDefinition(seed, attempt, maxLogs) {
+  const candidate = attempt === 0 ? seed : seed + "~" + attempt;
+  return { ...terrainFor(candidate).definition, maxLogs };
+}

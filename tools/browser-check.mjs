@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { compileLevel } from "../src/core/level.mjs";
+import { award } from "../src/core/learning.mjs";
+import { runSimulation } from "../src/core/simulation.mjs";
+import { campaign } from "../src/levels/campaign.mjs";
+import { witnesses } from "./witnesses.mjs";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const base = process.env.RUSCELLO_URL ?? "http://127.0.0.1:8000";
+const output = process.env.RUSCELLO_SCREENSHOTS ?? "/tmp/ruscello-screenshots";
+await mkdir(output, { recursive: true });
+
+const browser = await chromium.launch();
+const errors = [];
+try {
+  for (const [label, width, height] of [["desktop", 1280, 800], ["lim", 1920, 1080], ["telefono", 390, 844]]) {
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: label === "telefono" });
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    await page.goto(base);
+    await page.screenshot({ path: `${output}/${label}-titolo.png` });
+    await page.getByRole("button", { name: "Gioca" }).click();
+    await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
+    await page.screenshot({ path: `${output}/${label}-mappa.png` });
+    if (label !== "desktop") {
+      const contentWidth = await page.locator("body").evaluate((body) => body.scrollWidth);
+      assert.ok(contentWidth <= width, `Overflow della pagina su ${label}`);
+      await page.close();
+      continue;
+    }
+
+    async function place(log, defaultAngle) {
+      const map = page.locator("#map");
+      await map.scrollIntoViewIfNeeded();
+      const bounds = await map.boundingBox();
+      const sx = bounds.width / 900;
+      const sy = bounds.height / 460;
+      const x = bounds.x + log.x * sx;
+      const y = bounds.y + log.y * sy;
+      await page.mouse.click(x, y);
+      const handle = page.locator("#rotate-handle");
+      const anchor = await handle.boundingBox();
+      assert.ok(anchor);
+      const hx = anchor.x + anchor.width / 2;
+      const hy = anchor.y + anchor.height / 2;
+      const initial = Math.atan2((hy - y) / sy, (hx - x) / sx);
+      const desired = initial + log.angle - defaultAngle;
+      await page.mouse.move(hx, hy);
+      await page.mouse.down();
+      await page.mouse.move(x + sx * 57 * Math.cos(desired), y + sy * 57 * Math.sin(desired), { steps: 6 });
+      await page.mouse.up();
+    }
+
+    for (const [index, item] of campaign.entries()) {
+      const level = compileLevel(item.definition);
+      const winning = witnesses(item).findLast((logs) => award(item, runSimulation(level, logs), logs)[0]);
+      for (const log of winning) await place(log, level.log.angle);
+      await page.getByRole("button", { name: "Avvia prova" }).click();
+      await page.getByRole("button", { name: "Velocità ×2" }).click();
+      await page.getByRole("heading", { name: "Ce l’hai fatta!" }).waitFor();
+      if (index === 0) await page.screenshot({ path: `${output}/desktop-risultato.png` });
+      await page.locator("#next").click();
+    }
+    await page.getByRole("button", { name: "Quaderno" }).click();
+    assert.equal(await page.locator("#book-entries article").count(), campaign.length);
+    await page.close();
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

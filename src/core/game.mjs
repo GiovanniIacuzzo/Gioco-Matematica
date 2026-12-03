@@ -48,6 +48,7 @@ export function createGame(level) {
     moveLog: (index, x, y) => updateLog(index, { x, y }),
     rotateLog: (index, angle) => updateLog(index, { angle }),
     updateLog, removeLog, start, advance, reset,
+    restorePlacement: (logs) => changePlacement(logs.map((log) => ({ ...log }))),
     preview: () => runSimulation(level, placement),
     result: () => round?.snapshot() ?? null,
     placement: () => placement.map((log) => ({ ...log })),

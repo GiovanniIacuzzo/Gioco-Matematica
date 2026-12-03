@@ -58,13 +58,13 @@ function collectWakes({ cols, cellSize, depth, flowX, flowY }) {
   return result;
 }
 
-export function createMap(canvas, level) {
+export function createMap(canvas, level, chapter = 0) {
   const context = canvas.getContext("2d");
   const buffer = document.createElement("canvas");
   const width = buffer.width = Math.ceil(level.width / pixelSize);
   const height = buffer.height = Math.ceil(level.height / pixelSize);
   const pixels = buffer.getContext("2d");
-  const landscape = createLandscape(pixels, level, width, height);
+  const landscape = createLandscape(pixels, level, width, height, chapter);
   const fixtures = locateFixtures(level);
   const turn = new Map();
   let rates = new Map();
@@ -73,6 +73,7 @@ export function createMap(canvas, level) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const rocks = new Image();
   let scene;
+  let dirty = false;
   let wakes = [];
   let lastFrame = 0;
 
@@ -100,8 +101,73 @@ export function createMap(canvas, level) {
     pixels.globalAlpha = 1;
   }
 
+  function paintTools() {
+    const { grid, vectors, point, keyboard, marker } = scene.tools ?? {};
+    const sx = canvas.width / level.width;
+    const sy = canvas.height / level.height;
+    context.save();
+    context.setTransform(sx, 0, 0, sy, 0, 0);
+    if (grid) {
+      context.strokeStyle = "#e7f8d67a";
+      context.fillStyle = "#172f27";
+      context.font = "bold 12px monospace";
+      context.lineWidth = 1;
+      for (let x = 0; x < level.width; x += 50) {
+        context.beginPath(); context.moveTo(x, 0); context.lineTo(x, level.height); context.stroke();
+        context.fillRect(x + 2, 114, 28, 15); context.fillStyle = "#fff3d4"; context.fillText(x, x + 3, 125);
+        context.fillStyle = "#172f27";
+      }
+      for (let y = 50; y < level.height; y += 50) {
+        context.beginPath(); context.moveTo(0, y); context.lineTo(level.width, y); context.stroke();
+        context.fillRect(4, y + 2, 28, 15); context.fillStyle = "#fff3d4"; context.fillText(y, 5, y + 14);
+        context.fillStyle = "#172f27";
+      }
+    }
+    if (vectors) {
+      context.strokeStyle = "#e6ffe5";
+      context.lineWidth = 1.5;
+      for (let i = 0; i < wakes.length; i += 1) {
+        const { x, y, dx, dy, rate } = wakes[i];
+        if (i % 3 || rate < 0.07) continue;
+        context.save();
+        context.translate(x * pixelSize, y * pixelSize);
+        context.rotate(Math.atan2(dy, dx));
+        const length = Math.min(13, 5 + rate * 2);
+        context.beginPath();
+        context.moveTo(-2, 0); context.lineTo(length, 0);
+        context.lineTo(length - 4, -3); context.moveTo(length, 0); context.lineTo(length - 4, 3);
+        context.stroke();
+        context.restore();
+      }
+    }
+    const selectedLog = scene.candidate?.log ?? scene.logs[scene.selected];
+    if (grid && selectedLog) {
+      const { x, y, angle, length } = selectedLog;
+      const dx = Math.cos(angle) * length / 2;
+      const dy = Math.sin(angle) * length / 2;
+      context.setLineDash([4, 3]);
+      context.strokeStyle = "#ffe99a";
+      context.lineWidth = 2;
+      context.beginPath(); context.moveTo(x - dx, y - dy); context.lineTo(x + dx, y - dy); context.lineTo(x + dx, y + dy); context.stroke();
+      context.setLineDash([]);
+    }
+    for (const cursor of [marker, keyboard ? point : null]) {
+      if (!cursor) continue;
+      context.strokeStyle = "#192d25";
+      context.lineWidth = 5;
+      context.strokeRect(cursor.x - 12, cursor.y - 12, 24, 24);
+      context.strokeStyle = "#ffe29b";
+      context.lineWidth = 2;
+      context.strokeRect(cursor.x - 12, cursor.y - 12, 24, 24);
+      context.beginPath(); context.moveTo(cursor.x - 6, cursor.y); context.lineTo(cursor.x + 6, cursor.y);
+      context.moveTo(cursor.x, cursor.y - 6); context.lineTo(cursor.x, cursor.y + 6); context.stroke();
+    }
+    context.restore();
+  }
+
   function paint(now = performance.now()) {
     if (!scene) return;
+    dirty = false;
     const elapsed = motion.matches || !lastFrame ? 0 : Math.max(0, Math.min(64, now - lastFrame));
     lastFrame = now;
     streamTime += elapsed;
@@ -110,6 +176,47 @@ export function createMap(canvas, level) {
     }
     landscape.paint();
     drawWakes(streamTime);
+    for (let i = 45; i < wakes.length; i += 125) {
+      const wake = wakes[i];
+      const glide = ((streamTime * 0.0015 + i) % 8) - 4;
+      const x = wake.x + wake.dx * glide;
+      const y = wake.y + wake.dy * glide;
+      wetPixel(x, y, "#265553");
+      wetPixel(x - wake.dx, y - wake.dy, "#4e8d82");
+      wetPixel(x - 2 * wake.dx - wake.dy, y - 2 * wake.dy + wake.dx, "#3d726c");
+    }
+    const frogRock = landscape.rocks.find(({ shore, x }) => shore && x > width * 0.3);
+    if (frogRock) {
+      const leap = streamTime % 5500 > 5200 ? 2 : 0;
+      const x = frogRock.x + 3;
+      const y = frogRock.y - 3 - leap;
+      pixels.fillStyle = "#304e39";
+      pixels.fillRect(x - 2, y + 1, 6, 2);
+      pixels.fillStyle = "#a9c46d";
+      pixels.fillRect(x - 1, y, 4, 2);
+      pixels.fillStyle = "#e3d597";
+      pixels.fillRect(x, y, 1, 1);
+      pixels.fillRect(x + 2, y, 1, 1);
+    }
+    if (chapter < 2) {
+      for (let i = 0; i < 3; i += 1) {
+        const x = 20 + i * 19 + Math.floor((streamTime * 0.009) % Math.max(1, width - 95));
+        const y = 27 + i * 8 + Math.round(3 * Math.sin(x / 8));
+        const wing = Math.floor(streamTime / 110 + i) % 2 ? -1 : 1;
+        pixels.fillStyle = "#2f4939";
+        pixels.fillRect(x, y, 3, 1);
+        pixels.fillRect(x - 2, y + wing, 2, 1);
+        pixels.fillRect(x + 3, y + wing, 2, 1);
+      }
+    }
+    if (chapter === 2) {
+      for (let i = 1; i < 7; i += 1) {
+        const x = 25 + i * 58 + Math.floor(4 * Math.sin(streamTime * 0.001 + i));
+        const y = 18 + (i * 43) % (height - 36);
+        pixels.fillStyle = "#dccd83";
+        pixels.fillRect(x, y, 1, 1);
+      }
+    }
     if (rocks.complete && rocks.naturalWidth) {
       pixels.imageSmoothingEnabled = false;
       for (const rock of landscape.rocks) {
@@ -129,6 +236,7 @@ export function createMap(canvas, level) {
     }
     context.imageSmoothingEnabled = false;
     context.drawImage(buffer, 0, 0, canvas.width, canvas.height);
+    paintTools();
   }
 
   function resize() {
@@ -154,7 +262,7 @@ export function createMap(canvas, level) {
       motion.removeEventListener("change", onMotionChange);
       rocks.onload = null;
     },
-    draw(state, logs, selected, candidate) {
+    draw(state, logs, selected, candidate, tools) {
       if (scene?.state !== state) {
         landscape.update(state.spatial.depth);
         wakes = collectWakes(state.spatial);
@@ -170,11 +278,11 @@ export function createMap(canvas, level) {
         if (state.time < previousStateTime) turn.clear();
         previousStateTime = state.time;
       }
-      scene = { state, logs, selected, candidate };
-      paint();
+      scene = { state, logs, selected, candidate, tools };
+      dirty = true;
     },
     animate(now) {
-      if (!motion.matches && wakes.length && now - lastFrame >= 1000 / 30) paint(now);
+      if (dirty || (!motion.matches && wakes.length && now - lastFrame >= 1000 / 60 - 1)) paint(now);
     },
     point(event) {
       const bounds = canvas.getBoundingClientRect();
