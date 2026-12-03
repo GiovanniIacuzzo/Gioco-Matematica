@@ -32,8 +32,13 @@ jobs:
           cmake --build build/wasm
           node tools/wasm-check.mjs
       - run: npm run build
-      - name: Prepara Chromium
-        run: npx playwright install --with-deps chromium
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-shell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Prepara Chromium Headless Shell
+        timeout-minutes: 4
+        run: npx playwright install --only-shell chromium
       - name: Registra vittorie e sconfitte
         run: |
           npm exec vite preview -- --host 127.0.0.1 --port 8000 --strictPort > "$RUNNER_TEMP/ruscello.log" 2>&1 &
