@@ -46,3 +46,9 @@
 - Il viaggio in sei capitoli è l’ingresso principale. Le vecchie sfide idrauliche restano un archivio giocabile, così i salvataggi scolastici precedenti mantengono significato.
 - Ogni tappa evidenzia un passaggio del ciclo. Le figure della derivata, dell’integrale e dell’ODE usano gli stessi numeri del problema. Nel teorema fondamentale, la figura del volume compare dopo la scelta.
 - I dati di calibrazione sono letture simulate di Saint-Venant, dichiarate come tali. Il progetto usa la diffusione su fondo piatto per pianificare e Saint-Venant con fondo e attrito per verificare. La sconfitta distingue previsione errata e superamento del limite del villaggio.
+
+## Il viaggio del modellista · Fase 5
+
+- Una previsione vuota o malformata non spende tentativi. Dopo una risposta valida compare sempre il calcolo svolto. Un altro tentativo apre la variante successiva e conserva il conto; esaurito il budget si riparte da una variante nuova.
+- Sul telefono la domanda precede la figura. L’unità e il margine numerico restano accanto al campo e i tre aiuti si sbloccano nell’ordine concetto, formula, impostazione.
+- La durata configurata dal docente vale anche nel viaggio. Lo scadere del tempo chiude il tentativo e apre la spiegazione. La modalità dimostrazione resta senza timer.

@@ -21,8 +21,8 @@
 - [x] Ciclo della modellistica sempre visibile, Quaderno e guida insegnante con soluzioni.
 
 ## 5. Domande chiare
-- [ ] Dati sul grafico, una sola incognita, formato vincolato, massimo due passaggi e tre aiuti graduali.
-- [ ] Calcolo svolto dopo la risposta e revisione per classe 3ª, 4ª e 5ª.
+- [x] Dati sul grafico, una sola incognita, formato vincolato, massimo due passaggi e tre aiuti graduali.
+- [x] Calcolo svolto dopo la risposta e revisione per classe 3ª, 4ª e 5ª.
 
 ## 6. Estetica
 - [ ] Diorama 3D con superficie h(x,y,t), lente del modellista, formule composte e grafici animati.

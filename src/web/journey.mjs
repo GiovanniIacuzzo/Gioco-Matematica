@@ -28,7 +28,7 @@ export function answerMatches(response, answer, overrideTolerance) {
 export function createJourney({ $, progress, save, openScreen, leave }) {
   let worker, pending, sequence = 0;
   let active, record, task, settings, latest, response, hints = 0, busy = false, practice = false;
-  let volatile;
+  let volatile, clock;
   const state = () => progress.journey ??= {};
   const records = () => state().records ??= {};
   const visible = () => journey.filter((card) => card.depth <= levelSettings(progress.master.levels[card.id]).depth);
@@ -120,7 +120,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
   }
 
   function tolerance() {
-    return progress.master.levels[active.id] && settings.tolerance !== 15 && task.experiment !== "project"
+    return progress.master.levels[active.id] && task.experiment !== "project"
       ? Math.max(0.001, Math.abs(response.answer) * settings.tolerance / 100) : response.tolerance;
   }
 
@@ -184,30 +184,61 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
 
   function updateDays() {
     $("journey-days").textContent = practice ? "Modo dimostrazione" : `Tentativi rimasti ${Math.max(0, settings.days - record.used)} di ${settings.days}`;
-    $("journey-answer").hidden = record.won || record.used >= settings.days;
+    $("journey-answer").hidden = record.won || Boolean(record.awaiting) || record.used >= settings.days;
     $("journey-next").hidden = !record.won;
-    $("journey-retry").hidden = record.won || record.used < settings.days;
+    $("journey-retry").hidden = record.won || (!record.awaiting && record.used < settings.days);
+    $("journey-retry").textContent = record.used >= settings.days ? "Nuova variante" : "Prova ancora";
+    if (record.won || record.awaiting || record.used >= settings.days) stopClock();
   }
 
   function finish(ok, details = "") {
     busy = false;
+    record.awaiting = !ok;
+    const message = ok ? `Previsione verificata. ${details}`.trim()
+      : `${record.used >= settings.days ? "Tentativi esauriti." : "Risposta da rivedere."} ${details}`.trim();
+    const reference = settings.answer === null ? "" : ` Riferimento assegnato dal docente: ${f(settings.answer, 4)}.`;
+    const explanation = task.solution + reference;
+    record.feedback = { message, explanation };
+    delete record.deadline;
     if (ok) {
       record.won = true;
-      record.sheet = { formula: task.solution, text: `${task.question} ${details}`.trim() };
+      record.sheet = { formula: explanation, text: `${task.question} ${details}`.trim() };
       if (task.experiment === "calibration" && latest?.best && !practice) state().conductivity = latest.best.conductivity;
     }
-    if (ok || record.used >= settings.days) {
-      $("journey-solution").textContent = task.solution;
-      $("journey-solution").hidden = false;
-    }
-    $("journey-feedback").textContent = ok ? `Previsione verificata. ${details}`.trim()
-      : `${record.used >= settings.days ? "Tentativi esauriti." : "Risposta da rivedere."} ${details}`.trim();
+    $("journey-solution").textContent = explanation;
+    $("journey-solution").hidden = false;
+    $("journey-feedback").textContent = message;
     persist();
     updateDays();
     paint();
   }
 
+  function stopClock() {
+    clearInterval(clock);
+    $("journey-clock").hidden = true;
+  }
+
+  function startClock() {
+    stopClock();
+    if (practice || !settings.timer || record.won || record.awaiting || record.used >= settings.days) return;
+    record.deadline ??= Date.now() + settings.seconds * 1000;
+    $("journey-clock").hidden = false;
+    const update = () => {
+      if (busy) return;
+      const seconds = Math.max(0, Math.ceil((record.deadline - Date.now()) / 1000));
+      $("journey-clock").textContent = `${seconds} s per rispondere`;
+      if (seconds === 0) {
+        record.used += 1;
+        finish(false, "Tempo scaduto.");
+      }
+    };
+    update();
+    if (!record.awaiting) clock = setInterval(update, 250);
+    persist();
+  }
+
   function route() {
+    stopClock();
     sequence += 1;
     clearTimeout(pending);
     active = null;
@@ -265,7 +296,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     $("journey-data").textContent = task.data;
     $("journey-question").textContent = task.question;
     $("journey-number").value = "";
-    $("journey-feedback").textContent = "";
+    $("journey-feedback").textContent = record.feedback?.message ?? "";
     $("journey-observation").textContent = "";
     $("journey-format").textContent = "";
     $("journey-options").replaceChildren();
@@ -273,8 +304,8 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     $("journey-hints").replaceChildren();
     $("journey-hint").hidden = !settings.aids;
     $("journey-hint").disabled = false;
-    $("journey-solution").textContent = task.solution;
-    $("journey-solution").hidden = !record.won && record.used < settings.days;
+    $("journey-solution").textContent = record.feedback?.explanation ?? task.solution;
+    $("journey-solution").hidden = !record.won && !record.awaiting && record.used < settings.days;
     $("journey-plot").hidden = false;
     $("journey-project-controls").hidden = task.experiment !== "project";
     $("journey-number-label").hidden = !task.response;
@@ -299,6 +330,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     if (["calibration", "chain", "boundary", "mesh"].includes(task.experiment)) send(task.experiment, $("journey-knob").valueAsNumber);
     updateDays();
     paint();
+    startClock();
     $("journey-title").focus();
   }
 
@@ -312,7 +344,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
   });
   $("journey-retry").addEventListener("click", () => {
     if (practice) { open(active, true); return; }
-    records()[active.id] = { used: 0, variant: record.variant + 1 };
+    records()[active.id] = { used: record.used >= settings.days ? 0 : record.used, variant: record.variant + 1 };
     persist();
     open(active);
   });
@@ -348,7 +380,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
   });
   $("journey-answer").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!active || !response || record.won || busy || record.used >= settings.days) return;
+    if (!active || !response || record.won || record.awaiting || busy || record.used >= settings.days) return;
     const selected = $("journey-options").querySelector("input:checked");
     const answer = response.options ? (selected ? Number(selected.value) : null)
       : parseForecast($("journey-number").value, "score");
@@ -372,9 +404,11 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
       send("project", 0, true);
     } else {
       const right = answerMatches(response, answer, tolerance());
-      const explanation = right && task.experiment === "calibration"
-        ? `K = ${f(latest.best.conductivity)} m²/s, somma minima = ${f(latest.best.error, 6)}.`
-        : !response.options && right ? `${f(answer, 4)} ${response.unit} è entro il margine.` : "";
+      const explanation = task.experiment === "calibration" && latest?.best
+        ? `K = ${f(latest.best.conductivity)} m²/s; somma minima ${f(latest.best.error, 6)}.`
+        : !response.options
+          ? `Risposta ${f(answer, 4)} ${response.unit}; scarto ${f(Math.abs(answer - response.answer), 4)} ${response.unit}.`
+          : "";
       finish(right, explanation);
     }
   });
@@ -384,6 +418,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     entry() { openScreen(); setup(); route(); },
     open,
     close() {
+      stopClock();
       sequence += 1;
       clearTimeout(pending);
       if (busy && record) { record.used -= 1; persist(); }

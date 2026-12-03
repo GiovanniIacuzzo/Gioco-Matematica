@@ -292,3 +292,9 @@ dialog::backdrop { background: #071712b0; }
 @media (max-width: 740px) { .model-layout { grid-template-columns: 1fr; } }
 .journey-navigation { display: flex; flex-wrap: wrap; gap: .35rem; align-items: start; }
 @media (max-width: 720px) { .journey-head { grid-template-columns: 1fr; } }
+#journey-clock { color: var(--gold); font-variant-numeric: tabular-nums; }
+#journey-solution { padding: .6rem .7rem; border-inline-start: 3px solid var(--gold); background: #102922; }
+@media (max-width: 720px) {
+  .model-task { grid-row: 1; }
+  .model-workbench canvas { height: 194px; }
+}

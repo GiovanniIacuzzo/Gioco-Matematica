@@ -36,6 +36,8 @@ jobs:
             node tools/laboratory-check.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
             node tools/journey-check.mjs
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
+            node tools/questions-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
