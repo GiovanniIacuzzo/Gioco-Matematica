@@ -39,8 +39,8 @@ test("Al salto di portata una finestra corta vede la riva prima della stima gros
   const level = valley.find(({ id }) => id === "window");
   const state = makeValley(level);
   let frame = state.view();
-  while (frame.reading.time < 3) frame = state.step();
-  assert.ok(projectReading(frame.history, 1, 1.5).target > level.limit);
-  assert.ok(projectReading(frame.history, 14, 1.5).target < level.limit);
-  assert.equal(traverse(makeValley, level, { at: 3.25, kind: "gate" }).result.won, false);
+  while (frame.reading.time < 2.5) frame = state.step();
+  assert.ok(projectReading(frame.history, 1, 2.5).target > level.limit);
+  assert.ok(projectReading(frame.history, 14, 2.5).target < level.limit);
+  assert.equal(traverse(makeValley, level, { at: 2.75, kind: "gate" }).result.won, false);
 });

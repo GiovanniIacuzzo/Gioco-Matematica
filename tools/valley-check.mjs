@@ -47,7 +47,6 @@ async function trial(level, win, size = viewport) {
       const bounds = await scene.boundingBox();
       await scene.click({ position: { x: bounds.width * .45, y: bounds.height * .49 } });
       await scene.click({ position: { x: bounds.width * .61, y: bounds.height * .53 } });
-      await clickAction();
     }
     if (win && witness.at > 0) {
       for (let tick = 1; tick <= Math.round(witness.at / .125); tick += 1) {

@@ -1,11 +1,11 @@
 export const solutions = {
   mill: { at: 0, kind: "log", value: { x: 2.55, y: .88, length: .78, width: .12, angle: Math.PI / 2 } },
-  fields: { at: 0, kind: "field", value: 0 },
-  flood: { at: 2.75, kind: "drain" },
-  slope: { at: 2.5, kind: "gate" },
-  window: { at: 3, kind: "gate" },
-  curve: { at: 3.25, kind: "gate" },
-  peak: { at: 4.375, kind: "drain" }
+  fields: { at: 1.75, kind: "field", value: 0 },
+  flood: { at: 3, kind: "drain" },
+  slope: { at: 2.25, kind: "gate" },
+  window: { at: 2.5, kind: "gate" },
+  curve: { at: 2.75, kind: "gate" },
+  peak: { at: 4, kind: "drain" }
 };
 
 export function traverse(create, level, witness) {

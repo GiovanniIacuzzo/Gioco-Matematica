@@ -1,3 +1,4 @@
+import { createActuators } from "./actuators.mjs";
 import { shallowWater } from "../core/saint-venant.mjs";
 import { heightmap } from "../content/valley.mjs";
 import { failure } from "./objectives.mjs";
@@ -11,13 +12,14 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function makeValley(level, { borrowed = false } = {}) {
   const grid = heightmap(level.map);
   const { cols, rows, dx, bed } = grid;
-  const { log: canLog, stakes: canMeasure, inletGate, fields, drain: outlet } = level.structures;
+  const { log: canLog, stakes: canMeasure, fields } = level.structures;
   const peak = level.objectives.find(({ kind }) => kind === "timedDrain");
-  let gate = true, release = false, irrigation = -1, log = null, peakRelease = false;
+  let log = null, peakRelease = false;
   let previous = [0, 0], water = [0, 0], flow = 0, result = null;
   const history = [];
-  let stakes = [];
-  const controls = { gate, release, irrigation };
+  let stakes = [], peakWindow = Infinity;
+  const actuators = createActuators(level.structures);
+  const controls = actuators.state;
   const { inlet, outlets, source } = createForcing(grid, level, () => controls);
   const model = shallowWater({ ...grid, trackSources: true, manning: .025, source });
   const point = ([x,y]) => clamp(Math.floor(y / dx),0,rows-1) * cols + clamp(Math.floor(x / dx),0,cols-1);
@@ -32,12 +34,19 @@ export function makeValley(level, { borrowed = false } = {}) {
   function step() {
     if (result) return view();
     const before = state.time;
+    updateActuators(before);
     state = model.until(Math.min(level.duration, before + interval), { borrowed });
     water = outlets.map((cells) => cells.reduce((sum, i) => sum - state.exchanged[i], 0));
     flow = (water[0] - previous[0]) / (state.time - before);
     previous = water;
     const reading = measure(state);
     history.push(reading);
+    if (peak && peakWindow === Infinity && history.length > 3 && reading.height > peak.minimumM) {
+      const now = projectReading(history, 2, interval);
+      const old = projectReading(history.slice(0, -1), 2, interval);
+      if (old.slope > peak.maximumRiseMps && Math.abs(now.slope) <= peak.maximumRiseMps) peakWindow = state.time;
+    }
+    updateActuators(state.time);
     const reason = failure(level, reading, peakRelease);
     if (reason || state.time >= level.duration) {
       result = { won: !reason, reason: reason ?? "La valle è al sicuro.", time: state.time };
@@ -52,19 +61,23 @@ export function makeValley(level, { borrowed = false } = {}) {
       stakes = value.slice(-2);
       if (dropped) for (const reading of history) reading.stakes = reading.stakes.slice(1);
     }
-    if (kind === "gate" && inletGate) gate = !gate;
-    if (kind === "drain" && outlet?.openPerS) {
-      release = !release;
-      if (release && peak) {
-        const rise = projectReading(history, 2, interval);
-        peakRelease ||= Boolean(rise && rise.start > peak.minimumM && Math.abs(rise.slope) <= peak.maximumRiseMps);
-      }
+    if (kind === "field" && !(fields && Number.isInteger(value) && value >= 0 && value < fields.at.length)) return;
+    if (["gate", "drain", "field"].includes(kind) && actuators.request(kind, value, state.time)) {
+      updateActuators(state.time);
     }
-    if (kind === "field" && fields && Number.isInteger(value) && value >= 0 && value < fields.at.length) irrigation = irrigation === value ? -1 : value;
-    Object.assign(controls, { gate, release, irrigation });
   }
+
+  function updateActuators(time) {
+    const events = actuators.advance(time);
+    if (peak && events.some(({ tool, active }) => tool === "drain" && active)) {
+      peakRelease ||= time >= peakWindow && time <= peakWindow + peak.bandS;
+    }
+  }
+
   function view() {
-    return { field: state, reading: history.at(-1), history: history.slice(), stakes, log, gate, release, irrigation, result };
+    return { field: state, reading: history.at(-1), history: history.slice(), stakes, log, ...controls, pending: actuators.readings(state.time),
+      availability: { gate: actuators.available("gate", state.time), drain: actuators.available("drain", state.time),
+        field: actuators.available("field", state.time) }, result };
   }
   return { step, action, view };
 }

@@ -10,32 +10,9 @@
     "learned": "La portata dice quanta acqua passa ogni secondo.",
     "map": "canale",
     "inletYM": 0.91,
-    "hydrograph": [
-      [
-        "constant",
-        0.088
-      ]
-    ],
-    "structures": {
-      "log": true,
-      "mill": {
-        "at": [
-          2.22,
-          1.45
-        ],
-        "radiusM": 0.16,
-        "ratePerS": 2.7
-      },
-      "drain": {
-        "closedPerS": 0.55
-      }
-    },
-    "objectives": [
-      {
-        "kind": "delivered",
-        "minimumM3": 0.025
-      }
-    ],
+    "hydrograph": [["constant",0.088]],
+    "structures": {"log":true,"mill":{"at":[2.22,1.45],"radiusM":0.16,"ratePerS":2.7},"drain":{"closedPerS":0.55}},
+    "objectives": [{"kind":"delivered","minimumM3":0.105}],
     "teaching": {}
   },
   {
@@ -49,44 +26,9 @@
     "learned": "Due grafici mostrano quale ramo si riempie per primo.",
     "map": "biforcazione",
     "inletYM": 0.85,
-    "hydrograph": [
-      [
-        "constant",
-        0.01
-      ],
-      [
-        "pulse",
-        0.16,
-        -1,
-        2.1
-      ]
-    ],
-    "structures": {
-      "stakes": true,
-      "fields": {
-        "at": [
-          [
-            2.8,
-            0.54
-          ],
-          [
-            2.8,
-            1.46
-          ]
-        ],
-        "radiusM": 0.15,
-        "ratePerS": 3.4
-      },
-      "drain": {
-        "closedPerS": 0.55
-      }
-    },
-    "objectives": [
-      {
-        "kind": "delivered",
-        "minimumM3": 0.036
-      }
-    ],
+    "hydrograph": [["constant",0.01],["pulse",0.16,-1,2.1]],
+    "structures": {"stakes":true,"fields":{"at":[[2.8,0.54],[2.8,1.46]],"radiusM":0.15,"ratePerS":3.4,"maxOpenS":1.75,"acceptUntilS":2.75},"drain":{"closedPerS":0.55}},
+    "objectives": [{"kind":"delivered","minimumM3":0.055}],
     "teaching": {}
   },
   {
@@ -100,29 +42,10 @@
     "learned": "La misura racconta il presente. Adesso possiamo provare il futuro.",
     "map": "bacino",
     "inletYM": 1,
-    "hydrograph": [
-      [
-        "constant",
-        0.036
-      ],
-      [
-        "pulse",
-        0.27,
-        1.6,
-        4.9
-      ]
-    ],
-    "structures": {
-      "drain": {
-        "closedPerS": 0,
-        "openPerS": 6.1
-      }
-    },
+    "hydrograph": [["constant",0.036],["pulse",0.27,1.6,4.9]],
+    "structures": {"drain":{"closedPerS":0,"openPerS":6.1,"delayS":0.5,"maxOpenS":2.75}},
     "objectives": [],
-    "teaching": {
-      "alertAtS": 2,
-      "revealModel": true
-    },
+    "teaching": {"alertAtS":2,"revealModel":true,"bankLeadS":0.52},
     "limit": 0.325
   },
   {
@@ -136,31 +59,10 @@
     "learned": "La velocità con cui sale il livello si chiama derivata.",
     "map": "bacino",
     "inletYM": 1,
-    "hydrograph": [
-      [
-        "constant",
-        0.076
-      ],
-      [
-        "ramp",
-        0.12,
-        0,
-        3,
-        1
-      ]
-    ],
-    "structures": {
-      "inletGate": true
-    },
-    "objectives": [
-      {
-        "kind": "reserve",
-        "minimumM3": 0.285
-      }
-    ],
-    "teaching": {
-      "forecast": "recent"
-    },
+    "hydrograph": [["constant",0.076],["ramp",0.12,0,3,1]],
+    "structures": {"inletGate":{"delayS":0.375}},
+    "objectives": [{"kind":"reserve","minimumM3":0.285}],
+    "teaching": {"forecast":"recent","bankLeadS":0.62},
     "limit": 0.345
   },
   {
@@ -174,38 +76,10 @@
     "learned": "Avvicinando le misure, la secante segue meglio la tangente.",
     "map": "bacino",
     "inletYM": 1,
-    "hydrograph": [
-      [
-        "constant",
-        0.076
-      ],
-      [
-        "ramp",
-        0.12,
-        0,
-        3,
-        1,
-        1.7
-      ],
-      [
-        "pulse",
-        0.23,
-        1.7,
-        100
-      ]
-    ],
-    "structures": {
-      "inletGate": true
-    },
-    "objectives": [
-      {
-        "kind": "reserve",
-        "minimumM3": 0.315
-      }
-    ],
-    "teaching": {
-      "forecast": "compare"
-    },
+    "hydrograph": [["constant",0.076],["ramp",0.12,0,3,1,1.7],["pulse",0.23,1.7,100]],
+    "structures": {"inletGate":{"delayS":0.5}},
+    "objectives": [{"kind":"reserve","minimumM3":0.54}],
+    "teaching": {"forecast":"compare","bankLeadS":0.7,"horizonS":2.5},
     "limit": 0.407
   },
   {
@@ -219,32 +93,11 @@
     "learned": "La tangente aiuta vicino alla misura. Lontano, la curva piega.",
     "map": "bacino",
     "inletYM": 1,
-    "hydrograph": [
-      [
-        "constant",
-        0.035
-      ],
-      [
-        "ramp",
-        0.41,
-        1.1,
-        3.2,
-        2
-      ]
-    ],
-    "structures": {
-      "inletGate": true
-    },
-    "objectives": [
-      {
-        "kind": "reserve",
-        "minimumM3": 0.183
-      }
-    ],
-    "teaching": {
-      "forecast": "window"
-    },
-    "limit": 0.33
+    "hydrograph": [["constant",0.035],["ramp",0.41,1.1,3.2,2]],
+    "structures": {"inletGate":{"delayS":0.625}},
+    "objectives": [{"kind":"reserve","minimumM3":0.231}],
+    "teaching": {"forecast":"window","bankLeadS":1.67,"horizonS":2.25},
+    "limit": 0.31
   },
   {
     "id": "peak",
@@ -257,50 +110,10 @@
     "learned": "Al picco la pendenza passa da positiva a negativa.",
     "map": "bacino",
     "inletYM": 1,
-    "hydrograph": [
-      [
-        "constant",
-        0.075
-      ],
-      [
-        "gaussian",
-        0.35,
-        2.6,
-        1.15
-      ]
-    ],
-    "structures": {
-      "drain": {
-        "closedPerS": 0,
-        "openPerS": 6.1
-      },
-      "mill": {
-        "at": [
-          1.53,
-          1.11
-        ],
-        "radiusM": 0.16,
-        "ratePerS": 0.48
-      }
-    },
-    "objectives": [
-      {
-        "kind": "finalLevel",
-        "maximumM": 0.29
-      },
-      {
-        "kind": "mill",
-        "minimumM3": 0.052
-      },
-      {
-        "kind": "timedDrain",
-        "minimumM": 0.36,
-        "maximumRiseMps": 0.075
-      }
-    ],
-    "teaching": {
-      "forecast": "window"
-    },
+    "hydrograph": [["constant",0.075],["gaussian",0.35,2.6,1.15]],
+    "structures": {"drain":{"closedPerS":0,"openPerS":6.1,"delayS":0.375},"mill":{"at":[1.53,1.11],"radiusM":0.16,"ratePerS":0.48}},
+    "objectives": [{"kind":"finalLevel","maximumM":0.29},{"kind":"mill","minimumM3":0.052},{"kind":"timedDrain","minimumM":0.36,"maximumRiseMps":0.075,"bandS":0.375}],
+    "teaching": {"forecast":"window"},
     "limit": 0.46
   }
 ]

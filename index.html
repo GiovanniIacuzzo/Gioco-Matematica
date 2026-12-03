@@ -46,6 +46,13 @@
       <div class="mission-heading"><div><p id="game-chapter" class="eyebrow"></p><h1 id="game-title" tabindex="-1"></h1></div>
         <span id="simulation-mode" class="mode-tag">Realtà</span></div>
       <p class="mission-goal" id="game-goal"></p>
+      <details id="mission-brief" class="mission-brief" open>
+        <summary>Scheda missione</summary>
+        <div class="mission-specifics">
+          <div><p id="mission-condition"></p><ul id="mission-tools"></ul></div>
+          <div id="mission-threat" aria-label="Anteprima illustrata della minaccia"></div>
+        </div>
+      </details>
       <div class="valley-board">
         <div class="valley-plastic world-stage">
           <canvas id="valley-scene" tabindex="0" aria-label="Valle interattiva"></canvas>
@@ -137,6 +144,11 @@
   <dialog id="round-result" class="valley-result">
     <p class="eyebrow" id="result-stars"></p><h2 id="result-title"></h2>
     <p id="result-reason"></p><p id="result-comparison"></p><p id="result-cue"></p>
+    <details id="result-math">
+      <summary>Cosa è successo, matematicamente</summary>
+      <div id="result-graph"></div><p id="result-equation"></p>
+      <p id="result-math-text"></p><p id="result-application"></p>
+    </details>
     <div class="dialog-actions"><button type="button" id="result-replay">Rivedi il momento</button><button type="button" id="result-retry">Riprova</button><button type="button" id="result-next" class="primary">Prossimo luogo →</button></div>
   </dialog>
 </body>

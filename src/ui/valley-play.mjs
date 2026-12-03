@@ -1,5 +1,6 @@
+import { renderMission } from "./mission.mjs";
 import { paintPlanimetry } from "../render/planimetry.mjs";
-import { renderHUD } from "./valley-hud.mjs";
+import { renderHUD, renderTools, summarizeRun } from "./valley-hud.mjs";
 import { village } from "../game/structures.mjs";
 import { forecastAt, projectReading } from "../game/forecast.mjs";
 import { math, sampleText } from "./math-display.mjs";
@@ -10,7 +11,8 @@ export function createPlay($, { onEnd, lesson, cue }) {
   const toolIds = ["view-camera", "view-log", "view-stake"];
   let worker, scene, level, state, replay, epoch = 0, pending = false;
   let running = false, speed = 1, model = false, tool, angle, actions, prediction, ghost, history;
-  let rotationTimer;
+  let rotationTimer, intervention;
+  const learnedTools = new Set();
   let stakes = [], stage = 0, coarseWorker, coarseId = 0;
   const debug = $("simulation-debug");
   debug.hidden = !new URLSearchParams(location.search).has("debug");
@@ -20,20 +22,13 @@ export function createPlay($, { onEnd, lesson, cue }) {
   const isMill = () => Boolean(level?.structures.log);
   const narrate = (text) => { $("nilo-cue").textContent = text; };
 
-  function showControls() {
-    for (const [id, shown] of Object.entries({
-      "view-log": isMill(), "rotate-log": isMill(), "view-stake": isFields(),
-      "field-upper": isFields(), "field-lower": isFields(), "gate-action": isGate(),
-      "drain-action": isDrain(), "lens-action": level?.chapter === 2, "round-step": lesson()
-    })) $(id).hidden = !shown;
-  }
-
   function clock() {
     $("round-play").textContent = state?.result ? "Risultato" : running ? "Pausa" : state?.reading.time ? "Riprendi" : "Avvia";
   }
 
   function run(enabled) {
     running = enabled;
+    if (enabled) $("mission-brief").open = false;
     worker?.postMessage({ id: epoch, kind: running ? "run" : "pause", speed });
     clock();
   }
@@ -68,8 +63,16 @@ export function createPlay($, { onEnd, lesson, cue }) {
   }
 
   function act(kind, value) {
-    if (!state || state.result || model) return;
+    if (!state || state.result || model || state.availability?.[kind] === false) return;
     actions += 1;
+    intervention = state.reading.time;
+    if (!learnedTools.has(kind)) {
+      learnedTools.add(kind);
+      const line = { gate: "La paratoia si muove: l’acqua continua a entrare.",
+        drain: "Lo scarico impiega tempo prima di aprirsi.",
+        field: "La presa si apre una volta. Segui l’acqua." }[kind];
+      if (line) narrate(line);
+    }
     cue("wood");
     send("action", kind, value);
   }
@@ -159,7 +162,9 @@ export function createPlay($, { onEnd, lesson, cue }) {
     if (state.result) {
       running = false;
       clock();
-      finish();
+      const summary = summarizeRun(level, state, prediction, actions, intervention);
+      cue(summary.won ? "win" : "loss");
+      onEnd(summary);
       return;
     }
     if (level.teaching.alertAtS != null && state.reading.time >= level.teaching.alertAtS && stage === 0) {
@@ -170,21 +175,6 @@ export function createPlay($, { onEnd, lesson, cue }) {
     clock();
   }
 
-  function finish() {
-    const actual = prediction && state.history.find((reading) => reading.time >= prediction.until - .001);
-    const error = actual ? Math.abs(actual.height - prediction.target) : null;
-    const comparison = actual ? `A ${fmt(actual.time)} s il Modello dava ${fmt(prediction.target,3)} m. Misura ${fmt(actual.height,3)} m, scarto ${fmt(error,3)} m.`
-      : prediction ? "Il turno è finito prima dell’istante previsto."
-        : level.target ? `Raccolti ${fmt(Math.max(...state.reading.water) * 1000,1)} L su ${fmt(level.target * 1000)} L richiesti.`
-          : `Al momento decisivo: livello ${fmt(state.reading.height,3)} m.`;
-    const won = state.result.won;
-    const economy = actions <= 2;
-    const stars = won ? 1 + Number(economy) + Number(level.chapter === 2 ? error !== null && error <= .075
-      : isFields() ? state.stakes.length > 0 : isMill() ? state.reading.water[0] > level.target * 2 : true) : 0;
-    cue(won ? "win" : "loss");
-    onEnd({ ...state.result, comparison, stars, reading: state.reading, prediction });
-  }
-
   for (const id of toolIds) $(id).addEventListener("click", () => useTool(id));
   $("rotate-log").addEventListener("click", () => {
     angle += Math.PI / 12;
@@ -192,6 +182,10 @@ export function createPlay($, { onEnd, lesson, cue }) {
   });
   const point = ({ detail }) => place(detail.x, detail.y);
   canvas.addEventListener("model-place", point);
+  canvas.addEventListener("model-structure", () => {
+    if (isGate()) act("gate");
+    else if (isDrain()) act("drain");
+  });
   canvas.addEventListener("model-rotate", ({ detail }) => {
     if (!state?.log || state.result || model || tool !== "view-log") return;
     angle += detail;
@@ -272,15 +266,16 @@ export function createPlay($, { onEnd, lesson, cue }) {
       close();
       const opening = epoch;
       level = next; pending = model = false; speed = 1; stage = actions = 0; angle = Math.PI / 2; stakes = [];
-      prediction = null; history = [];
+      prediction = null; history = []; intervention = null;
       $("game-title").textContent = level.name;
       $("game-chapter").textContent = level.chapter === 1 ? "01 · Guardare l’acqua" : "02 · La pendenza";
       $("game-goal").textContent = level.goal;
+      renderMission($, level);
       $("simulation-mode").textContent = "Realtà";
       $("valley-play").classList.remove("model-on");
       $("model-controls").hidden = $("trace-box").hidden = $("cell-reading").hidden = true;
       $("window-box").hidden = level.teaching.forecast === "recent";
-      $("model-window").value = 8; $("model-horizon").value = 12;
+      $("model-window").value = 8; $("model-horizon").value = (level.teaching.horizonS ?? 1.5) / .125;
       $("lens-action").textContent = "◈ Modello";
       $("lens-action").setAttribute("aria-pressed", "false");
       $("round-fast").textContent = "×1";
@@ -290,7 +285,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
       $("round-clock").textContent = "0 s";
       $("round-clock").dataset.time = "0";
       math($("model-equation"), String.raw`\eta_\text{futuro}\approx\eta_\text{ora}+\text{salita}\cdot\Delta t`);
-      showControls();
+      renderTools($, level, lesson());
       const { createDiorama } = await import("../render/diorama.mjs");
       if (opening !== epoch) return;
       scene = createDiorama(canvas, { compact: true, live: true, wheelAt: level.structures.mill?.at,

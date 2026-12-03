@@ -23,13 +23,22 @@ export function createFixtures(world, { wheelAt, fieldPads, sluice }) {
     for (let row = 0; row < 4; row += 1) box(world, [.50,.03,.044], crop, x - 2.0,.22,y - 1.27 + .085 * row);
   }
   const lock = new T.Group();
+  const focus = new T.Mesh(new T.RingGeometry(.20, .216, 32),
+    new T.MeshBasicMaterial({ color: 0xffca84, transparent: true, opacity: .8, side: T.DoubleSide }));
   if (sluice) {
     const [x,z] = sluice;
     for (const side of [-.22,.22]) box(world, [.065,.38,.07], timber, x - 2,.22,z - 1 + side);
     lock.position.set(x - 2,.22,z - 1);
-    box(lock, [.05,.2,.4], warmWood,0,0,0);
+    const blade = box(lock, [.05,.2,.4], warmWood,0,0,0);
+    blade.userData.actuator = true;
     world.add(lock);
+    focus.rotation.x = -Math.PI / 2;
+    focus.position.set(x - 2,.055,z - 1);
+    world.add(focus);
   }
+  const bankMark = box(world, [.78,.010,.025], new T.MeshBasicMaterial({ color: 0xff594f, depthTest: false }), 1.48,0,.89);
+  bankMark.visible = false;
+  bankMark.renderOrder = 8;
   const varnish = [new T.MeshStandardMaterial({ color: 0x7fe3c7 }), warmWood];
   const alarm = new T.MeshStandardMaterial({ color: 0xff8071, emissive: 0x9a3e34 });
   const staffs = Array.from({ length: 2 }, (_, index) => {
@@ -44,5 +53,5 @@ export function createFixtures(world, { wheelAt, fieldPads, sluice }) {
     return group;
   });
 
-  return { wheel, lock, staffs };
+  return { wheel, lock, staffs, bankMark, focus };
 }

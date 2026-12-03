@@ -85,3 +85,5 @@
 - Il porting C++ include griglia, flussi, SSP-RK2, contorni e benchmark. Si mantiene il riferimento JavaScript nelle partite finché il backend WASM e la taratura della valle non superano un collaudo congiunto.
 - Il tempo di gioco avanza nel Worker a ×1, ×2 o ×4. Le registrazioni dei test usano il passo singolo per riprodurre le mosse a istanti esatti e un collaudo distinto verifica le tre velocità reali.
 - La geometria live conserva attributi e indici finché non cambia la griglia. Il software di riferimento per i limiti FPS deve essere misurato in una postazione fissata. I runner condivisi registrano i tempi e verificano l’orologio.
+- La presa del campo e lo scarico della prima piena hanno una corsa limitata. Le paratoie applicano le manovre dopo un ritardo dichiarato. Il picco utile è la prima entrata nella fascia di pendenza bassa dopo una salita, entro una finestra definita.
+- Il confronto automatico usa mappe fisse e 24 estrazioni riproducibili separate dai bot deterministici. Il resoconto della partita esplicita la grandezza osservata e annota sul grafico l’istante dell’intervento o della sconfitta.

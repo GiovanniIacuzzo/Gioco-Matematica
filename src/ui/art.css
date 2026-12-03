@@ -139,3 +139,15 @@ button[aria-pressed="true"] { background: #345d62; }
  .valley-result[data-won=true] #result-stars { animation: star-rise .6s cubic-bezier(.15,.83,.3,1.3) both; }
 }
 @keyframes star-rise { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: scale(1); } }
+
+.mission-brief { margin: 0 0 .75rem; padding: .5rem .75rem; border: 1px solid #58767c; border-radius: .65rem; background: #254451; }
+.mission-brief summary, #result-math summary { cursor: pointer; font-weight: 700; }
+.mission-specifics { display: grid; grid-template-columns: minmax(0, 1fr) 64px; align-items: center; gap: .6rem; padding: .5rem 0 0; }
+#mission-tools { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+#mission-tools li { padding: .2rem .4rem; background: #193744; border-radius: .35rem; }
+#mission-threat { display: grid; place-items: center; color: #b6efed; font-size: 2rem; background: #223b46; border-radius: .5rem; }
+#result-graph svg, #book-entries details svg { width: 100%; max-height: 220px; background: #203d4b; border-radius: .6rem; margin-top: .5rem; }
+#result-graph svg text, #book-entries details svg text { fill: #e4eee6; font: 10px sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  #mission-threat[data-threat=onda] { animation: rise-in .8s alternate infinite; }
+}

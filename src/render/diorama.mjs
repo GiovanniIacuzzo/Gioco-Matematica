@@ -32,7 +32,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
   const waypointTextures = addWaypoints(world, waypoints);
   const markers = world.children.filter((item) => item.userData.waypoint != null);
   const forecast = live ? createForecastPlane(world) : () => {};
-  const { wheel, lock, staffs } = createFixtures(world, { wheelAt, fieldPads, sluice });
+  const { wheel, lock, staffs, bankMark, focus } = createFixtures(world, { wheelAt, fieldPads, sluice });
   const land = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({
     roughness: 1, vertexColors: true, side: T.DoubleSide
   }));
@@ -58,7 +58,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
   world.add(land, water, grid, arrows, obstacle);
 
   let heading = -.52, tilt = live && innerWidth < 650 ? 1.15 : .72, pointer, request, ready = false, disposed = false;
-  let changed = true, field, placing = false, turning = false, zoom = 1, wheelSpeed = 0, lastRender = 0;
+  let changed = true, field, placing = false, turning = false, zoom = 1, wheelSpeed = 0, gateHeight = .22, lastRender = 0;
   const listeners = new AbortController();
   const opts = { signal: listeners.signal };
   let frameCount = 0, frameSum = 0, framePeak = 0, fps = 0, maxFrameMs = 0;
@@ -128,7 +128,11 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
         samplesFPS = slow = 0;
       }
     }
-    if (!media.matches) wheel.rotation.z -= Math.min(elapsed, 50) * wheelSpeed * .008;
+    if (!media.matches) {
+      wheel.rotation.z -= Math.min(elapsed, 50) * wheelSpeed * .008;
+      if (sluice) focus.material.opacity = .55 + .35 * Math.sin(now * .006);
+    }
+    lock.position.y += (gateHeight - lock.position.y) * (media.matches ? 1 : Math.min(1, elapsed / 115));
     const orbit = (compact ? 6.05 : 7.6) * zoom;
     camera.position.set(Math.sin(heading) * orbit * Math.cos(tilt), orbit * Math.sin(tilt),
       Math.cos(heading) * orbit * Math.cos(tilt));
@@ -162,12 +166,16 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
   };
 
   canvas.addEventListener("pointerup", (event) => {
-    if (pointer?.id !== event.pointerId || !ready || !grid.visible && !placing && !markers.length) return;
+    if (pointer?.id !== event.pointerId || !ready || !grid.visible && !placing && !markers.length && !sluice) return;
     if ((grid.visible || !placing) && pointer.dragged >= 5) return;
     const bounds = canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((event.clientX - bounds.left) / bounds.width * 2 - 1,
       1 - (event.clientY - bounds.top) / bounds.height * 2), camera);
     if (!grid.visible && !placing) {
+      if (sluice && ray.intersectObjects(lock.children)[0]?.object.userData.actuator) {
+        canvas.dispatchEvent(new CustomEvent("model-structure"));
+        return;
+      }
       const marker = ray.intersectObjects(markers)[0]?.object;
       if (marker) canvas.dispatchEvent(new CustomEvent("model-waypoint", { detail: marker.userData.waypoint }));
       return;
@@ -260,7 +268,9 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
       });
       water.material.uniforms.lens.value = Number(grid.visible);
       water.material.uniforms.ghost.value = Number(ghost);
-      lock.position.y = gateOpen ? .41 : .17;
+      gateHeight = gateOpen ? .41 : .17;
+      bankMark.visible = Boolean(limit);
+      if (limit) bankMark.position.y = stretch * limit;
       changed = true;
     },
     place(active, rotate = false) {

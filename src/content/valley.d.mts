@@ -31,16 +31,16 @@ type Point = readonly [xM: number, yM: number];
 type Structure = {
   log?: boolean;
   stakes?: boolean;
-  inletGate?: boolean;
+  inletGate?: { delayS: number };
   mill?: { at: Point; radiusM: number; ratePerS: number };
-  fields?: { at: readonly Point[]; radiusM: number; ratePerS: number };
-  drain?: { closedPerS: number; openPerS?: number };
+  fields?: { at: readonly Point[]; radiusM: number; ratePerS: number; delayS?: number; maxOpenS?: number; acceptUntilS?: number };
+  drain?: { closedPerS: number; openPerS?: number; delayS?: number; maxOpenS?: number };
 };
 
 type Objective =
   | { kind: "delivered" | "reserve" | "mill"; minimumM3: number }
   | { kind: "finalLevel"; maximumM: number }
-  | { kind: "timedDrain"; minimumM: number; maximumRiseMps: number };
+  | { kind: "timedDrain"; minimumM: number; maximumRiseMps: number; bandS: number };
 
 export function validateLevels(levels: unknown): readonly Level[];
 export function heightmap(name: string): { cols: number; rows: number; dx: number; bed: Float64Array; depth: Float64Array };

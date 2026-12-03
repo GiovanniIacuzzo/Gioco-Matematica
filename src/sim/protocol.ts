@@ -51,6 +51,8 @@ export interface Frame {
   gate: boolean;
   release: boolean;
   irrigation: number;
+  pending: Partial<Record<"gate" | "drain" | "field", number>>;
+  availability: Record<"gate" | "drain" | "field", boolean>;
   stepMs?: number;
   result: { won: boolean; reason: string; time: number } | null;
 }

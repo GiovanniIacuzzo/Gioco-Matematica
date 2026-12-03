@@ -24,9 +24,10 @@ visivo, commit e push su main.
 - [ ] Rispettare e ripetere il limite di 33 ms su una postazione fissata.
 
 ## 4. Gioco e chiarezza
-- [ ] Ritardi, costi e strategie automatiche su ogni livello.
-- [ ] Schede missione, strutture toccabili, riva e feedback del pericolo.
-- [ ] Grafico annotato, calcolo in KaTeX e Quaderno.
+- [x] Ritardi, aperture a corsa limitata e cinque strategie automatiche su ogni livello.
+- [x] Schede missione, paratoie toccabili, asta e riferimento rosso della riva.
+- [ ] Rifinire il fronte iniziale e convalidare il ritmo delle missioni con studenti.
+- [x] Grafico annotato, calcolo in KaTeX e Quaderno.
 
 ## 5. Collaudo
 - [ ] Sette livelli, due esiti e quattro dimensioni; controlli su navigazione e strumenti.

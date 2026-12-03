@@ -1,3 +1,4 @@
+import { describeRun, showDebrief } from "./debrief.mjs";
 import { valley } from "../content/valley.mjs";
 import { loadHero } from "./hero-diorama.mjs";
 import { createLaboratory } from "./laboratory.mjs";
@@ -46,14 +47,16 @@ function play(card, demonstration = false) {
 }
 
 function onEnd(result) {
-  const { won, stars, reason, reading, comparison, time } = result;
+  const { won, stars, reason, reading, comparison, time, history, intervention } = result;
+  const notes = describeRun(level, history, won ? intervention ?? time : time);
+  showDebrief($, level, history, notes, innerWidth > 760);
   if (level.teaching.revealModel && !demo) {
     data.forecastUnlocked = true;
     save();
   }
   if (won && !demo) {
     const best = data.records[level.id]?.stars ?? 0;
-    data.records[level.id] = { stars: Math.max(best, stars), lesson: level.learned, comparison,
+    data.records[level.id] = { stars: Math.max(best, stars), lesson: level.learned, comparison, notes, history,
       measurement: level.target
         ? `${fmt(Math.max(...reading.water) * 1000,1)} litri raccolti in ${fmt(time)} s`
         : `Livello ${fmt(reading.height,3)} m a ${fmt(time)} s` };
@@ -96,6 +99,21 @@ $("notebook-button").addEventListener("click", () => {
     article.append(title);
     for (const text of [card.learned, data.records[card.id].measurement, data.records[card.id].comparison]) {
       const p = document.createElement("p"); p.textContent = text; article.append(p);
+    }
+    const saved = data.records[card.id];
+    if (saved.notes && Array.isArray(saved.history)) {
+      const exercise = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Cosa è successo, matematicamente";
+      const graph = document.createElement("div");
+      const equation = document.createElement("p");
+      const calculation = document.createElement("p");
+      const application = document.createElement("p");
+      exercise.append(summary, graph, equation, calculation, application);
+      const elements = { "result-math": exercise, "result-graph": graph, "result-equation": equation,
+        "result-math-text": calculation, "result-application": application };
+      showDebrief((id) => elements[id], card, saved.history, saved.notes);
+      article.append(exercise);
     }
     return article;
   });
