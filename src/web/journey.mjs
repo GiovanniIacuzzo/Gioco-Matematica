@@ -1,0 +1,398 @@
+import { placementError } from "../core/geometry.mjs";
+import { number } from "../core/learning.mjs";
+import { parseForecast } from "../core/forecast.mjs";
+import { levelSettings } from "../core/master.mjs";
+import { journey, journeyChapters, modelCycle } from "../levels/journey.mjs";
+import { linePlot, meshPlot, projectPlot, tankDiagram } from "./journey-plots.mjs";
+
+const knobs = {
+  secant: ["Semilarghezza dell’intervallo (s)", 0.1, 2, 0.1, 1.5],
+  riemann: ["Numero di rettangoli", 2, 24, 1, 2],
+  euler: ["Passo Δt (s)", 0.05, 0.5, 0.05, 0.5],
+  stability: ["Passo Δt (s)", 0.25, 1.75, 0.25, 0.75],
+  chain: ["Numero di celle", 12, 96, 12, 24],
+  boundary: ["Angolo della parete (°)", 0, 180, 5, 70],
+  mesh: ["Angolo del tronco (°)", 0, 180, 5, 35]
+};
+const f = number;
+const exp = (n) => n.toExponential(3).replace(".", ",");
+const points = (end, size = 41) => Array.from({ length: size }, (_, i) => end * i / (size - 1));
+const graph = (x, lines, domain) => ({ x, lines: Object.entries(lines).map(([name, y]) => ({ name, y })), domain });
+
+export function answerMatches(response, answer, overrideTolerance) {
+  if (!Number.isFinite(answer)) return false;
+  return response.options ? answer === response.answer :
+    Math.abs(answer - response.answer) <= (overrideTolerance ?? response.tolerance) + 1e-10;
+}
+
+export function createJourney({ $, progress, save, openScreen, leave }) {
+  let worker, pending, sequence = 0;
+  let active, record, task, settings, latest, response, hints = 0, busy = false, practice = false;
+  let volatile;
+  const state = () => progress.journey ??= {};
+  const records = () => state().records ??= {};
+  const visible = () => journey.filter((card) => card.depth <= levelSettings(progress.master.levels[card.id]).depth);
+  const placement = () => ({
+    x: $("journey-wall-x").valueAsNumber, y: $("journey-wall-y").valueAsNumber,
+    angle: Math.PI / 180 * $("journey-wall-angle").valueAsNumber
+  });
+
+  function setup() {
+    if (worker) return;
+    worker = new Worker(new URL("./journey-worker.mjs", import.meta.url), { type: "module" });
+    worker.addEventListener("message", ({ data }) => {
+      if (data.id !== sequence || !active) return;
+      $("journey-observation").textContent = "";
+      if (data.error || !data.result) {
+        $("journey-observation").textContent = data.error ?? "Calcolo non disponibile.";
+        if (data.kind === "project") { busy = false; record.used -= 1; persist(); updateDays(); }
+        return;
+      }
+      latest = data.result;
+      if (data.kind === "calibration") setCalibration(latest);
+      if (data.kind === "estimate") $("journey-observation").textContent =
+        `Stima del modello semplice: ${f(latest.estimate, 3)} m³ · limite ${f(latest.limit, 3)} m³.`;
+      if (data.kind === "chain") $("journey-observation").textContent =
+        `Errore contro la gaussiana ${exp(latest.error)}. La griglia usa ${latest.cells} celle.`;
+      if (data.kind === "project") {
+        $("journey-observation").textContent = `Saint-Venant misura ${f(latest.actual, 3)} m³. Bilancio ${exp(latest.massError)} m³.`;
+        const difference = Math.abs(volatile.answer - latest.actual);
+        finish(latest.actual <= latest.limit && difference <= response.tolerance + 1e-10,
+          `|${f(volatile.answer, 3)} − ${f(latest.actual, 3)}| ≈ ${f(difference, 3)} m³; limite ${f(latest.limit, 3)} m³.`);
+      }
+      paint();
+    });
+    worker.addEventListener("error", () => { $("journey-observation").textContent = "Il Worker non risponde."; });
+  }
+
+  function send(kind, value, immediate = false) {
+    clearTimeout(pending);
+    const id = ++sequence;
+    const message = { id, kind, value, variant: record.variant, placement: placement(),
+      conductivity: Number($("journey-project-k").value) };
+    $("journey-observation").textContent = "Calcolo in corso…";
+    if (immediate) worker.postMessage(message);
+    else pending = setTimeout(() => worker?.postMessage(message), 60);
+  }
+
+  function persist() { if (!practice) save(); }
+
+  function setCalibration(data) {
+    const table = document.createElement("table");
+    const header = table.createTHead().insertRow();
+    for (const label of ["K (m²/s)", "Sonda A (m)", "Sonda B (m)", "(Errore A)²", "(Errore B)²"]) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = label;
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const model of data.models) {
+      const row = body.insertRow();
+      const squares = model.predictions.map((value, i) => f((value - data.observations[i]) ** 2, 6));
+      for (const value of [f(model.conductivity, 2), ...model.predictions.map((v) => f(v, 3)), ...squares]) row.insertCell().textContent = value;
+    }
+    $("journey-data").textContent = `Misure: sonda A ${f(data.observations[0], 3)} m; sonda B ${f(data.observations[1], 3)} m. Somma i due errori al quadrato di ogni riga.`;
+    $("journey-calibration").replaceChildren(table);
+    const measured = { options: data.models.map((model) => `${f(model.conductivity, 2)} m²/s`),
+      answer: data.models.indexOf(data.best) };
+    setResponse(measured);
+  }
+
+  function setResponse(raw) {
+    if (!raw) return;
+    response = { ...raw };
+    if (settings.answer !== null) response.answer = settings.answer;
+    const selected = $("journey-options");
+    selected.replaceChildren(...(response.options ?? []).map((name, i) => {
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "journey-choice";
+      radio.value = String(i);
+      label.append(radio, document.createTextNode(name));
+      return label;
+    }));
+    $("journey-unit").textContent = response.unit ?? "";
+    $("journey-number-label").hidden = Boolean(response.options);
+    $("journey-format").textContent = response.options ? "Scegli una risposta."
+      : `Scrivi un numero. Margine ammesso: ±${f(tolerance(), 4)} ${response.unit}.`;
+  }
+
+  function tolerance() {
+    return progress.master.levels[active.id] && settings.tolerance !== 15 && task.experiment !== "project"
+      ? Math.max(0.001, Math.abs(response.answer) * settings.tolerance / 100) : response.tolerance;
+  }
+
+  function paint() {
+    if (!active || $("journey-room").hidden) return;
+    const canvas = $("journey-plot");
+    const value = $("journey-knob").valueAsNumber;
+    let plot = task.plot;
+    const experiment = task.experiment;
+    const secondary = $("journey-secondary");
+    secondary.hidden = experiment !== "fundamental" || !(record.won || record.used >= settings.days);
+    if (experiment === "secant") {
+      const x = points(4);
+      const h = (t) => 0.8 + 0.6 * t - 0.08 * t ** 2 + 0.015 * (t - 2) ** 3;
+      const left = 2 - value, right = 2 + value;
+      plot = graph(x, { "h (m)": x.map(h) });
+      plot.lines.push({ name: "Secante", y: [h(left), h(right)], abscissae: [left, right] });
+      $("journey-observation").textContent = `t₁=${f(left)} s, h₁=${f(h(left), 3)} m · t₂=${f(right)} s, h₂=${f(h(right), 3)} m · Δh/Δt ≈ ${f((h(right) - h(left)) / (right - left), 3)} m/s.`;
+    } else if (experiment === "riemann" || experiment === "fundamental") {
+      const x = points(4);
+      const q = experiment === "riemann" ? (t) => 1 + t : (t) => 1 + 0.5 * t;
+      plot = graph(x, { "Portata (m³/s)": x.map(q) });
+      if (experiment === "riemann") {
+        const base = 4 / value;
+        plot.rectangles = Array.from({ length: value }, (_, i) => ({ from: i * base, to: (i + 1) * base, height: q(i * base) }));
+        $("journey-observation").textContent = record.won ? `Somma inferiore ${f(12 - 8 / value, 2)} m³ · superiore ${f(12 + 8 / value, 2)} m³.`
+          : `Base di ciascun rettangolo ${f(base, 2)} s.`;
+      } else if (!secondary.hidden) linePlot(secondary, graph(x, { "Volume (m³)": x.map((t) => t + 0.25 * t ** 2) }));
+    } else if (experiment === "euler" || experiment === "stability") {
+      const stable = experiment === "stability";
+      const initial = stable ? 1 : 1 + record.variant % 3 * 0.5;
+      const q = stable ? 0 : initial + 0.4;
+      const k = stable ? 2 : 1;
+      const x = Array.from({ length: 9 }, (_, i) => i * value);
+      plot = graph(x, { Eulero: x.map((_, i) => q / k + (initial - q / k) * (1 - k * value) ** i),
+        Esatta: x.map((t) => q / k + (initial - q / k) * Math.exp(-k * t)) });
+      $("journey-observation").textContent = `Fattore di aggiornamento ${f(1 - k * value, 3)}.`;
+    } else if (experiment === "cascade") {
+      const x = points(4);
+      const equilibrium = (6 + record.variant % 3 * 2) / 2;
+      plot = graph(x, { "Primo (m)": x.map((t) => equilibrium * (1 - Math.exp(-2 * t))),
+        "Secondo (m)": x.map((t) => equilibrium * (1 - (1 + 2 * t) * Math.exp(-2 * t))) });
+    } else if (experiment === "torricelli") {
+      const x = points(5);
+      plot = graph(x, { "Lineare (m³/s)": x, "Torricelli (m³/s)": x.map(Math.sqrt) }, "Livello (m)");
+    } else if (experiment === "chain" && latest) {
+      plot = graph(latest.x, { "Celle": latest.values, Gaussiana: latest.reference }, "Posizione (m)");
+    } else if (experiment === "boundary" && latest) {
+      projectPlot(canvas, latest.log, latest, false);
+      $("journey-observation").textContent = "Parete attiva: u·n = 0 sulle frazioni chiuse.";
+      return;
+    } else if (experiment === "mesh" && latest) { meshPlot(canvas, latest); return; }
+    else if (experiment === "project") {
+      projectPlot(canvas, latest?.obstacle ?? { ...placement(), length: 1.87 }, latest?.depth ? latest : null);
+      return;
+    }
+    canvas.hidden = experiment === "calibration";
+    if (plot) linePlot(canvas, plot);
+    else if (!experiment) tankDiagram(canvas, active.id === "mod-ipotesi");
+  }
+
+  function updateDays() {
+    $("journey-days").textContent = practice ? "Modo dimostrazione" : `Tentativi rimasti ${Math.max(0, settings.days - record.used)} di ${settings.days}`;
+    $("journey-answer").hidden = record.won || record.used >= settings.days;
+    $("journey-next").hidden = !record.won;
+    $("journey-retry").hidden = record.won || record.used < settings.days;
+  }
+
+  function finish(ok, details = "") {
+    busy = false;
+    if (ok) {
+      record.won = true;
+      record.sheet = { formula: task.solution, text: `${task.question} ${details}`.trim() };
+      if (task.experiment === "calibration" && latest?.best && !practice) state().conductivity = latest.best.conductivity;
+    }
+    if (ok || record.used >= settings.days) {
+      $("journey-solution").textContent = task.solution;
+      $("journey-solution").hidden = false;
+    }
+    $("journey-feedback").textContent = ok ? `Previsione verificata. ${details}`.trim()
+      : `${record.used >= settings.days ? "Tentativi esauriti." : "Risposta da rivedere."} ${details}`.trim();
+    persist();
+    updateDays();
+    paint();
+  }
+
+  function route() {
+    sequence += 1;
+    clearTimeout(pending);
+    active = null;
+    $("journey-title").textContent = "Indice del viaggio";
+    $("journey-room").hidden = true;
+    $("journey-route").hidden = false;
+    $("journey-cycle").replaceChildren(...modelCycle.map((name) => {
+      const li = document.createElement("li"); li.textContent = name; return li;
+    }));
+    const all = visible();
+    $("journey-route").replaceChildren(...journeyChapters.map((chapter, i) => {
+      const section = document.createElement("section");
+      const heading = document.createElement("h2");
+      heading.textContent = `${i + 1}. ${chapter}`;
+      section.append(heading);
+      for (const card of all.filter(({ chapter }) => chapter === i)) {
+        const index = all.indexOf(card);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `${records()[card.id]?.won ? "✓ " : ""}${card.name}`;
+        button.disabled = !progress.master.all && !records()[card.id]?.won && index > 0 && !records()[all[index - 1].id]?.won;
+        button.addEventListener("click", () => open(card));
+        section.append(button);
+      }
+      return section;
+    }));
+    $("journey-title").focus();
+  }
+
+  function open(card, demonstration = false) {
+    sequence += 1;
+    clearTimeout(pending);
+    openScreen();
+    setup();
+    active = card;
+    practice = demonstration;
+    record = practice ? { used: 0, variant: 0 } : (records()[card.id] ??= { used: 0, variant: 0 });
+    settings = levelSettings(progress.master.levels[card.id]);
+    latest = null;
+    response = null;
+    busy = false;
+    hints = 0;
+    task = card.describe(record.variant);
+    if (settings.question) task.question = settings.question;
+    $("journey-cycle").replaceChildren(...modelCycle.map((name, i) => {
+      const li = document.createElement("li");
+      li.textContent = name;
+      if (i === card.stage) li.setAttribute("aria-current", "step");
+      return li;
+    }));
+    $("journey-title").textContent = card.name;
+    $("journey-route").hidden = true;
+    $("journey-room").hidden = false;
+    $("journey-context").textContent = task.context;
+    $("journey-data").textContent = task.data;
+    $("journey-question").textContent = task.question;
+    $("journey-number").value = "";
+    $("journey-feedback").textContent = "";
+    $("journey-observation").textContent = "";
+    $("journey-format").textContent = "";
+    $("journey-options").replaceChildren();
+    $("journey-calibration").replaceChildren();
+    $("journey-hints").replaceChildren();
+    $("journey-hint").hidden = !settings.aids;
+    $("journey-hint").disabled = false;
+    $("journey-solution").textContent = task.solution;
+    $("journey-solution").hidden = !record.won && record.used < settings.days;
+    $("journey-plot").hidden = false;
+    $("journey-project-controls").hidden = task.experiment !== "project";
+    $("journey-number-label").hidden = !task.response;
+    $("journey-figure-caption").textContent = task.experiment === "project" ? "Planimetria del tratto a valle"
+      : task.experiment === "calibration" ? "Misure e modelli candidati" : "Osserva il modello";
+    const knob = knobs[task.experiment];
+    $("journey-knob-label").hidden = !knob;
+    if (knob) {
+      const [label, min, max, step, value] = knob;
+      $("journey-knob-text").textContent = label;
+      Object.assign($("journey-knob"), { min, max, step, value });
+      $("journey-knob-value").textContent = f(value);
+    }
+    if (task.experiment === "project") {
+      $("journey-wall-x").value = 2 + (record.variant % 3) * 0.05;
+      $("journey-wall-y").value = 1;
+      $("journey-wall-angle").value = 0;
+      $("journey-project-k").value = String(state().conductivity ?? 0.8);
+      send("estimate", 0);
+    }
+    if (task.response) setResponse(task.response);
+    if (["calibration", "chain", "boundary", "mesh"].includes(task.experiment)) send(task.experiment, $("journey-knob").valueAsNumber);
+    updateDays();
+    paint();
+    $("journey-title").focus();
+  }
+
+  $("journey-route-button").addEventListener("click", route);
+  $("journey-leave").addEventListener("click", leave);
+  $("journey-next").addEventListener("click", () => {
+    const cards = visible();
+    const next = cards[cards.indexOf(active) + 1];
+    if (next) open(next, practice);
+    else route();
+  });
+  $("journey-retry").addEventListener("click", () => {
+    if (practice) { open(active, true); return; }
+    records()[active.id] = { used: 0, variant: record.variant + 1 };
+    persist();
+    open(active);
+  });
+  $("journey-hint").addEventListener("click", () => {
+    if (!task || !settings.aids || hints >= task.hints.length) return;
+    const element = document.createElement("li");
+    element.textContent = task.hints[hints++];
+    $("journey-hints").append(element);
+    $("journey-hint").disabled = hints >= task.hints.length;
+  });
+  $("journey-knob").addEventListener("input", () => {
+    const value = $("journey-knob").valueAsNumber;
+    $("journey-knob-value").textContent = f(value);
+    if (["chain", "boundary", "mesh"].includes(task.experiment)) send(task.experiment, value);
+    else paint();
+  });
+  for (const id of ["journey-wall-x", "journey-wall-y", "journey-wall-angle", "journey-project-k"]) {
+    $(id).addEventListener("input", () => {
+      if (busy) return;
+      latest = null;
+      paint();
+      send("estimate", 0);
+    });
+  }
+  $("journey-plot").addEventListener("pointerup", (event) => {
+    if (task?.experiment !== "project" || busy || record.won || record.used >= settings.days) return;
+    const bounds = $("journey-plot").getBoundingClientRect();
+    $("journey-wall-x").value = Math.max(1.25, Math.min(2.65, (event.clientX - bounds.left - 16) / (bounds.width - 32) * 4));
+    $("journey-wall-y").value = Math.max(0.38, Math.min(1.62, (event.clientY - bounds.top - 14) / (bounds.height - 38) * 2));
+    latest = null;
+    paint();
+    send("estimate", 0);
+  });
+  $("journey-answer").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!active || !response || record.won || busy || record.used >= settings.days) return;
+    const selected = $("journey-options").querySelector("input:checked");
+    const answer = response.options ? (selected ? Number(selected.value) : null)
+      : parseForecast($("journey-number").value, "score");
+    if (answer === null || !Number.isFinite(answer)) {
+      $("journey-feedback").textContent = "Prima dai una risposta nel formato richiesto.";
+      return;
+    }
+    if (task.experiment === "project") {
+      const validation = placementError({ width: 4, height: 2 }, [{ ...placement(), length: 1.87, width: 0.17 }]);
+      if (validation) {
+        $("journey-feedback").textContent = validation;
+        return;
+      }
+    }
+    record.used += 1;
+    persist();
+    updateDays();
+    if (task.experiment === "project") {
+      busy = true;
+      volatile = { answer };
+      send("project", 0, true);
+    } else {
+      const right = answerMatches(response, answer, tolerance());
+      const explanation = right && task.experiment === "calibration"
+        ? `K = ${f(latest.best.conductivity)} m²/s, somma minima = ${f(latest.best.error, 6)}.`
+        : !response.options && right ? `${f(answer, 4)} ${response.unit} è entro il margine.` : "";
+      finish(right, explanation);
+    }
+  });
+
+  new ResizeObserver(paint).observe($("journey-room"));
+  return {
+    entry() { openScreen(); setup(); route(); },
+    open,
+    close() {
+      sequence += 1;
+      clearTimeout(pending);
+      if (busy && record) { record.used -= 1; persist(); }
+      busy = false;
+      latest = null;
+      active = null;
+      worker?.terminate();
+      worker = null;
+    },
+    leave
+  };
+}

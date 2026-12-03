@@ -40,3 +40,9 @@
 - I nuovi modelli sono riproducibili nel Laboratorio prima di essere usati nella nuova campagna. Saint-Venant usa Rusanov, ricostruzione idrostatica, passo CFL e smorzamento semi-implicito per Manning, senza riduzione proporzionale dei deflussi.
 - La parete ha flusso di massa normale nullo sulla parte di faccia coperta. Il modello stazionario P1 rimuove invece il rettangolo dal dominio e triangola il vero contorno. Il confronto mostra anche DF e VF sulla stessa geometria.
 - Gli ordini sono misurati rispetto a soluzioni note. Il residuo del sistema lineare è riportato separatamente dall’errore contro la soluzione esatta.
+
+## Il viaggio del modellista · Fase 4
+
+- Il viaggio in sei capitoli è l’ingresso principale. Le vecchie sfide idrauliche restano un archivio giocabile, così i salvataggi scolastici precedenti mantengono significato.
+- Ogni tappa evidenzia un passaggio del ciclo. Le figure della derivata, dell’integrale e dell’ODE usano gli stessi numeri del problema. Nel teorema fondamentale, la figura del volume compare dopo la scelta.
+- I dati di calibrazione sono letture simulate di Saint-Venant, dichiarate come tali. Il progetto usa la diffusione su fondo piatto per pianificare e Saint-Venant con fondo e attrito per verificare. La sconfitta distingue previsione errata e superamento del limite del villaggio.

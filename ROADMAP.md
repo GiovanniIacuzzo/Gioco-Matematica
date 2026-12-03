@@ -17,8 +17,8 @@
 - [x] Verifiche esponenziale, gaussiana, Ritter/Stoker, lago a riposo, conservazione e ordine misurato su più griglie. Grafici nel Laboratorio.
 
 ## 4. Il viaggio del modellista
-- [ ] Sei capitoli in ordine: ipotesi, derivata, integrale, equazioni differenziali, dalle celle alle PDE, calibrazione e progetto finale.
-- [ ] Ciclo della modellistica sempre visibile, Quaderno e guida insegnante con soluzioni.
+- [x] Sei capitoli in ordine: ipotesi, derivata, integrale, equazioni differenziali, dalle celle alle PDE, calibrazione e progetto finale.
+- [x] Ciclo della modellistica sempre visibile, Quaderno e guida insegnante con soluzioni.
 
 ## 5. Domande chiare
 - [ ] Dati sul grafico, una sola incognita, formato vincolato, massimo due passaggi e tre aiuti graduali.

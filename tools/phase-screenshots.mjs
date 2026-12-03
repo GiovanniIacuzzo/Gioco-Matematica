@@ -13,7 +13,13 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce",
       hasTouch: ["telefono", "ipad"].includes(label) });
     await page.goto(base);
-    await page.getByRole("button", { name: "Gioca" }).click();
+    if (process.argv.includes("--journey")) {
+      await page.locator("#journey-start").click();
+      await page.getByRole("button", { name: "Cosa tenere" }).click();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.screenshot({ path: `${output}/${label}-viaggio.png` });
+      await page.locator("#journey-leave").click();
+    } else await page.getByRole("button", { name: "Gioca" }).click();
     if (process.argv.includes("--master")) {
       await page.getByRole("button", { name: "Pannello insegnante" }).click();
       await page.locator("#master-pin").fill("2468");

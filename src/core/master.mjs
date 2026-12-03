@@ -61,22 +61,32 @@ export async function hashPin(pin) {
 export function resetMaster(progress, scope, id) {
   if (scope === "all") {
     delete progress.classroom;
+    delete progress.journey;
     progress.levels = {};
     progress.teacher = false;
     progress.master = masterSettings(null);
   } else if (scope === "progress") {
+    for (const record of Object.values(progress.journey?.records ?? {})) {
+      record.used = 0;
+      record.variant = 0;
+      record.won = false;
+    }
     for (const record of Object.values(progress.levels)) {
       delete record.season;
       delete record.stars;
       delete record.attempts;
     }
   } else if (scope === "book") {
+    for (const record of Object.values(progress.journey?.records ?? {})) delete record.sheet;
     for (const record of Object.values(progress.levels)) {
       delete record.sheet;
       delete record.values;
       delete record.graph;
     }
-  } else if (scope === "level") delete progress.levels[id];
+  } else if (scope === "level") {
+    delete progress.levels[id];
+    if (progress.journey?.records) delete progress.journey.records[id];
+  }
   else if (scope === "class") {
     for (const team of progress.classroom?.teams ?? []) {
       team.record = {};

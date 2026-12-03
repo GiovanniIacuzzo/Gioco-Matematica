@@ -1,3 +1,5 @@
+import { createJourney } from "./journey.mjs";
+import { journey } from "../levels/journey.mjs";
 import { createLaboratory } from "./laboratory.mjs";
 import { createMaster } from "./master.mjs";
 import { levelSettings } from "../core/master.mjs";
@@ -39,6 +41,7 @@ let titleMap = createMap($("title-art"), titleLevel, 0, false);
 titleMap.draw(titleGame.preview(), [], -1);
 let screen = "home";
 const laboratory = createLaboratory($);
+const modelJourney = createJourney({ $, progress, save: () => saveProgress(progress), openScreen: () => show("journey"), leave: openTrail });
 let card, level, game, map, displayed, dry, baseCard;
 let history = [], redo = [], samples = [], attempts = [];
 const inputState = { selected: -1, point: null, candidate: null, keyboard: false };
@@ -54,8 +57,9 @@ const warnedLogs = new Set();
 
 function show(which) {
   if (screen === "laboratory" && which !== screen) laboratory.close();
+  if (screen === "journey" && which !== screen) modelJourney.close();
   screen = which;
-  for (const id of ["home", "trail", "class", "play", "laboratory"]) $(id).hidden = id !== which;
+  for (const id of ["home", "trail", "class", "play", "laboratory", "journey"]) $(id).hidden = id !== which;
   if (which !== "home" && titleMap) {
     titleMap.destroy();
     titleMap = null;
@@ -81,11 +85,11 @@ const classroom = createClassroom({
 });
 
 createMaster({
-  $, progress, campaign, save: () => saveProgress(progress), change: () => {
+  $, progress, campaign: [...campaign, ...journey], save: () => saveProgress(progress), change: () => {
     $("teacher").checked = progress.teacher;
     if (screen === "trail") openTrail();
   },
-  play: (item) => install(item, null, false, true)
+  play: (item) => item.modelling ? modelJourney.open(item, true) : install(item, null, false, true)
 });
 
 function openClass() {
@@ -826,8 +830,9 @@ $("laboratory-button").addEventListener("click", () => {
   laboratory.open();
   $("laboratory-title").focus();
 });
+$("journey-start").addEventListener("click", () => modelJourney.entry());
 $("play-button").addEventListener("click", openTrail);
-$("trail-button").addEventListener("click", openTrail);
+$("trail-button").addEventListener("click", () => screen === "journey" ? modelJourney.entry() : openTrail());
 $("class-button").addEventListener("click", openClass);
 $("notebook-button").addEventListener("click", () => openBook($, progress, [...campaign, ...progress.master.custom]));
 $("close-book").addEventListener("click", () => $("book").close());

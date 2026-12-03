@@ -50,6 +50,18 @@ export function migrateProgress(raw) {
       .map((team) => ({ ...team, record: cleanRecord(team.record, keepPredictionStar),
         trials: Array.isArray(team.trials) ? team.trials.filter((trial) => object(trial) && finite(trial.score)) : [] })) };
   } else delete progress.classroom;
+  if (object(raw.journey)) {
+    const source = object(raw.journey.records) ? raw.journey.records : {};
+    const records = Object.fromEntries(Object.entries(source)
+      .filter(([id, record]) => /^mod-[a-z][a-z0-9-]*$/.test(id) && object(record))
+      .map(([id, record]) => [id, {
+        ...record, won: record.won === true,
+        used: Number.isSafeInteger(record.used) ? Math.max(0, Math.min(record.used, 10)) : 0,
+        variant: Number.isSafeInteger(record.variant) && record.variant >= 0 ? record.variant : 0
+      }]));
+    progress.journey = { records, conductivity: [0.09, 0.3, 0.8].includes(raw.journey.conductivity)
+      ? raw.journey.conductivity : undefined };
+  } else delete progress.journey;
   return progress;
 }
 

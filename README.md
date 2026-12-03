@@ -61,3 +61,9 @@ La modalità lezione è separata dai progressi degli studenti. Durante la dimost
 ## Laboratorio numerico
 
 Dal sentiero apri **Laboratorio**. Puoi cambiare il passo del bacino di Eulero, il numero di celle della diffusione, provare un passo fuori soglia, controllare il lago a riposo e confrontare tre discretizzazioni davanti a un tronco obliquo. **Verifiche** ricalcola gli ordini di convergenza con quattro raffinamenti. Il [rapporto numerico](docs/laboratorio-numerico.md) documenta ipotesi e limiti. I livelli precedenti mantengono le proprie regole e il modello usato per calibrarli.
+
+## Il viaggio del modellista
+
+L’ingresso principale apre 22 tappe in sei capitoli, dalle ipotesi alla difesa del villaggio. Il ciclo della modellistica resta in alto e indica l’operazione che stai svolgendo. Ogni tappa dispone di tentativi limitati e fino a tre aiuti. Le risposte verificate entrano nel Quaderno. Le Sfide dei mulini e la Classe restano accessibili dal pulsante secondario.
+
+Nel finale, usa il parametro K scelto con le misure di calibrazione, sposta il tronco e annota il volume che il modello semplice prevede nel villaggio. La verifica usa il modello di Saint-Venant. Per vincere devono tornare sia il progetto (volume entro il limite) sia la previsione (entro il margine). La [guida per l’insegnante](docs/guida-insegnante.md) raccoglie prerequisiti, domande, soluzioni e condizioni di sconfitta.

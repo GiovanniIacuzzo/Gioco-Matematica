@@ -1,3 +1,4 @@
+import { journey } from "../levels/journey.mjs";
 import { number } from "../core/learning.mjs";
 import { drawChart } from "./charts.mjs";
 
@@ -47,7 +48,21 @@ export function openBook($, progress, campaign) {
   const entries = campaign.filter(({ id }) => progress.levels[id]?.sheet);
   const empty = document.createElement("p");
   empty.textContent = "Le schede si sbloccano quando raggiungi l’obiettivo di un livello.";
-  $("book-entries").replaceChildren(...(entries.length ? entries.map((item) => makeCard(item, progress)) : [empty]));
+  const modelEntries = journey.filter(({ id }) => progress.journey?.records?.[id]?.sheet).map((card) => {
+    const section = document.createElement("article");
+    section.className = "card";
+    const title = document.createElement("h3");
+    title.textContent = card.name;
+    const formula = document.createElement("p");
+    formula.className = "formula";
+    formula.textContent = progress.journey.records[card.id].sheet.formula;
+    const text = document.createElement("p");
+    text.textContent = progress.journey.records[card.id].sheet.text;
+    section.append(title, formula, text);
+    return section;
+  });
+  const result = [...modelEntries, ...entries.map((item) => makeCard(item, progress))];
+  $("book-entries").replaceChildren(...(result.length ? result : [empty]));
   $("book").showModal();
 }
 

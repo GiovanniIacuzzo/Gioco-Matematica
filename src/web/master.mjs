@@ -9,7 +9,7 @@ export function createMaster({ $, progress, campaign, save, change, play }) {
   const status = (message) => { $("master-status").textContent = message; };
   const cards = () => [...campaign, ...progress.master.custom];
   const selected = () => cards().find(({ id }) => id === $("master-level").value) ?? campaign[0];
-  const recordFor = (id) => progress.levels[id] ??= {};
+  const recordFor = (id) => id.startsWith("mod-") ? ((progress.journey ??= {}).records ??= {})[id] ??= {} : progress.levels[id] ??= {};
   const editor = createEditor({ $, save(card) {
     const index = progress.master.custom.findIndex(({ id }) => id === card.id);
     if (index >= 0) progress.master.custom[index] = card;
@@ -24,14 +24,18 @@ export function createMaster({ $, progress, campaign, save, change, play }) {
     $("master-level").value = id;
     const card = selected();
     const settings = levelSettings(progress.master.levels[card.id]);
-    const record = progress.levels[card.id];
+    const record = card.modelling ? progress.journey?.records?.[card.id] : progress.levels[card.id];
+    $("editor-open").disabled = card.modelling;
     $("master-all").checked = progress.master.all;
     for (const key of ["days", "seconds", "tolerance", "depth", "question", "answer"]) {
       $(`master-${key}`).value = settings[key] ?? "";
     }
     $("master-timer").checked = settings.timer;
     $("master-aids").checked = settings.aids;
-    for (let i = 0; i < 3; i += 1) $(`master-star-${i}`).checked = Boolean(record?.stars?.[i]);
+    for (let i = 0; i < 3; i += 1) {
+      $(`master-star-${i}`).checked = Boolean(card.modelling && i === 0 ? record?.won : record?.stars?.[i]);
+      $(`master-star-${i}`).disabled = card.modelling && i > 0;
+    }
     $("master-book-formula").value = record?.sheet?.formula ?? "";
     $("master-book-text").value = record?.sheet?.text ?? "";
   }
@@ -120,7 +124,13 @@ export function createMaster({ $, progress, campaign, save, change, play }) {
   $("master-stars-form").addEventListener("submit", (event) => {
     event.preventDefault();
     if (!authenticated) return;
-    recordFor(selected().id).stars = [0, 1, 2].map((i) => $(`master-star-${i}`).checked);
+    const card = selected();
+    const record = recordFor(card.id);
+    if (card.modelling) {
+      record.won = $("master-star-0").checked;
+      record.used ??= 0;
+      record.variant ??= 0;
+    } else record.stars = [0, 1, 2].map((i) => $(`master-star-${i}`).checked);
     save();
     status("Stelle aggiornate.");
   });
@@ -128,6 +138,8 @@ export function createMaster({ $, progress, campaign, save, change, play }) {
     event.preventDefault();
     if (!authenticated) return;
     const record = recordFor(selected().id);
+    record.used ??= 0;
+    record.variant ??= 0;
     record.sheet = { formula: $("master-book-formula").value, text: $("master-book-text").value };
     record.values ??= [0, 0, 0, 0];
     record.graph ??= [];
@@ -180,6 +192,6 @@ export function createMaster({ $, progress, campaign, save, change, play }) {
       });
     } catch (error) { status(error.message); }
   });
-  $("editor-open").addEventListener("click", () => { if (authenticated) editor.open(selected()); });
+  $("editor-open").addEventListener("click", () => { if (authenticated && selected().definition) editor.open(selected()); });
   dialog.addEventListener("close", () => change());
 }

@@ -254,3 +254,41 @@ dialog::backdrop { background: #071712b0; }
 @media (min-width: 900px) {
   #lab-figures:has(#lab-compare:not([hidden])) > figure { flex: 1 1 0; }
 }
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.hero-actions button { padding-inline: 1.1rem; font-size: 1rem; }
+.journey { max-width: 1150px; margin-inline: auto; padding: clamp(14px, 3.2vw, 40px); }
+.journey-head { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: .35rem 1rem; }
+.journey-head .eyebrow { grid-column: 1 / -1; }
+.journey-head h1 { font-size: clamp(1.7rem, 5vw, 3.1rem); }
+.model-cycle { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; margin: 1rem 0; }
+.model-cycle li { color: var(--muted); font-weight: 650; font-size: .79rem; padding: .3rem .55rem; border: 1px solid var(--line); border-radius: 5px; }
+.model-cycle li[aria-current] { color: #24281b; background: var(--gold); border-color: #ffe2a9; }
+#journey-route { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+#journey-route section { border: 1px solid var(--line); background: var(--forest); padding: 1rem; display: grid; gap: .4rem; align-content: start; border-radius: 8px; }
+#journey-route section button { text-align: left; }
+#journey-route h2 { font-size: 1.2rem; }
+.model-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
+.model-workbench, .model-task { min-width: 0; padding: clamp(.8rem, 1.5vw, 1.3rem); background: var(--forest); border: 1px solid var(--line); border-radius: 8px; }
+.model-workbench canvas { display: block; width: 100%; height: clamp(205px, 24vw, 310px); margin-block: .4rem; }
+#journey-plot { touch-action: manipulation; }
+#journey-secondary { height: 190px; }
+#journey-observation { display: block; color: var(--gold); }
+#journey-context { font-weight: 700; margin-block: .7rem; }
+#journey-data { padding: .55rem; border-left: 3px solid var(--mint); background: #102922; }
+#journey-answer fieldset { border: 0; padding: 0; min-width: 0; margin: .8rem 0; }
+#journey-question { font-weight: 800; font-size: 1.1rem; padding: 0; }
+#journey-options label { display: block; background: #12362b; padding: .45rem; border-radius: 5px; margin: .4rem 0; cursor: pointer; }
+#journey-options input { margin-inline-end: .5rem; }
+#journey-number { width: 9ch; margin: .4rem .4rem .4rem 0; padding: .45rem; background: #102720; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; }
+#journey-format { color: var(--muted); font-size: .8rem; }
+#journey-feedback { color: var(--gold); display: block; }
+#journey-solution { margin-top: .5rem; }
+#journey-project-controls { display: flex; flex-wrap: wrap; gap: .25rem .55rem; }
+#journey-project-controls label { display: grid; }
+#journey-calibration table { width: 100%; border-collapse: collapse; font-size: .75rem; }
+#journey-calibration th, #journey-calibration td { padding: .2rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 740px) { .model-layout { grid-template-columns: 1fr; } }
+.journey-navigation { display: flex; flex-wrap: wrap; gap: .35rem; align-items: start; }
+@media (max-width: 720px) { .journey-head { grid-template-columns: 1fr; } }
