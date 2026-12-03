@@ -30,5 +30,6 @@ visivo, commit e push su main.
 - [x] Grafico annotato, calcolo in KaTeX e Quaderno.
 
 ## 5. Collaudo
-- [ ] Sette livelli, due esiti e quattro dimensioni; controlli su navigazione e strumenti.
-- [ ] Gate unico di CI per build, matematica, collaudo e pubblicazione.
+- [x] Matrice Playwright con sette livelli, due esiti e quattro dimensioni.
+- [x] Regressioni su touch, paratoia 3D, Quaderno, pannello, ridimensionamento e uscita a metà prova.
+- [x] Gate unico di CI per build, matematica, collaudo e pubblicazione.

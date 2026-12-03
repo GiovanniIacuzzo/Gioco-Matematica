@@ -21,3 +21,8 @@ Su Chromium locale a 1280 × 800 per il mulino, un campione di 2,52 s reali
 ha avanzato 2,50 s simulati, a 59,6 fps con picco 33,4 ms. La sonda del
 Worker mostrava 3,2 ms per campione in quel punto. Il picco supera la soglia
 richiesta e la misura su hardware scolastico resta aperta.
+
+Una seconda misura, durante la matrice di screenshot e video, ha dato
+2,50 s simulati in 2,52 s reali, 58 fps medi e 50 ms di picco. I due
+campioni mostrano che la cadenza simulata resta regolare anche quando
+il rendering perde qualche fotogramma.

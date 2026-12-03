@@ -109,7 +109,7 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
       y: i % 2 ? .54 : -.46,
       state: card === active ? "current" : !unlocked(card) ? "locked" : "won"
     }));
-    scene = createDiorama(canvas, { compact: true, waypoints });
+    scene = createDiorama(canvas, { compact: true, waypoints, disposable: true });
     if (!scene) return;
     worker = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
     worker.addEventListener("message", ({ data }) => {

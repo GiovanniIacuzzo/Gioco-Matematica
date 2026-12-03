@@ -4,11 +4,10 @@ import { createFlowArrows } from "./flow-arrows.mjs";
 import { createForecastPlane } from "./forecast-plane.mjs";
 import { sampleCell } from "./sample-cell.mjs";
 import * as T from "../ui/vendor/three.module.min.js";
-
 import { addDecoration, addWaypoints, liquid, stretch, surfaceGeometry, timber, warmWood } from "./diorama-assets.mjs";
 import { createFixtures } from "./fixtures.mjs";
 
-export function createDiorama(canvas, { compact = false, waypoints = [], live = false, wheelAt = null, fieldPads = [], sluice = null } = {}) {
+export function createDiorama(canvas, { compact = false, waypoints = [], live = false, wheelAt = null, fieldPads = [], sluice = null, disposable = false } = {}) {
   let renderer;
   try {
     if (!canvas.getContext("webgl2", { alpha: true, antialias: true })) return null;
@@ -294,8 +293,8 @@ export function createDiorama(canvas, { compact = false, waypoints = [], live = 
         else mesh.material?.dispose();
       });
       waypointTextures.forEach((texture) => texture.dispose());
+      if (disposable) renderer.forceContextLoss();
       renderer.dispose();
-
     }
   };
 }

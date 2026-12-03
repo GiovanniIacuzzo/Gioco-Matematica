@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { formatField } from "./transport.js";
 import { valley } from "../content/valley.mjs";
 import { spatialPreview } from "./coarse.mjs";
 import type { RenderField, Wall } from "./protocol.js";
@@ -28,13 +29,12 @@ scope.addEventListener("message", ({ data }: MessageEvent<Request>) => {
       data.controls,
       data.horizonS,
     );
-    const { time, cols, rows, bed, depth, momentumX, momentumY } = field;
-    const projected = { time, cols, rows, bed, depth, momentumX, momentumY };
+    const projected = formatField(field);
     scope.postMessage({ id: data.id, field: projected, etaM }, [
-      bed.buffer,
-      depth.buffer,
-      momentumX.buffer,
-      momentumY.buffer,
+      projected.bed.buffer,
+      projected.depth.buffer,
+      projected.momentumX.buffer,
+      projected.momentumY.buffer,
     ]);
   } catch (error) {
     scope.postMessage({

@@ -5,10 +5,10 @@ inline constexpr double gravity_m_s2 = 9.81;
 inline constexpr double dry_depth_m = 1e-10;
 
 struct Cell {
-  double depth; // m
-  double normal; // m²/s
+  double depth;   // m
+  double normal;  // m²/s
   double tangent; // m²/s
-  double bed; // m
+  double bed;     // m
 };
 
 struct FaceFlux {

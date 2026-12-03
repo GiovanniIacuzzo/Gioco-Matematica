@@ -1,7 +1,6 @@
 import { labEquations, math, sampleText } from "./math-display.mjs";
 import { fmt as format } from "./valley-trace.mjs";
 const number = (value, digits) => Number.isFinite(value) ? format(value, digits) : "—";
-
 const experiments = {
   tank: {
     knob: ["Passo Δt (s)", 0.025, 3, 0.025, 0.2],
@@ -38,7 +37,6 @@ const experiments = {
     guide: "Ogni riga dimezza il passo o raddoppia le celle. Un ordine 1 indica circa metà errore. Un ordine 2 indica circa un quarto."
   }
 };
-
 const exp = (n) => Number.isFinite(n) ? n.toExponential(3).replace(".", ",") : "—";
 
 function preparePlot(canvas) {

@@ -35,12 +35,12 @@ Flux hllc(State left, State right) {
     return {};
   const double cl = std::sqrt(gravity_m_s2 * left.h);
   const double cr = std::sqrt(gravity_m_s2 * right.h);
-  const double sl = left.h == 0. ? right.u - 2 * cr
-                                : right.h == 0. ? left.u - cl
-                                               : std::min(left.u - cl, right.u - cr);
-  const double sr = right.h == 0. ? left.u + 2 * cl
-                                 : left.h == 0. ? right.u + cr
-                                               : std::max(left.u + cl, right.u + cr);
+  const double sl = left.h == 0.    ? right.u - 2 * cr
+                    : right.h == 0. ? left.u - cl
+                                    : std::min(left.u - cl, right.u - cr);
+  const double sr = right.h == 0.  ? left.u + 2 * cl
+                    : left.h == 0. ? right.u + cr
+                                   : std::max(left.u + cl, right.u + cr);
   if (sl >= 0.)
     return physical(left);
   if (sr <= 0.)
@@ -52,9 +52,9 @@ Flux hllc(State left, State right) {
   const auto fl = physical(left);
   const auto fr = physical(right);
   const double hll_mass = (sr * fl.h - sl * fr.h + sl * sr * (right.h - left.h)) / (sr - sl);
-  const double hll_normal = (sr * fl.normal - sl * fr.normal +
-                             sl * sr * (right.h * right.u - left.h * left.u)) /
-                            (sr - sl);
+  const double hll_normal =
+      (sr * fl.normal - sl * fr.normal + sl * sr * (right.h * right.u - left.h * left.u)) /
+      (sr - sl);
   return {hll_mass, hll_normal, hll_mass * (contact >= 0. ? left.v : right.v)};
 }
 } // namespace
@@ -66,7 +66,6 @@ FaceFlux face_flux(Cell left, Cell right, double open_fraction) {
   const auto flux = hllc(l, r);
   const double open = std::clamp(open_fraction, 0., 1.);
   return {open * flux.h, pressure(left.depth) + open * (flux.normal - pressure(l.h)),
-          pressure(right.depth) + open * (flux.normal - pressure(r.h)),
-          open * flux.tangent};
+          pressure(right.depth) + open * (flux.normal - pressure(r.h)), open * flux.tangent};
 }
 } // namespace ruscello

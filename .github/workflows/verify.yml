@@ -16,6 +16,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Controlla lo stile C++
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/ruscello-format" clang-format==20.1.8
+          "$RUNNER_TEMP/ruscello-format/clang_format/data/bin/clang-format" --dry-run --Werror engine/include/*.hpp engine/src/*.cpp engine/tests/*.cpp
       - run: npm test
       - run: npm run analyze
       - uses: mymindstorm/setup-emsdk@v14
@@ -38,9 +42,10 @@ jobs:
             sleep 1
           done
           export RUSCELLO_ARTIFACTS="$RUNNER_TEMP/ruscello-playtest"
-          npm run check
+          npm run check -- --all-sizes
           node tools/laboratory-check.mjs
           node tools/screenshots.mjs
+          node tools/navigation-check.mjs
           node tools/performance-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -50,6 +55,13 @@ jobs:
             ${{ runner.temp }}/ruscello-playtest/
             ${{ runner.temp }}/ruscello.log
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ruscello-wasm
+          path: |
+            build/wasm/ruscello_wasm.mjs
+            build/wasm/ruscello_wasm.wasm
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: ruscello-build

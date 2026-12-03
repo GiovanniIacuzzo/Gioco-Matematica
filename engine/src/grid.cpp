@@ -32,11 +32,12 @@ void check(Water &w) {
 Grid::Grid(GridSpec spec, std::vector<double> bed, std::vector<Water> initial)
     : spec_(spec), bed_(std::move(bed)), water_(std::move(initial)) {
   const auto size = spec_.cols * spec_.rows;
-  if (!size || bed_.size() != size || water_.size() != size ||
-      !std::isfinite(spec_.dx) || !std::isfinite(spec_.dy) ||
-      !std::isfinite(spec_.manning) || spec_.dx <= 0. || spec_.dy <= 0. || spec_.manning < 0.)
+  if (!size || bed_.size() != size || water_.size() != size || !std::isfinite(spec_.dx) ||
+      !std::isfinite(spec_.dy) || !std::isfinite(spec_.manning) || spec_.dx <= 0. ||
+      spec_.dy <= 0. || spec_.manning < 0.)
     throw std::invalid_argument("Invalid shallow-water grid");
-  if (!std::all_of(bed_.begin(), bed_.end(), [](double value) { return std::isfinite(value); }))
+  if (!std::all_of(bed_.begin(), bed_.end(),
+                   [](double value) { return std::isfinite(value); }))
     throw std::invalid_argument("Invalid shallow-water bathymetry");
   for (auto &w : water_)
     check(w);
@@ -82,24 +83,24 @@ void Grid::slopes(const std::vector<Water> &water, bool east) {
       continue;
     const double eta = c.h + bed_[i];
     const double delta = minmod(eta - l.h - bed_[previous], r.h + bed_[next] - eta);
-    slopes_[i] = {
-        std::clamp(delta, -2 * c.h, 2 * c.h),
-        minmod(velocity(c.hu, c.h) - velocity(l.hu, l.h),
-               velocity(r.hu, r.h) - velocity(c.hu, c.h)),
-        minmod(velocity(c.hv, c.h) - velocity(l.hv, l.h),
-               velocity(r.hv, r.h) - velocity(c.hv, c.h))};
+    slopes_[i] = {std::clamp(delta, -2 * c.h, 2 * c.h),
+                  minmod(velocity(c.hu, c.h) - velocity(l.hu, l.h),
+                         velocity(r.hu, r.h) - velocity(c.hu, c.h)),
+                  minmod(velocity(c.hv, c.h) - velocity(l.hv, l.h),
+                         velocity(r.hv, r.h) - velocity(c.hv, c.h))};
   }
 }
 
 double Grid::boundary_rate(std::size_t i, Water w, bool east, bool lower, bool accumulate) {
-  const auto side = east ? (lower ? Side::west : Side::east)
-                         : (lower ? Side::north : Side::south);
+  const auto side =
+      east ? (lower ? Side::west : Side::east) : (lower ? Side::north : Side::south);
   const double sign = lower ? -1. : 1.;
   const double un = sign * velocity(east ? w.hu : w.hv, w.h);
   const double ut = velocity(east ? w.hv : w.hu, w.h);
   const auto &condition = boundaries_[static_cast<std::size_t>(side)];
   const double q = outward_discharge(condition, w.h, bed_[i], un);
-  if (!accumulate) return q;
+  if (!accumulate)
+    return q;
   const double scale = 1. / (east ? spec_.dx : spec_.dy);
   const double critical = std::cbrt(q * q / gravity_m_s2);
   const double momentum_velocity = q < 0. ? q / std::max(w.h, critical) : un;
@@ -174,8 +175,8 @@ double Grid::stable_dt(const std::vector<Water> &water, double cfl) const {
     x = std::max(x, std::abs(velocity(w.hu, w.h)) + c);
     y = std::max(y, std::abs(velocity(w.hv, w.h)) + c);
   }
-  const double rate = (spec_.cols > 1 ? x / spec_.dx : 0.) +
-                      (spec_.rows > 1 ? y / spec_.dy : 0.);
+  const double rate =
+      (spec_.cols > 1 ? x / spec_.dx : 0.) + (spec_.rows > 1 ? y / spec_.dy : 0.);
   return rate > 0. ? cfl / rate : std::numeric_limits<double>::infinity();
 }
 
@@ -185,9 +186,11 @@ double Grid::step(double upper_dt_s, double cfl) {
   auto dt = std::min(upper_dt_s, stable_dt(water_, cfl));
   const auto limit_outflow = [&](std::size_t i, bool east, bool lower, double spacing) {
     const auto &w = water_[i];
-    if (w.h <= dry_depth_m) return;
+    if (w.h <= dry_depth_m)
+      return;
     const double rate = boundary_rate(i, w, east, lower, false) / spacing;
-    if (rate > 0.) dt = std::min(dt, .5 * cfl * w.h / rate);
+    if (rate > 0.)
+      dt = std::min(dt, .5 * cfl * w.h / rate);
   };
   if (!spec_.periodic_x && spec_.cols > 1) {
     for (std::size_t row = 0; row < spec_.rows; ++row) {

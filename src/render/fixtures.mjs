@@ -31,11 +31,11 @@ export function createFixtures(world, { wheelAt, fieldPads, sluice }) {
     lock.position.set(x - 2,.22,z - 1);
     const blade = box(lock, [.05,.2,.4], warmWood,0,0,0);
     blade.userData.actuator = true;
-    world.add(lock);
     focus.rotation.x = -Math.PI / 2;
     focus.position.set(x - 2,.055,z - 1);
-    world.add(focus);
   }
+  focus.visible = Boolean(sluice);
+  world.add(lock, focus);
   const bankMark = box(world, [.78,.010,.025], new T.MeshBasicMaterial({ color: 0xff594f, depthTest: false }), 1.48,0,.89);
   bankMark.visible = false;
   bankMark.renderOrder = 8;

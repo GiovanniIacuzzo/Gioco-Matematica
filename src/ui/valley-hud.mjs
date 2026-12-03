@@ -65,3 +65,14 @@ export function renderTools($, level, lesson) {
     "lens-action": level.chapter === 2, "round-step": lesson
   })) $(id).hidden = !shown;
 }
+
+export function createDiagnostics($) {
+  const debug = $("simulation-debug");
+  debug.hidden = !new URLSearchParams(location.search).has("debug");
+  return (state, scene) => {
+    if (!debug.hidden && state.stepMs != null) {
+      const stats = scene?.stats();
+      debug.textContent = `${fmt(stats?.fps ?? 0,1)} fps · ${fmt(stats?.maxFrameMs ?? 0,1)} ms picco · ${fmt(state.stepMs,2)} ms/campione · ${state.field.cols * state.field.rows} celle`;
+    }
+  };
+}

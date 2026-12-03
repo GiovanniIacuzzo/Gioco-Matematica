@@ -20,12 +20,16 @@ npm ci
 npm start
 npm test
 npm run analyze
+npm run difficulty
 npm run build
 ```
 
 Per il collaudo browser installa Chromium con `npx playwright install chromium`.
-Con il server attivo, `npm run check` scrive video e schermate in
-`/tmp/ruscello-playtest`. La CI esegue il collaudo sulla build di produzione.
+Con il server attivo, `npm run check -- --all-sizes` prova i due esiti di
+ciascun livello su desktop, LIM, iPad e telefono. I risultati vanno in
+`/tmp/ruscello-playtest`. La CI collauda la build prima di pubblicarla.
+Per visualizzare fps e tempi del Worker, aggiungi `?debug=1` all’indirizzo.
+[Misure e comandi di prestazione](docs/prestazioni.md)
 
 | Cartella | Responsabilità |
 |---|---|

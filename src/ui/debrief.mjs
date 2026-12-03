@@ -12,9 +12,12 @@ export function describeRun(level, history, decisiveTime) {
     const lag = level.structures.inletGate?.delayS ?? level.structures.drain?.delayS ?? 0;
     const rate = projection?.slope ?? 0;
     const time = remaining > 0 && rate > 0 ? remaining / rate : null;
+    const margin = time == null ? "" : time >= lag
+      ? ` Margine stimato ${fmt(time-lag,2)} s.`
+      : ` Ritardo stimato ${fmt(lag-time,2)} s.`;
     const peak = level.objectives.some(({ kind }) => kind === "timedDrain");
     const calculation = time != null && !peak
-      ? `A ${fmt(observed.time)} s mancavano ${fmt(remaining*100,1)} cm alla riva. Alla salita misurata di ${fmt(rate*100,1)} cm/s erano circa ${fmt(time,2)} s. L’attuatore ne richiede ${fmt(lag,2)}.`
+      ? `A ${fmt(observed.time)} s mancavano ${fmt(remaining*100,1)} cm alla riva. Alla salita misurata di ${fmt(rate*100,1)} cm/s erano circa ${fmt(time,2)} s. L’attuatore ne richiede ${fmt(lag,2)}.${margin}`
       : `A ${fmt(observed.time)} s il livello era ${fmt(observed.height,3)} m e cambiava di ${fmt(rate*100,1)} cm/s.`;
     return { formula: time != null && !peak ? String.raw`t_{\rm riva}\approx\frac{\eta_{\rm riva}-\eta_*}{\widehat s}`
       : String.raw`\widehat s=\frac{\Delta\eta}{\Delta t}`,

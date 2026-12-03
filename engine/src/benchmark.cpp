@@ -24,9 +24,11 @@ int main() {
   const auto begin = std::chrono::steady_clock::now();
   for (std::size_t i = 0; i < steps; ++i)
     simulation.step(.025);
-  const double wall_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+  const double wall_s =
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
   std::cout << std::fixed << std::setprecision(3) << "Griglia " << cols << " × " << rows
             << " · " << 1000 * wall_s / steps << " ms/passo · " << steps / wall_s
             << " passi/s · " << steps * cols * rows / wall_s << " celle/s\n"
-            << std::scientific << "Residuo di massa " << simulation.volume() - initial_volume << " m³\n";
+            << std::scientific << "Residuo di massa " << simulation.volume() - initial_volume
+            << " m³\n";
 }

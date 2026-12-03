@@ -1,6 +1,7 @@
+import { CoarseClient } from "../sim/coarse-client.ts";
 import { renderMission } from "./mission.mjs";
 import { paintPlanimetry } from "../render/planimetry.mjs";
-import { renderHUD, renderTools, summarizeRun } from "./valley-hud.mjs";
+import { createDiagnostics, renderHUD, renderTools, summarizeRun } from "./valley-hud.mjs";
 import { village } from "../game/structures.mjs";
 import { forecastAt, projectReading } from "../game/forecast.mjs";
 import { math, sampleText } from "./math-display.mjs";
@@ -13,15 +14,13 @@ export function createPlay($, { onEnd, lesson, cue }) {
   let running = false, speed = 1, model = false, tool, angle, actions, prediction, ghost, history;
   let rotationTimer, intervention;
   const learnedTools = new Set();
-  let stakes = [], stage = 0, coarseWorker, coarseId = 0;
-  const debug = $("simulation-debug");
-  debug.hidden = !new URLSearchParams(location.search).has("debug");
+  let stakes = [], stage = 0;
+  const coarse = new CoarseClient(), debug = createDiagnostics($);
   const isDrain = () => Boolean(level?.structures.drain?.openPerS);
   const isGate = () => Boolean(level?.structures.inletGate);
   const isFields = () => Boolean(level?.structures.fields);
   const isMill = () => Boolean(level?.structures.log);
   const narrate = (text) => { $("nilo-cue").textContent = text; };
-
   function clock() {
     $("round-play").textContent = state?.result ? "Risultato" : running ? "Pausa" : state?.reading.time ? "Riprendi" : "Avvia";
   }
@@ -152,10 +151,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
     if (data.kind === "tick") pending = false;
     if (data.error) { running = false; narrate("La valle si è fermata. Riapri il luogo."); clock(); return; }
     state = data.result;
-    if (!debug.hidden && state.stepMs != null) {
-      const stats = scene?.stats();
-      debug.textContent = `${fmt(stats?.fps ?? 0,1)} fps · ${fmt(stats?.maxFrameMs ?? 0,1)} ms picco · ${fmt(state.stepMs,2)} ms/campione · ${state.field.cols * state.field.rows} celle`;
-    }
+    debug(state, scene);
     if (data.kind === "start" || data.kind === "tick") history.push(state);
     render(state);
     if (model) updateProjection();
@@ -210,9 +206,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
   $("lens-action").addEventListener("click", () => toggleModel());
   function stopProjection() {
     clearInterval(ghost);
-    coarseWorker?.terminate();
-    coarseWorker = null;
-    coarseId += 1;
+    coarse.stop();
     scene?.forecast(null, village);
   }
   for (const id of ["model-window", "model-horizon", "model-time"]) $(id).addEventListener("input", () => {
@@ -223,20 +217,13 @@ export function createPlay($, { onEnd, lesson, cue }) {
   $("model-gate").addEventListener("click", () => {
     if (!model || !state) return;
     stopProjection();
-    const id = coarseId;
-    coarseWorker = new Worker(new URL("../sim/coarse-worker.ts", import.meta.url), { type: "module" });
     $("trace-info").textContent = "Calcolo la chiusura su una griglia grossa…";
-    coarseWorker.addEventListener("message", ({ data }) => {
-      if (!model || data.id !== coarseId) return;
-      coarseWorker.terminate();
-      coarseWorker = null;
+    coarse.run(level.id, state, $("model-horizon").valueAsNumber * .125, (data) => {
+      if (!model) return;
       if (data.error) { $("trace-info").textContent = data.error; return; }
       paintField({ ...state, field: data.field }, true);
       $("trace-info").textContent = `Paratoia chiusa nel Modello · ${data.field.cols}×${data.field.rows} celle · quota ${fmt(data.etaM,3)} m a ${fmt(data.field.time)} s`;
     });
-    coarseWorker.postMessage({ id, levelId: level.id, field: state.field,
-      horizonS: $("model-horizon").valueAsNumber * .125,
-      controls: { gate: false, release: state.release, irrigation: state.irrigation, log: state.log } });
   });
   $("ghost-play").addEventListener("click", animateGhost);
   $("round-play").addEventListener("click", () => {
@@ -248,7 +235,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
   $("round-fast").addEventListener("click", () => {
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
     $("round-fast").textContent = `×${speed}`;
-    $("round-fast").setAttribute("aria-label", `Velocità ${speed} per uno. Premi per cambiare`);
+    $("round-fast").setAttribute("aria-label", `Velocità ×${speed}. Premi per cambiare`);
     $("round-fast").setAttribute("aria-pressed", String(speed > 1));
     if (running) run(true);
   });

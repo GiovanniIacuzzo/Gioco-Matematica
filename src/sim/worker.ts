@@ -1,40 +1,12 @@
+import { formatField } from "./transport.js";
 /// <reference lib="webworker" />
 import { valley } from "../content/valley.mjs";
 import { interval, makeValley } from "../game/valley.mjs";
 import { presentationField } from "../core/presentation-field.mjs";
 import { SimulationClock } from "./clock.js";
-import type {
-  Frame,
-  RenderField,
-  Request,
-  Response,
-  Wall,
-} from "./protocol.js";
+import type { Frame, Request, Response, Wall } from "./protocol.js";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-type NumericalField = Omit<
-  RenderField,
-  "bed" | "depth" | "momentumX" | "momentumY"
-> & {
-  bed: ArrayLike<number>;
-  depth: ArrayLike<number>;
-  momentumX: ArrayLike<number>;
-  momentumY: ArrayLike<number>;
-};
-
-function formatField(field: NumericalField): RenderField {
-  return {
-    cols: field.cols,
-    rows: field.rows,
-    time: field.time,
-    obstacle: field.obstacle,
-    bed: Float32Array.from(field.bed),
-    depth: Float32Array.from(field.depth),
-    momentumX: Float32Array.from(field.momentumX),
-    momentumY: Float32Array.from(field.momentumY),
-  };
-}
-
 function post(response: Response) {
   const transfers: ArrayBuffer[] = [];
   if ("result" in response) {

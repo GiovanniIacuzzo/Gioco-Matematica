@@ -1,5 +1,5 @@
-#include <doctest/doctest.h>
 #include "grid.hpp"
+#include <doctest/doctest.h>
 
 #include <algorithm>
 #include <cmath>
@@ -31,7 +31,8 @@ TEST_CASE("Dry-bed dam break approaches the Ritter solution and is deterministic
   constexpr std::size_t n = 512;
   constexpr double dx = 10. / n, t = .4, gravity = 9.81;
   std::vector<Water> initial(n);
-  for (std::size_t i = 0; i < n / 2; ++i) initial[i].h = 1.;
+  for (std::size_t i = 0; i < n / 2; ++i)
+    initial[i].h = 1.;
   Grid a({n, 1, dx, 1., 0.}, std::vector<double>(n), initial);
   Grid b = a;
   const double mass = a.volume();
@@ -41,7 +42,9 @@ TEST_CASE("Dry-bed dam break approaches the Ritter solution and is deterministic
   const double c = std::sqrt(gravity);
   for (std::size_t i = 0; i < n; ++i) {
     const double x = (i + .5) * dx - 5, xi = x / t;
-    const double exact = xi < -c ? 1. : xi > 2 * c ? 0. : std::pow((2 * c - xi) / 3, 2) / gravity;
+    const double exact = xi < -c      ? 1.
+                         : xi > 2 * c ? 0.
+                                      : std::pow((2 * c - xi) / 3, 2) / gravity;
     error += std::abs(a.water()[i].h - exact) * dx;
   }
   CHECK(error < .06);
@@ -104,16 +107,20 @@ TEST_CASE("Wet-bed dam break approaches the Stoker solution") {
   const double fan_tail = velocity - std::sqrt(g * middle);
   const double shock = middle * velocity / (middle - hr);
   std::vector<Water> initial(n);
-  for (std::size_t i = 0; i < n; ++i) initial[i].h = i < n / 2 ? 1. : hr;
+  for (std::size_t i = 0; i < n; ++i)
+    initial[i].h = i < n / 2 ? 1. : hr;
   Grid dam({n, 1, dx, 1., 0.}, std::vector<double>(n), initial);
   dam.advance_to(t);
   double error = 0.;
   for (std::size_t i = 0; i < n; ++i) {
     const double xi = ((i + .5) * dx - 5) / t;
     double exact = hr;
-    if (xi < -c) exact = 1.;
-    else if (xi < fan_tail) exact = std::pow((2 * c - xi) / 3, 2) / g;
-    else if (xi < shock) exact = middle;
+    if (xi < -c)
+      exact = 1.;
+    else if (xi < fan_tail)
+      exact = std::pow((2 * c - xi) / 3, 2) / g;
+    else if (xi < shock)
+      exact = middle;
     error += dx * std::abs(dam.water()[i].h - exact);
   }
   MESSAGE("Stoker, L1 error: ", error);
@@ -157,10 +164,12 @@ TEST_CASE("The translating Thacker bowl wets and dries cells") {
 
 TEST_CASE("Prescribed inlet and gate outflow are included in the mass balance") {
   constexpr std::size_t n = 64;
-  Grid channel({n, 1, .05, 1., .01}, std::vector<double>(n), std::vector<Water>(n, {.35, 0, 0}));
+  Grid channel({n, 1, .05, 1., .01}, std::vector<double>(n),
+               std::vector<Water>(n, {.35, 0, 0}));
   const auto mass = channel.volume();
   channel.set_boundary(ruscello::Side::west, {ruscello::BoundaryKind::discharge, -.12});
-  channel.set_boundary(ruscello::Side::east, {ruscello::BoundaryKind::gate, 0., 0., .035, .05, .6});
+  channel.set_boundary(ruscello::Side::east,
+                       {ruscello::BoundaryKind::gate, 0., 0., .035, .05, .6});
   channel.advance_to(.4);
   CHECK(channel.boundary_volume() > 0.);
   CHECK(std::abs(channel.volume() - mass - channel.boundary_volume()) < 2e-14);
@@ -169,7 +178,8 @@ TEST_CASE("Prescribed inlet and gate outflow are included in the mass balance") 
 TEST_CASE("Free outflow and weir are dry and have no reverse discharge") {
   using ruscello::BoundaryKind;
   CHECK(ruscello::outward_discharge({BoundaryKind::free_outflow}, .2, 0., -.4) == 0.);
-  CHECK(ruscello::outward_discharge({BoundaryKind::free_outflow}, .2, 0., .4) == doctest::Approx(.08));
+  CHECK(ruscello::outward_discharge({BoundaryKind::free_outflow}, .2, 0., .4) ==
+        doctest::Approx(.08));
   CHECK(ruscello::outward_discharge({BoundaryKind::weir, 0., .2}, .1, 0., .05) == 0.);
   CHECK(ruscello::outward_discharge({BoundaryKind::weir, 0., .2}, .4, 0., .05) > 0.);
   CHECK(ruscello::outward_discharge({BoundaryKind::weir}, 0., 1., .05) == 0.);
