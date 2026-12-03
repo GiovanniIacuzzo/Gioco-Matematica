@@ -36,6 +36,7 @@
         <label><input id="teacher" type="checkbox"> Modalità insegnante</label>
       </div>
       <div id="chapters"></div>
+      <div class="free-card"><div><h2>Laboratorio</h2><p>Confronta le equazioni con soluzioni note, cambia il passo e osserva le pareti.</p></div><button id="laboratory-button" type="button">Apri il Laboratorio</button></div>
       <div class="master-link"><button id="master-button" type="button">Pannello insegnante</button></div>
       <div id="custom-levels" class="custom-levels"></div>
       <div class="free-card">
@@ -46,6 +47,35 @@
         <div><h2>Sfida libera</h2><p id="free-note">Si apre completando il secondo capitolo.</p></div>
         <button id="free-button" type="button">Nuova sfida</button>
       </div>
+    </section>
+
+    <section id="laboratory" class="laboratory" hidden aria-labelledby="laboratory-title">
+      <header class="lab-intro">
+        <p class="eyebrow">Verificare il modello</p>
+        <h1 id="laboratory-title" tabindex="-1">Laboratorio</h1>
+        <p>Un calcolo ha valore se sappiamo dove è preciso e dove smette di esserlo.</p>
+      </header>
+      <div class="lab-controls">
+        <label>Esperimento <select id="lab-kind">
+          <option value="tank">0D · Il bacino</option><option value="diffusion">1D · Diffusione</option>
+          <option value="dam">Saint-Venant · Rottura di diga</option><option value="lake">Saint-Venant · Lago a riposo</option>
+          <option value="wall">Saint-Venant · Tronco impermeabile</option><option value="fem">2D stazionario · Mesh adattata</option>
+          <option value="verification">Verifiche · Ordine di convergenza</option>
+        </select></label>
+        <label id="lab-slider-label"><span id="lab-variable"></span> <input id="lab-slider" type="range"><output id="lab-value"></output></label>
+        <label id="lab-method-label" hidden>Metodo <select id="lab-method"><option value="fv">Volumi finiti</option><option value="fd">Differenze finite</option></select></label>
+        <label id="lab-unsafe-label" hidden><input id="lab-unsafe" type="checkbox"> Usa un passo oltre la soglia</label>
+        <label id="lab-wall-label" hidden><input id="lab-wall" type="checkbox" checked> Inserisci il tronco</label>
+      </div>
+      <p class="formula" id="lab-equation"></p>
+      <p id="lab-guide"></p>
+      <output id="lab-measure" role="status"></output>
+      <div id="lab-figures">
+        <figure><canvas id="lab-plot" role="img"></canvas><figcaption id="lab-caption"></figcaption></figure>
+        <figure id="lab-compare" hidden><canvas id="lab-plot-2" role="img"></canvas><figcaption>Differenze finite · ostacolo a scalini</figcaption></figure>
+        <figure id="lab-compare-vf" hidden><canvas id="lab-plot-3" role="img"></canvas><figcaption>Volumi finiti · apertura delle facce</figcaption></figure>
+      </div>
+      <div id="lab-orders"></div>
     </section>
 
     <section id="class" class="trail" hidden aria-labelledby="class-title">

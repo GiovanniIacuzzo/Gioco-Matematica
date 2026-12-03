@@ -57,3 +57,7 @@ Il pannello modifica giornate, durata del timer, aiuti, livello di approfondimen
 In **Editor mappa** scegli una mappa, seleziona la sorgente o un’uscita e spostala col puntatore o con le coordinate. I raccordi del letto seguono il punto spostato. Salva la mappa con un nome per trovarla sul sentiero dopo aver ricaricato la pagina. **Esporta JSON** conserva sul file configurazione, mappe, Quaderno e progressi.
 
 La modalità lezione è separata dai progressi degli studenti. Durante la dimostrazione consente pausa, un passo del simulatore, velocità ridotta e riavvolgimento all’inizio della stessa prova. Nei livelli della campagna può sovrapporre una disposizione verificata. Per mostrare una mappa personale senza una soluzione automatica basta aprirla dal pannello.
+
+## Laboratorio numerico
+
+Dal sentiero apri **Laboratorio**. Puoi cambiare il passo del bacino di Eulero, il numero di celle della diffusione, provare un passo fuori soglia, controllare il lago a riposo e confrontare tre discretizzazioni davanti a un tronco obliquo. **Verifiche** ricalcola gli ordini di convergenza con quattro raffinamenti. Il [rapporto numerico](docs/laboratorio-numerico.md) documenta ipotesi e limiti. I livelli precedenti mantengono le proprie regole e il modello usato per calibrarli.

@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const browser = await chromium.launch();
+const base = process.env.RUSCELLO_URL ?? "http://127.0.0.1:8000";
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+const errors = [];
+page.on("pageerror", (error) => errors.push(error.message));
+try {
+  await page.goto(base);
+  await page.getByRole("button", { name: "Gioca" }).click();
+  await page.getByRole("button", { name: "Apri il Laboratorio" }).click();
+  const kind = page.locator("#lab-kind");
+  const measured = page.locator("#lab-measure");
+  await measured.getByText(/Errore .* m/).waitFor();
+  await kind.selectOption("diffusion");
+  await measured.getByText(/Errore .*L¹/).waitFor();
+  await page.locator("#lab-method").selectOption("fd");
+  await page.locator("#lab-unsafe").check();
+  await measured.getByText(/interrotto|fuori soglia/).waitFor();
+  await kind.selectOption("dam");
+  await measured.getByText(/CFL massimo/).waitFor();
+  await page.locator("#lab-unsafe").check();
+  await measured.getByText(/instabile/).waitFor();
+  await kind.selectOption("wall");
+  await measured.getByText(/CFL massimo/).waitFor();
+  assert.match(await page.locator("#lab-equation").textContent(), /u·n = 0/);
+  await page.locator("#lab-wall").uncheck();
+  assert.doesNotMatch(await page.locator("#lab-equation").textContent(), /u·n = 0/);
+  await kind.selectOption("lake");
+  await measured.getByText(/momento massimo/).waitFor();
+  await kind.selectOption("fem");
+  await measured.getByText(/residuo VF/).waitFor();
+  assert.equal(await page.locator("#lab-compare-vf").isVisible(), true);
+  await kind.selectOption("verification");
+  await page.locator("#lab-orders table").last().waitFor();
+  assert.equal(await page.locator("#lab-orders table").count(), 4);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
+  await page.locator("#trail-button").click();
+  await page.getByRole("button", { name: "Apri il Laboratorio" }).click();
+  await measured.getByText(/quattro raffinamenti/).waitFor();
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

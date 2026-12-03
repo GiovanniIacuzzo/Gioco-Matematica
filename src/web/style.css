@@ -237,3 +237,20 @@ dialog::backdrop { background: #071712b0; }
 .master-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
 #master-rules fieldset { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; }
 #master-rules fieldset label:has(textarea) { grid-column: 1 / -1; }
+
+.laboratory { max-width: 1040px; margin-inline: auto; padding: clamp(16px, 3vw, 42px); }
+.lab-intro { margin-bottom: 12px; }
+.lab-intro h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin-block: .2em; }
+.lab-controls { display: flex; flex-wrap: wrap; gap: .6rem 1rem; padding: .8rem; border: 1px solid var(--line); background: var(--forest); }
+.lab-controls label { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; max-width: 100%; }
+.lab-controls select { max-width: 100%; background: var(--shadow); color: var(--ink); font: inherit; }
+#lab-measure { display: block; min-height: 1.5em; margin-top: .55rem; color: var(--gold); }
+#lab-figures { display: flex; flex-wrap: wrap; gap: .65rem; }
+#lab-figures figure { flex: 1 1 320px; min-width: 0; margin: .45rem 0; }
+#lab-figures canvas { width: 100%; height: clamp(180px, 29vw, 320px); display: block; border: 1px solid var(--line); }
+#lab-figures figcaption { color: var(--muted); font-size: .85rem; }
+#lab-orders table { border-collapse: collapse; width: 100%; margin-top: 1rem; font-size: .85rem; }
+#lab-orders td, #lab-orders th { padding: .24rem .35rem; border-bottom: 1px solid var(--line); text-align: left; }
+@media (min-width: 900px) {
+  #lab-figures:has(#lab-compare:not([hidden])) > figure { flex: 1 1 0; }
+}

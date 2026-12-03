@@ -12,9 +12,9 @@
 - [x] Modalità LIM con pausa, passo singolo, rallentamento, riavvolgimento e soluzione.
 
 ## 3. Motore e Laboratorio
-- [ ] Bacino 0D con ODE; diffusione 1D con differenze finite e volumi finiti; problema stazionario 2D con elementi finiti P1.
-- [ ] Saint-Venant 2D ben bilanciato con fondo variabile, fronte asciutto e pareti interne impermeabili. Passo CFL esplicito.
-- [ ] Verifiche esponenziale, gaussiana, Ritter/Stoker, lago a riposo, conservazione e ordine misurato su più griglie. Grafici nel Laboratorio.
+- [x] Bacino 0D con ODE; diffusione 1D con differenze finite e volumi finiti; problema stazionario 2D con elementi finiti P1.
+- [x] Saint-Venant 2D nel Laboratorio: ben bilanciato con fondo variabile, fronte asciutto e pareti interne impermeabili. Passo CFL esplicito.
+- [x] Verifiche esponenziale, gaussiana, Ritter/Stoker, lago a riposo, conservazione e ordine misurato su più griglie. Grafici nel Laboratorio.
 
 ## 4. Il viaggio del modellista
 - [ ] Sei capitoli in ordine: ipotesi, derivata, integrale, equazioni differenziali, dalle celle alle PDE, calibrazione e progetto finale.

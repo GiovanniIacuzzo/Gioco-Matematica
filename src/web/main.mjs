@@ -1,3 +1,4 @@
+import { createLaboratory } from "./laboratory.mjs";
 import { createMaster } from "./master.mjs";
 import { levelSettings } from "../core/master.mjs";
 import { teacherSolutions } from "../levels/teacher-solutions.mjs";
@@ -37,6 +38,7 @@ const titleGame = createGame(titleLevel);
 let titleMap = createMap($("title-art"), titleLevel, 0, false);
 titleMap.draw(titleGame.preview(), [], -1);
 let screen = "home";
+const laboratory = createLaboratory($);
 let card, level, game, map, displayed, dry, baseCard;
 let history = [], redo = [], samples = [], attempts = [];
 const inputState = { selected: -1, point: null, candidate: null, keyboard: false };
@@ -51,8 +53,9 @@ let generator, toastTimer, runner;
 const warnedLogs = new Set();
 
 function show(which) {
+  if (screen === "laboratory" && which !== screen) laboratory.close();
   screen = which;
-  for (const id of ["home", "trail", "class", "play"]) $(id).hidden = id !== which;
+  for (const id of ["home", "trail", "class", "play", "laboratory"]) $(id).hidden = id !== which;
   if (which !== "home" && titleMap) {
     titleMap.destroy();
     titleMap = null;
@@ -815,6 +818,14 @@ function freeMap(seed, difficulty = "media", team) {
   }
 }
 
+$("laboratory-button").addEventListener("click", () => {
+  stopRunner();
+  abandonPreview();
+  clearGesture();
+  show("laboratory");
+  laboratory.open();
+  $("laboratory-title").focus();
+});
 $("play-button").addEventListener("click", openTrail);
 $("trail-button").addEventListener("click", openTrail);
 $("class-button").addEventListener("click", openClass);

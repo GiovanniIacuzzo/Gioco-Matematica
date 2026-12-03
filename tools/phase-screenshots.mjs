@@ -22,6 +22,13 @@ try {
       await page.screenshot({ path: `${output}/${label}-insegnante.png` });
       await page.locator("#master-close").click();
     }
+    if (process.argv.includes("--laboratory")) {
+      await page.getByRole("button", { name: "Apri il Laboratorio" }).click();
+      await page.locator("#lab-kind").selectOption("fem");
+      await page.getByText(/residuo P1/).waitFor();
+      await page.screenshot({ path: `${output}/${label}-laboratorio.png` });
+      await page.locator("#trail-button").click();
+    }
     await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.screenshot({ path: `${output}/${label}.png` });

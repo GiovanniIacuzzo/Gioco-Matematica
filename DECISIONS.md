@@ -34,3 +34,9 @@
 - I testi e le risposte personalizzati sono dati, mai codice HTML. Un riferimento del docente compare accanto al risultato idraulico effettivo, senza sostituire i volumi o il punteggio del motore.
 - L’editor parte da una copia dichiarativa. Lo spostamento di una sorgente o di un’uscita aggiorna i raccordi con la stessa coordinata. Il motore valida la mappa prima del salvataggio.
 - Le soluzioni visibili in lezione derivano da disposizioni già provate nel simulatore. Una mappa personale può essere aperta anche senza una soluzione didattica predefinita.
+
+## Il viaggio del modellista · Fase 3
+
+- I nuovi modelli sono riproducibili nel Laboratorio prima di essere usati nella nuova campagna. Saint-Venant usa Rusanov, ricostruzione idrostatica, passo CFL e smorzamento semi-implicito per Manning, senza riduzione proporzionale dei deflussi.
+- La parete ha flusso di massa normale nullo sulla parte di faccia coperta. Il modello stazionario P1 rimuove invece il rettangolo dal dominio e triangola il vero contorno. Il confronto mostra anche DF e VF sulla stessa geometria.
+- Gli ordini sono misurati rispetto a soluzioni note. Il residuo del sistema lineare è riportato separatamente dall’errore contro la soluzione esatta.
