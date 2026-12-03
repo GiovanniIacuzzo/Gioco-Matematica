@@ -67,3 +67,10 @@
 - Il server parte dalla porta richiesta e affida al sistema la scelta di una porta libera se è occupata. Da un terminale interattivo apre il browser, con una variabile esplicita per i collaudi automatici.
 - In Laboratorio, le prove di parete e lago usano lo stesso plastico misurabile del percorso e mantengono le proiezioni numeriche per confrontare i campi e usare il sito senza WebGL.
 - Il progetto del villaggio separa l’orientamento della camera, la misura con la lente e la posa del tronco in tre azioni esplicite. I cursori danno accesso alla stessa geometria da tastiera.
+
+## La valle di Nilo
+
+- Il percorso precedente lascia il posto a sette partite nel diorama e un solo solutore idraulico. I punteggi dei quiz e dell’archivio non equivalgono alle nuove stelle. I vecchi dati restano nel browser e il PIN personalizzato migra.
+- Per la Realtà si usano 56×28 volumi finiti con passo CFL. La Realtà avanza per campioni di 0,125 s simulati, rallentati per lasciare il tempo di leggere la scena. I volumi di mulino, campo e riserva provengono dal bilancio della sorgente e dei prelievi, non dal tempo dell’interfaccia.
+- Il primo Modello proietta una pendenza all’indietro su una finestra scelta. Nel caso della chiusura ipotizza che la salita duri ancora 0,75 s e poi si fermi. È un’approssimazione dichiarata. L’acqua fantasma visualizza quella variazione intorno all’asta e non è una simulazione 2D indipendente.
+- La prima piena sblocca il Modello anche se il villaggio si allaga. Le stelle danno valore al successo e all’uso misurato degli interventi. I video dettagliati restano nei risultati della CI.

@@ -18,6 +18,7 @@ const liquid = {
   fragment: `
     uniform float time;
     uniform float lens;
+    uniform float ghost;
     varying vec3 worldPoint;
     varying float h;
     varying float flow;
@@ -35,7 +36,8 @@ const liquid = {
       vec3 color = teal + vec3(.11,.29,.26)*caustic + vec3(.41,.70,.79)*fresnel + vec3(.68,.76,.62)*spark;
       color += vec3(.49,.55,.49)*smoothstep(.10,.24,flow)*smoothstep(.48,.98,r1*r2);
       color = mix(color,mix(vec3(.06,.32,.49),vec3(.95,.49,.19),clamp(h*1.5,0.,1.)),lens);
-      gl_FragColor = vec4(color, mix(.62,.95,clamp(h*2.5,0.,1.)));
+      color = mix(color, vec3(.34,.66,.95) + vec3(.28,.29,.12)*caustic, ghost);
+      gl_FragColor = vec4(color, mix(mix(.62,.95,clamp(h*2.5,0.,1.)),.49,ghost));
       #include <colorspace_fragment>
     }
   `
@@ -175,12 +177,13 @@ function addWaypoints(world, waypoints) {
     marker.position.set(x, .48, y);
     marker.scale.set(.32, .32, 1);
     marker.renderOrder = 8;
+    marker.userData.waypoint = i;
     world.add(marker);
     return texture;
   });
 }
 
-export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) {
+export function createDiorama(canvas, { compact = false, waypoints = [], live = false, wheelAt = null, fieldPads = [], sluice = null } = {}) {
   let renderer;
   try {
     if (!canvas.getContext("webgl2", { alpha: true, antialias: true })) return null;
@@ -200,6 +203,48 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
   scene.add(key);
   addDecoration(world, !compact);
   const waypointTextures = addWaypoints(world, waypoints);
+  const markers = world.children.filter((item) => item.userData.waypoint != null);
+  const wheel = new T.Group();
+  if (wheelAt) {
+    house(world, wheelAt[0] - 2, wheelAt[1] - .83, 1, .14);
+    wheel.position.set(wheelAt[0] - 2.19, .32, wheelAt[1] - .83);
+    wheel.scale.setScalar(1.25);
+    const rim = new T.Mesh(new T.TorusGeometry(.145, .025, 6, 18), timber);
+    wheel.add(rim);
+    for (let i = 0; i < 10; i += 1) {
+      const arm = new T.Group();
+      arm.rotation.z = i * Math.PI / 5;
+      box(arm, [.025,.15,.035], warmWood, 0,.076,0);
+      box(arm, [.07,.026,.13], timber, 0,.146,0);
+      wheel.add(arm);
+    }
+    world.add(wheel);
+  }
+  const crop = new T.MeshStandardMaterial({ color: 0xc6ab64, roughness: 1 });
+  for (const [x, y] of fieldPads) {
+    for (let row = 0; row < 4; row += 1) box(world, [.50,.03,.044], crop, x - 2.0,.22,y - 1.27 + .085 * row);
+  }
+  const lock = new T.Group();
+  if (sluice) {
+    const [x,z] = sluice;
+    for (const side of [-.22,.22]) box(world, [.065,.38,.07], timber, x - 2,.22,z - 1 + side);
+    lock.position.set(x - 2,.22,z - 1);
+    box(lock, [.05,.2,.4], warmWood,0,0,0);
+    world.add(lock);
+  }
+  const varnish = [new T.MeshStandardMaterial({ color: 0x7fe3c7 }), warmWood];
+  const alarm = new T.MeshStandardMaterial({ color: 0xff8071, emissive: 0x9a3e34 });
+  const staffs = Array.from({ length: 2 }, (_, index) => {
+    const group = new T.Group();
+    box(group, [.04,.38,.04], cream, 0,.19,0);
+    for (let i = 0; i < 5; i += 1) box(group, [.044,.025,.044], timber, 0,.07 + i * .06,0);
+    box(group, [.09,.045,.04], varnish[index],.025,.365,0);
+    group.userData.alarm = box(group, [.062,.026,.067], alarm,0,0,0);
+    group.userData.alarm.visible = false;
+    group.visible = false;
+    world.add(group);
+    return group;
+  });
 
   const land = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({
     roughness: 1, vertexColors: true, side: T.DoubleSide
@@ -207,7 +252,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
   const water = new T.Mesh(new T.BufferGeometry(), new T.ShaderMaterial({
     vertexShader: liquid.vertex, fragmentShader: liquid.fragment,
     transparent: true, depthWrite: true, side: T.DoubleSide,
-    uniforms: { time: { value: 0 }, lens: { value: 0 } }
+    uniforms: { time: { value: 0 }, lens: { value: 0 }, ghost: { value: 0 } }
   }));
   const grid = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({
     color: 0xf7df9d, opacity: .46, transparent: true, depthTest: false
@@ -225,8 +270,34 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
   obstacle.visible = false;
   world.add(land, water, grid, arrows, obstacle);
 
-  let heading = -.52, tilt = .72, pointer, request, ready = false, disposed = false;
-  let changed = true, field, placing = false;
+  let heading = -.52, tilt = live && innerWidth < 650 ? 1.15 : .72, pointer, request, ready = false, disposed = false;
+  let blend, previousPositions;
+  let changed = true, field, placing = false, turning = false, zoom = 1, wheelSpeed = 0, lastRender = 0;
+  let ratio = Math.min(window.devicePixelRatio || 1, 1.65), samplesFPS = 0, slow = 0;
+  canvas.addEventListener("wheel", (event) => {
+    if (!live || !event.ctrlKey && document.activeElement !== canvas) return;
+    event.preventDefault();
+    zoom = Math.max(.65, Math.min(1.4, zoom + event.deltaY * .001));
+    changed = true;
+  }, { passive: false });
+  const pinch = new Map();
+  let spread = 0, touchAngle = 0;
+  function trackPinch(event) {
+    if (event.pointerType !== "touch") return;
+    if (event.type === "pointermove" && !pinch.has(event.pointerId)) return;
+    pinch.set(event.pointerId, [event.clientX, event.clientY]);
+    if (pinch.size !== 2) return;
+    const [a,b] = [...pinch.values()];
+    const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const heading = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    if (spread > 0 && turning) {
+      const delta = Math.atan2(Math.sin(heading - touchAngle), Math.cos(heading - touchAngle));
+      canvas.dispatchEvent(new CustomEvent("model-rotate", { detail: delta }));
+    } else if (spread > 0) zoom = Math.max(.65, Math.min(1.4, zoom * spread / Math.max(distance, 1)));
+    touchAngle = heading;
+    spread = distance;
+    changed = true;
+  }
   const ray = new T.Raycaster();
   const listeners = new AbortController();
   const opts = { signal: listeners.signal };
@@ -246,20 +317,47 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
     request = requestAnimationFrame(render);
     if (!ready || !canvas.clientWidth || media.matches && !changed) return;
     changed = false;
-    const orbit = compact ? 6.05 : 7.6;
+    const elapsed = lastRender ? now - lastRender : 16;
+    lastRender = now;
+    if (live && !media.matches && elapsed < 400) {
+      samplesFPS += 1;
+      if (elapsed > 23) slow += 1;
+      if (samplesFPS === 90) {
+        if (slow > 35 && ratio > .8) {
+          ratio = Math.max(.8, ratio * .75);
+          renderer.setPixelRatio(ratio);
+          renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+        }
+        samplesFPS = slow = 0;
+      }
+    }
+    if (!media.matches) wheel.rotation.z -= Math.min(elapsed, 50) * wheelSpeed * .008;
+    const orbit = (compact ? 6.05 : 7.6) * zoom;
     camera.position.set(Math.sin(heading) * orbit * Math.cos(tilt), orbit * Math.sin(tilt),
       Math.cos(heading) * orbit * Math.cos(tilt));
     camera.lookAt(0, .07, 0);
+    if (blend) {
+      const alpha = Math.min(1, (now - blend.start) / 230);
+      const positions = water.geometry.attributes.position;
+      for (let i = 1; i < positions.array.length; i += 3) {
+        positions.array[i] = blend.from[i] + (blend.target[i] - blend.from[i]) * alpha;
+      }
+      positions.needsUpdate = true;
+      if (alpha >= 1) blend = null;
+    }
     water.material.uniforms.time.value = media.matches ? 0 : now * .001;
     renderer.render(scene, camera);
   }
 
   canvas.addEventListener("pointerdown", (event) => {
+    trackPinch(event);
+    if (pinch.size > 1) { pointer = null; canvas.setPointerCapture(event.pointerId); return; }
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: 0 };
     canvas.setPointerCapture(event.pointerId);
   }, opts);
   canvas.addEventListener("pointermove", (event) => {
-    if (pointer?.id !== event.pointerId) return;
+    trackPinch(event);
+    if (pointer?.id !== event.pointerId || pinch.size > 1) return;
     pointer.dragged += Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
     if (placing && !grid.visible) return;
     changed = true;
@@ -281,11 +379,16 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
   }
 
   canvas.addEventListener("pointerup", (event) => {
-    if (pointer?.id !== event.pointerId || !ready || !grid.visible && !placing) return;
-    if (grid.visible && pointer.dragged >= 5) return;
+    if (pointer?.id !== event.pointerId || !ready || !grid.visible && !placing && !markers.length) return;
+    if ((grid.visible || !placing) && pointer.dragged >= 5) return;
     const bounds = canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((event.clientX - bounds.left) / bounds.width * 2 - 1,
       1 - (event.clientY - bounds.top) / bounds.height * 2), camera);
+    if (!grid.visible && !placing) {
+      const marker = ray.intersectObjects(markers)[0]?.object;
+      if (marker) canvas.dispatchEvent(new CustomEvent("model-waypoint", { detail: marker.userData.waypoint }));
+      return;
+    }
     const hit = ray.intersectObjects([water, land])[0];
     if (!hit) return;
     const x = hit.point.x + 2, y = hit.point.z + 1;
@@ -293,7 +396,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
     else canvas.dispatchEvent(new CustomEvent("model-place", { detail: { x, y } }));
   }, opts);
   for (const kind of ["pointercancel", "lostpointercapture", "pointerup"]) {
-    canvas.addEventListener(kind, () => { pointer = null; }, opts);
+    canvas.addEventListener(kind, (event) => { pointer = null; pinch.delete(event.pointerId); spread = 0; }, opts);
   }
   canvas.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && grid.visible) {
@@ -330,9 +433,17 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
     use(state, log = state.obstacle) {
       if (disposed) return;
       changed = true;
+      const terrainChanged = !live || !field || field.cols !== state.cols || state.time < field.time;
       field = state;
-      replace(land, surfaceGeometry(state, true));
-      replace(water, surfaceGeometry(state));
+      if (terrainChanged) replace(land, surfaceGeometry(state, true));
+      const surface = surfaceGeometry(state);
+      const vertices = surface.attributes.position.array;
+      if (live && !media.matches && previousPositions?.length === vertices.length && !terrainChanged) {
+        blend = { start: performance.now(), from: previousPositions, target: vertices.slice() };
+      } else blend = null;
+      previousPositions = vertices.slice();
+      replace(water, surface);
+      if (!live || grid.visible || terrainChanged) {
       const samples = [];
       for (let j = 0; j < state.rows; j += 4) {
         for (let i = 0; i < state.cols; i += 4) {
@@ -361,6 +472,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
           arrows.add(new T.ArrowHelper(direction, start, Math.min(.25, .075 + .23 * rate), 0xffe5a5, .038, .026));
         }
       }
+      }
       obstacle.visible = Boolean(log);
       if (log) {
         trunk.scale.y = log.length / 1.87;
@@ -374,8 +486,26 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
       ready = true;
       canvas.dataset.diorama = "ready";
     },
-    place(active) {
+    effects({ stakes = [], flow = 0, ghost = false, gateOpen = false, limit } = {}) {
+      wheelSpeed = flow * 12;
+      staffs.forEach((staff, index) => {
+        const at = stakes[index];
+        staff.visible = Boolean(at);
+        if (!at || !field) return;
+        const col = Math.min(field.cols - 1, Math.max(0, Math.floor(at[0] / 4 * field.cols)));
+        const row = Math.min(field.rows - 1, Math.max(0, Math.floor(at[1] / 2 * field.rows)));
+        staff.position.set(at[0] - 2, stretch * field.bed[row * field.cols + col], at[1] - 1);
+        staff.userData.alarm.visible = Boolean(limit);
+        if (limit) staff.userData.alarm.position.y = Math.max(.02, stretch * limit - staff.position.y);
+      });
+      water.material.uniforms.lens.value = Number(grid.visible);
+      water.material.uniforms.ghost.value = Number(ghost);
+      lock.position.y = gateOpen ? .41 : .17;
+      changed = true;
+    },
+    place(active, rotate = false) {
       placing = active;
+      turning = rotate;
       canvas.dataset.placing = String(active);
     },
     lens(active) {

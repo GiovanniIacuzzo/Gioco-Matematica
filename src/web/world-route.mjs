@@ -2,9 +2,9 @@ import { chapterArt } from "./model-icons.mjs";
 import { math, sampleText } from "./math-display.mjs";
 
 const hints = [
-  "Tocca il plastico e trascina per guardare il ruscello da un altro lato. Con la tastiera usa le frecce.",
-  "Apri la lente e tocca l’acqua per leggere una misura. Con la tastiera premi Invio sul plastico.",
-  "Inizia alla sorgente. In ogni luogo esplori un’idea, la provi e raccogli le misure nel Quaderno."
+  "Trascina per girare il plastico. Anche le frecce funzionano.",
+  "Apri la lente sulla mappa. Tocca l’acqua per misurarla.",
+  "Comincia dal mulino. La valle ha bisogno di noi."
 ];
 
 export function renderWorld(container, chapters, cards, records, unlocked, open, tutorial, finishTutorial) {
@@ -46,16 +46,16 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
   });
   intro();
 
-  const active = cards.find((card) => unlocked(card) && !records[card.id]?.won) ?? cards.at(-1);
+  const active = cards.find((card) => unlocked(card) && !records[card.id]?.stars) ?? cards.at(-1);
   const resume = document.createElement("button");
   resume.type = "button";
   resume.className = "primary world-resume";
-  resume.textContent = records[active.id]?.won ? `Rivedi: ${active.name}` : `Inizia: ${active.name}`;
+  resume.textContent = records[active.id]?.stars ? `Rivedi: ${active.name}` : `Inizia: ${active.name}`;
   resume.addEventListener("click", () => open(active));
   section.prepend(resume);
   const buttons = chapters.map((chapter, i) => {
-    const group = cards.filter((card) => card.chapter === i);
-    const done = group.filter((card) => records[card.id]?.won).length;
+    const group = cards.filter((card) => card.chapter === i + 1);
+    const done = group.reduce((sum, card) => sum + (records[card.id]?.stars ?? 0), 0);
     const button = document.createElement("button");
     button.type = "button";
     button.disabled = !group.some(unlocked);
@@ -63,7 +63,7 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
     const label = document.createElement("strong");
     label.textContent = `${i + 1}. ${chapter}`;
     const status = document.createElement("small");
-    status.textContent = button.disabled ? "Bloccato" : `★ ${done} / ${group.length}`;
+    status.textContent = button.disabled ? "Bloccato" : `★ ${done} / ${group.length * 3}`;
     button.append(label, status);
     button.addEventListener("click", () => select(i));
     return button;
@@ -74,17 +74,17 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
     const title = document.createElement("h2");
     title.textContent = chapters[index];
     const list = document.createElement("div");
-    for (const card of cards.filter((item) => item.chapter === index)) {
+    for (const card of cards.filter((item) => item.chapter === index + 1)) {
       const button = document.createElement("button");
       button.type = "button";
       button.disabled = !unlocked(card);
-      button.textContent = `${records[card.id]?.won ? "✓ " : ""}${card.name}`;
+      button.textContent = `${records[card.id]?.stars ? "✓ " : ""}${card.name}`;
       button.addEventListener("click", () => open(card));
       list.append(button);
     }
     activities.replaceChildren(title, list);
   }
-  select(active.chapter);
+  select(active.chapter - 1);
   container.replaceChildren(section);
 
   lens.disabled = true;
@@ -95,17 +95,22 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
     if (on) math(sample, String.raw`\eta=z+h`);
     else sample.textContent = "";
   });
+  canvas.addEventListener("model-waypoint", ({ detail }) => {
+    const card = cards[detail];
+    if (card && unlocked(card)) open(card);
+    else if (card) select(card.chapter - 1);
+  });
   canvas.addEventListener("model-sample", ({ detail }) => { sample.textContent = sampleText(detail); });
   import("./diorama.mjs").then(({ createDiorama }) => {
     if (!alive) return;
-    const waypoints = chapters.map((_, i) => ({
-      x: -1.67 + i * .65,
+    const waypoints = cards.map((card, i) => ({
+      x: -1.68 + i * .55,
       y: i % 2 ? .54 : -.46,
-      state: i === active.chapter ? "current" : buttons[i].disabled ? "locked" : "won"
+      state: card === active ? "current" : !unlocked(card) ? "locked" : "won"
     }));
     scene = createDiorama(canvas, { compact: true, waypoints });
     if (!scene) return;
-    worker = new Worker(new URL("./journey-worker.mjs", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./valley-worker.mjs", import.meta.url), { type: "module" });
     worker.addEventListener("message", ({ data }) => {
       worker.terminate();
       if (!alive || !data.result) return;

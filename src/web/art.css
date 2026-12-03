@@ -31,7 +31,6 @@ button[aria-pressed="true"] { background: #345d62; }
 .home::after {
   background: radial-gradient(ellipse at 68% 47%, #87c4bf27 0, #3f8f9824 44%, transparent 70%);
 }
-.home.has-diorama #title-art { display: none; }
 .home:not(.has-diorama)::after { background: linear-gradient(95deg, #142f3be8 25%, #1b3c4b95 75%); }
 .hero { grid-column: 1; grid-row: 1; margin: 0; padding: 0; max-width: 550px; }
 .hero h1 { font-size: clamp(4.4rem, 10.4vw, 10rem); color: #ffe4c1; line-height: .96; letter-spacing: -.083em; text-shadow: none; }
@@ -42,28 +41,11 @@ button[aria-pressed="true"] { background: #345d62; }
 .hero-actions button { margin: 0; }
 .hero-model { grid-column: 2; grid-row: 1; margin: 0; align-self: stretch; position: relative; min-width: 0; align-content: center; }
 .hero-model canvas { width: 100%; height: clamp(330px, 42vw, 710px); display: block; outline-offset: -6px; touch-action: none; cursor: grab; }
-.hero-model canvas:active, #project-diorama:active { cursor: grabbing; }
+.hero-model canvas:active { cursor: grabbing; }
 .diorama-controls { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .55rem; }
-.diorama-controls span { font-size: .78rem; color: #cedfdc; }
 .diorama-equation { min-height: 1.6em; color: #ffdfaa; text-align: center; padding-top: .5rem; }
-#project-diorama { display: block; width: 100%; height: clamp(235px, 29vw, 420px); touch-action: none; cursor: grab;
-  background: radial-gradient(ellipse at 45% 45%, #567b81, #233e49 63%, #182f3b); border-radius: .65rem; }
-.journey { max-width: 1280px; }
-.journey .model-workbench { background: linear-gradient(145deg, #294a58, #213b49); border-radius: 14px; }
-.journey .model-task { background: #f2eade; color: #253942; border-color: #d6bdad; border-radius: 14px; }
-.journey .model-task .eyebrow { color: #516e71; }
-.journey .model-task #journey-data { background: #e3ebe2; color: #243f46; border-color: #498f85; }
-.journey .model-task #journey-options label { color: #2c414a; background: #eadbce; border: 1px solid #d5c7b9; }
-.journey .model-task #journey-options label:has(input:checked) { background: #dce8df; border-color: #659e8b; }
-.journey .model-task #journey-format { color: #495c61; }
-.journey .model-task #journey-feedback { color: #74434c; }
-.journey .model-task #journey-clock { color: #7d4850; }
-.journey .model-task #journey-solution { background: #e7ddd0; color: #374750; border-color: #ae7959; }
-.hint-guide { display: flex; align-items: start; gap: .28rem; }
-.hint-guide ol { padding-left: 1.35rem; margin-block: .4rem; }
-.work-equation, #lab-equation { min-height: 1.6em; overflow-x: auto; overflow-y: hidden; color: #ffe2b4; }
+#lab-equation { min-height: 1.6em; overflow-x: auto; overflow-y: hidden; color: #ffe2b4; }
 .journey-chapter-art { width: 100%; height: 63px; display: block; margin-bottom: .28rem; }
-.model-cycle li[aria-current] { background: #8eddd1; color: #173a3e; border-color: #afe9dc; }
 @media (max-width: 790px) {
   .home { min-height: auto; display: flex; flex-direction: column; padding: 1.6rem 1rem 2rem; }
   .hero { width: min(100%, 540px); order: -1; }
@@ -74,14 +56,10 @@ button[aria-pressed="true"] { background: #345d62; }
   .hero-guide img { width: 43px; height: 43px; }
   .hero-actions { margin-top: 1rem; }
 }
-#journey-route section { border-radius: .75rem; background: #29444f; }
-#journey-route section:nth-child(3n+2) { background: #304357; }
-#journey-route section:nth-child(3n+3) { background: #3a4651; }
-.hero-guide img, .hint-guide img { border-radius: 50%; }
+.hero-guide img { border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) {
   .hero { animation: rise-in .48s ease both; }
   .hero-model { animation: rise-in .62s cubic-bezier(.2,.7,.25,1) both; }
-  .model-task { animation: rise-in .24s ease both; }
 }
 @keyframes rise-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
 .diorama-sample { display: block; min-height: 1.5em; color: #d7eee5; font-size: .79rem; text-align: center; }
@@ -90,7 +68,6 @@ button[aria-pressed="true"] { background: #345d62; }
 .tools-menu summary { cursor: pointer; padding: .6rem .5rem; }
 .tools-menu > div { position: absolute; top: 100%; right: 0; width: max-content; max-width: 90vw; display: grid; gap: .35rem; padding: .6rem; background: #19333f; border: 1px solid #688b8d; border-radius: .7rem; box-shadow: 0 8px 26px #0e222f8f; }
 .tools-menu button { text-align: left; }
-#journey-route { display: block; }
 .world-map { display: grid; gap: 1rem; }
 .world-stage { position: relative; min-width: 0; background: radial-gradient(ellipse at 50% 45%, #6d8d85, #294a58 70%, #1d3746); border-radius: 1rem; overflow: hidden; }
 .world-stage canvas { display: block; width: 100%; height: clamp(245px, 30vw, 430px); touch-action: none; cursor: grab; outline-offset: -6px; }
@@ -99,27 +76,66 @@ button[aria-pressed="true"] { background: #345d62; }
 .world-guide { display: flex; gap: .8rem; align-items: center; padding: .75rem 1rem; color: #17333b; background: #f3eadc; border-radius: .85rem; }
 .world-guide p { margin: 0; }
 .world-guide button { margin-left: auto; flex-shrink: 0; }
-.world-stops { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .55rem; }
+.world-stops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .world-stops button { display: grid; grid-template-rows: auto 1fr auto; text-align: left; gap: .35rem; line-height: 1.15; }
 .world-stops small { color: #ffe4b2; }
 .world-stops button[aria-pressed=true] { border-color: #b1e3cc; background: #365e61; }
-#journey-route .world-activities { padding: .85rem; }
 .world-activities > div { display: flex; flex-wrap: wrap; gap: .5rem; }
-#journey-knob-label { grid-template-columns: minmax(0, 1fr) minmax(3.75rem, auto); column-gap: .85rem; }
-#journey-knob-text { grid-column: 1 / -1; }
-#journey-knob { min-width: 0; width: 100%; }
-#journey-knob-value { padding-inline: .5rem; text-align: right; white-space: nowrap; }
-.journey .model-task #journey-feedback[data-tone=correct] { color: #1b6249; font-weight: 700; }
-.journey .model-task #journey-feedback[data-tone=incorrect] { color: #8b3840; }
-.trail-art { display: none; }
 @media (max-width: 670px) {
-  .world-stops { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .world-stops .journey-chapter-art { height: 45px; }
   .world-guide img { width: 42px; height: 42px; }
 }
 .world-resume { justify-self: start; }
 #lab-diorama-shell { margin: 0 0 1rem; }
-#project-diorama[data-placing=true] { cursor: crosshair; }
-@media (max-width: 600px) {
-  .model-layout:has(#journey-project-controls:not([hidden])) .model-task { grid-row: auto; }
+
+.valley-page { max-width: 1330px; margin: auto; padding: 1.7rem clamp(.8rem, 3vw, 2.8rem) 2rem; }
+.valley-page h1 { margin: .1rem 0 .45rem; color: #ffedd5; font-size: clamp(1.75rem,4vw,3rem); }
+.valley-page .world-stops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.world-activities { padding: .8rem 1rem; border: 1px solid #547677; border-radius: .75rem; background: #29444f; }
+.world-activities h2 { margin: 0 0 .5rem; }
+.mission-heading { display: flex; justify-content: space-between; align-items: center; gap: .55rem; }
+.mission-goal { margin: 0 0 1rem; color: #d3e6e2; }
+.mode-tag { padding: .35rem .65rem; border-radius: .5rem; border: 1px solid #779b9d; color: #e6f4eb; }
+.model-on .mode-tag { background: #96ded7; color: #17333b; }
+.valley-board { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(265px, .8fr); gap: 1rem; align-items: start; }
+.valley-plastic { background: radial-gradient(ellipse at 50% 45%, #82968b, #315465 65%, #1b3544); border: 1px solid #5b7d83; }
+.model-on .valley-plastic { background: radial-gradient(ellipse at 50% 45%, #516f8d, #243e62 65%, #182c49); }
+.valley-plastic canvas { height: clamp(310px, min(39vw, 62dvh), 550px); }
+.valley-plastic canvas[data-placing=true] { cursor: crosshair; }
+.valley-goals { position: absolute; top: .7rem; left: .7rem; right: .7rem; display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: .5rem; pointer-events: none; }
+.valley-badge { display: grid; gap: .22rem; background: #183541ed; border: 1px solid #9db8a6; padding: .45rem .65rem; border-radius: .65rem; min-width: 8rem; }
+.valley-badge small { color: #e9eee1; }
+.valley-badge progress { width: 100%; height: .6rem; accent-color: #8dd7b0; }
+.valley-badge.danger { border-color: #ffad93; background: #713e43; }
+.valley-toolbar,.race-controls { display: flex; flex-wrap: wrap; gap: .45rem; padding: .65rem; align-items: center; }
+.valley-toolbar { background: #1d3842; }
+.valley-toolbar button[aria-pressed=true], .race-controls button[aria-pressed=true] { background: #85cbbc; color: #123036; border-color: #ccf1e0; }
+.valley-panel { display: grid; gap: .72rem; color: #fff3e1; background: #284955; border: 1px solid #5a7c7c; border-radius: .85rem; padding: .8rem; }
+.nilo-line { display: flex; align-items: center; gap: .65rem; background: #f3eadc; color: #233e45; padding: .4rem .55rem; border-radius: .7rem; min-height: 65px; }
+.nilo-line img { border-radius: 50%; }
+.nilo-line p { margin: 0; font-weight: 650; }
+#model-controls { display: grid; gap: .45rem; }
+#model-controls label { display: grid; gap: .2rem; }
+#trace svg { display: block; width: 100%; background: #203d4b; border-radius: .6rem; }
+#trace svg text { fill: #e4eee6; font: 10px sans-serif; }
+#trace-info { margin: .25rem 0 0; min-height: 1.4em; color: #ffebbd; font-size: .86rem; }
+#cell-reading { display: block; min-height: 1.6em; padding-inline: .7rem; margin-block: .2rem; color: #ffebbd; }
+.race-controls { padding: 0; }
+#round-clock { font-variant-numeric: tabular-nums; margin-left: auto; }
+#result-stars { color: #ffdb9c; letter-spacing: .12em; font-size: 1.3rem; }
+.valley-result[data-won=true] { border-color: #a7e6bd; }
+.valley-result[data-won=false] { border-color: #ffb59d; }
+#master-body { display: grid; gap: .7rem; }
+#book-entries article { border-bottom: 1px solid #547677; padding-block: .6rem; }
+@media (max-width: 760px) {
+  .valley-board { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .valley-panel { padding: .6rem; }
+  .valley-plastic canvas { height: clamp(220px, 62vw, 380px); }
+  .valley-page { padding-top: .8rem; }
+  .valley-toolbar button,.race-controls button { min-height: 44px; }
 }
+@media (prefers-reduced-motion: no-preference) {
+ .valley-result[open] { animation: rise-in .28s ease both; }
+ .valley-result[data-won=true] #result-stars { animation: star-rise .6s cubic-bezier(.15,.83,.3,1.3) both; }
+}
+@keyframes star-rise { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: scale(1); } }

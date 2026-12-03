@@ -5,7 +5,7 @@ const dry = 1e-10;
 // Cell means are h, hu and hv. Faces share a mass flux and use distinct
 // hydrostatic momentum corrections for the beds on either side.
 export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning = 0,
-  bed, depth, momentumX, momentumY, obstacles = [], source }) {
+  bed, depth, momentumX, momentumY, obstacles = [], source, trackSources = false }) {
   const size = cols * rows;
   if (![cols, rows].every((n) => Number.isInteger(n) && n > 0) ||
       ![dx, dy, gravity].every((n) => Number.isFinite(n) && n > 0) ||
@@ -27,18 +27,25 @@ export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning 
     const fraction = faceOpening(obstacles, face);
     return fraction < 1e-12 ? 0 : fraction;
   };
+  const exchanged = trackSources ? new Float64Array(size) : null;
   let time = 0;
   let added = 0;
   let steps = 0;
   let cflPeak = 0;
   const volume = () => h.reduce((sum, value) => sum + value, 0) * dx * dy;
   const initial = volume();
-  for (let i = 0; i < size && obstacles.length; i += 1) {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    east[i] = opening({ x: (col + 1) * dx, y: row * dy, dx: 0, dy });
-    south[i] = opening({ x: col * dx, y: (row + 1) * dy, dx, dy: 0 });
+  function setObstacles(walls) {
+    obstacles = walls;
+    east.fill(1);
+    south.fill(1);
+    for (let i = 0; i < size && walls.length; i += 1) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      east[i] = opening({ x: (col + 1) * dx, y: row * dy, dx: 0, dy });
+      south[i] = opening({ x: col * dx, y: (row + 1) * dy, dx, dy: 0 });
+    }
   }
+  setObstacles(obstacles);
 
   function spectralRate(horizon) {
     let fastestX = 0;
@@ -105,6 +112,7 @@ export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning 
         const delta = dt * rate;
         nextH[i] += delta;
         sourceVolume += delta * dx * dy;
+        if (exchanged) exchanged[i] += delta * dx * dy;
         if (rate < 0 && h[i] > dry && nextH[i] >= 0) {
           const retained = nextH[i] / (nextH[i] - delta);
           nextX[i] *= retained;
@@ -136,6 +144,7 @@ export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning 
   }
 
   return {
+    setObstacles,
     until(target, { cfl = 0.40, fixedStep } = {}) {
       if (!Number.isFinite(target) || target < time || !Number.isFinite(cfl) || cfl <= 0 ||
           fixedStep !== undefined && (!Number.isFinite(fixedStep) || fixedStep <= 0)) {
@@ -152,7 +161,7 @@ export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning 
     snapshot() {
       const mass = volume();
       return { cols, rows, time, steps, cflPeak, mass, added, massError: mass - initial - added,
-        depth: h.slice(), momentumX: mx.slice(), momentumY: my.slice(), bed: z.slice(),
+        exchanged: exchanged?.slice(), depth: h.slice(), momentumX: mx.slice(), momentumY: my.slice(), bed: z.slice(),
         east: east.slice(), south: south.slice() };
     }
   };

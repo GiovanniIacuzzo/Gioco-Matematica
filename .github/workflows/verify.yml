@@ -14,39 +14,27 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: npm run difficulty
       - run: npm run analyze
-      - name: Prepara Chromium per il collaudo
+      - name: Prepara Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/ruscello-browser" playwright
           "$RUNNER_TEMP/ruscello-browser/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Esercita i livelli e acquisisci le tre risoluzioni
+      - name: Registra vittorie e sconfitte
         run: |
           npm start > "$RUNNER_TEMP/ruscello.log" 2>&1 &
           for n in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8000/ > /dev/null; then break; fi
             sleep 1
           done
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
-          RUSCELLO_SCREENSHOTS="$RUNNER_TEMP/ruscello-screenshots" \
-            node tools/browser-check.mjs
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
-            node tools/master-check.mjs
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
-            node tools/laboratory-check.mjs
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
-            node tools/journey-check.mjs
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
-            node tools/questions-check.mjs
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
-            node tools/diorama-check.mjs
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
-            node tools/phase-screenshots.mjs "$RUNNER_TEMP/ruscello-screenshots/percorso" --title --journey --diorama --world --project
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs"
+          export RUSCELLO_ARTIFACTS="$RUNNER_TEMP/ruscello-playtest"
+          npm run check
+          node tools/laboratory-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ruscello-schermate
+          name: ruscello-playtest
           path: |
-            ${{ runner.temp }}/ruscello-screenshots/
+            ${{ runner.temp }}/ruscello-playtest/
             ${{ runner.temp }}/ruscello.log
           if-no-files-found: warn

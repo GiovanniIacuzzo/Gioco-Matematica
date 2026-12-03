@@ -7,7 +7,12 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 try {
   await page.goto(base);
-  await page.getByRole("button", { name: "Gioca" }).click();
+  await page.locator("#tools-menu summary").click();
+  await page.locator("#master-button").click();
+  await page.locator("#master-pin").fill("2468");
+  await page.getByRole("button", { name: "Entra" }).click();
+  await page.locator("#master-body").waitFor();
+  await page.locator("#master").getByRole("button", { name: "Chiudi", exact: true }).click();
   await page.locator("#tools-menu summary").click();
   await page.getByRole("button", { name: "Apri il Laboratorio" }).click();
   const kind = page.locator("#lab-kind");

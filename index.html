@@ -12,112 +12,78 @@
 </head>
 <body>
   <header class="topbar">
-    <button id="trail-button" class="brand" type="button" aria-label="Apri la mappa del viaggio"><span aria-hidden="true">≋</span> Ruscello</button>
+    <button id="trail-button" class="brand" type="button" aria-label="Mappa della valle">≋ Ruscello</button>
     <div class="top-actions">
       <details id="tools-menu" class="tools-menu"><summary>Strumenti</summary><div>
-        <button id="laboratory-button" type="button">Apri il Laboratorio</button>
-        <button id="class-button" type="button">Apri classe</button>
         <button id="master-button" type="button">Pannello insegnante</button>
-        <button id="play-button" type="button">Archivio dei mulini</button>
+        <button id="laboratory-button" type="button" hidden>Apri il Laboratorio</button>
       </div></details>
       <button id="notebook-button" type="button">Quaderno</button>
       <button id="audio-button" type="button" aria-pressed="false">Audio spento</button>
-      <button id="fullscreen" type="button" aria-label="Schermo intero" title="Schermo intero">⛶</button>
     </div>
   </header>
-
   <main>
     <section id="home" class="home" aria-labelledby="title">
-      <canvas id="title-art" aria-hidden="true"></canvas>
       <figure id="hero-model" class="hero-model" hidden>
-        <canvas id="title-diorama" tabindex="0" aria-label="Plastico tridimensionale del ruscello. Usa le frecce o trascina per ruotare."></canvas>
-        <div class="diorama-controls"><button id="title-lens" type="button" aria-pressed="false">Lente del modellista</button><span>Trascina per inclinare</span></div>
+        <canvas id="title-diorama" tabindex="0" aria-label="Plastico della valle. Trascina o usa le frecce."></canvas>
+        <div class="diorama-controls"><button id="title-lens" type="button" aria-pressed="false">Lente del modellista</button></div>
         <figcaption id="title-equation" class="diorama-equation"></figcaption>
         <output id="title-sample" class="diorama-sample" hidden></output>
       </figure>
       <div class="hero">
-        <p class="eyebrow">Un’avventura di matematica</p>
+        <p class="eyebrow">Una valle da salvare</p>
         <h1 id="title">Ruscello</h1>
-        <p>Leggi il fiume, scrivi un modello e proteggi il villaggio. Ogni previsione si verifica con un esperimento.</p>
-        <div class="hero-guide"><img src="./src/web/nilo.svg" alt="" width="58" height="58"><span><strong>Nilo</strong> · Prima un’ipotesi, poi misuriamo.</span></div>
+        <p>Ridà vita al mulino. Impara a prevedere la piena.</p>
+        <div class="hero-guide"><img src="./src/web/nilo.svg" alt="" width="58" height="58"><span><strong>Nilo</strong> · Mi dai una zampa?</span></div>
         <div class="hero-actions"><button id="journey-start" class="primary" type="button">Gioca <span aria-hidden="true">→</span></button></div>
       </div>
     </section>
-
-    <section id="trail" class="trail" hidden aria-labelledby="trail-title">
-      <div class="trail-heading">
-        <h1 id="trail-title" tabindex="-1">Il sentiero del ruscello</h1>
-        <p id="trail-summary"></p>
-        <label><input id="teacher" type="checkbox"> Modalità insegnante</label>
-      </div>
-      <div id="chapters"></div>
-      <div id="custom-levels" class="custom-levels"></div>
-      <div class="free-card">
-        <div><h2>Sfida libera</h2><p id="free-note">Si apre completando il secondo capitolo.</p></div>
-        <button id="free-button" type="button">Nuova sfida</button>
-      </div>
+    <section id="valley-map" class="valley-page" aria-labelledby="valley-title" hidden>
+      <h1 id="valley-title" tabindex="-1">La valle di Nilo</h1>
+      <div id="valley-route"></div>
     </section>
-
-    <section id="journey" class="journey" hidden aria-labelledby="journey-title">
-      <header class="journey-head">
-        <p class="eyebrow">Il viaggio del modellista</p>
-        <h1 id="journey-title" tabindex="-1"></h1>
-        <div class="journey-navigation"><button id="journey-route-button" type="button">Mappa del viaggio</button></div>
-      </header>
-      <ol id="journey-cycle" class="model-cycle" aria-label="Ciclo della modellistica"></ol>
-      <div id="journey-route" hidden></div>
-      <div id="journey-room">
-        <div class="model-layout">
-          <div class="model-workbench">
-            <p id="journey-figure-caption"></p>
-            <p id="journey-equation" class="work-equation" hidden></p>
-            <div id="project-diorama-shell" hidden>
-              <canvas id="project-diorama" tabindex="0" aria-label="Diorama del villaggio. Usa le frecce o trascina per inclinare il modello."></canvas>
-              <div class="diorama-controls">
-                <button id="project-place" type="button" aria-pressed="false">Sposta il tronco</button>
-                <button id="project-lens" type="button" aria-pressed="false">Lente del modellista</button></div>
-              <p id="project-equation" class="diorama-equation"></p>
-              <output id="project-sample" class="diorama-sample" hidden></output>
-            </div>
-            <canvas id="journey-plot" role="img"></canvas>
-            <canvas id="journey-secondary" role="img" hidden></canvas>
-            <label id="journey-knob-label" hidden><span id="journey-knob-text"></span> <input id="journey-knob" type="range"><output id="journey-knob-value"></output></label>
-            <div id="journey-project-controls" hidden>
-              <label>Tronco, x (m) <input id="journey-wall-x" type="range" min="1.25" max="2.65" step="0.05" value="2"></label>
-              <label>Tronco, y (m) <input id="journey-wall-y" type="range" min="0.38" max="1.62" step="0.02" value="1"></label>
-              <label>Angolo (°) <input id="journey-wall-angle" type="range" min="0" max="180" step="5" value="0"></label>
-              <label>Parametro K <select id="journey-project-k"><option value="0.09">0,09 m²/s</option><option value="0.3">0,30 m²/s</option><option value="0.8" selected>0,80 m²/s</option></select></label>
-            </div>
-            <output id="journey-observation" role="status"></output>
-            <div id="journey-calibration"></div>
+    <section id="valley-play" class="valley-page" hidden aria-labelledby="game-title">
+      <div class="mission-heading"><div><p id="game-chapter" class="eyebrow"></p><h1 id="game-title" tabindex="-1"></h1></div>
+        <span id="simulation-mode" class="mode-tag">Realtà</span></div>
+      <p class="mission-goal" id="game-goal"></p>
+      <div class="valley-board">
+        <div class="valley-plastic world-stage">
+          <canvas id="valley-scene" tabindex="0" aria-label="Valle interattiva"></canvas>
+          <canvas id="valley-flat" tabindex="0" aria-label="Valle vista dall’alto" hidden></canvas>
+          <div class="valley-goals" id="valley-goals"></div>
+          <div class="valley-toolbar">
+            <button type="button" id="view-camera" aria-pressed="true">Camera</button>
+            <button type="button" id="view-log" aria-pressed="false" hidden>Tronco</button>
+            <button type="button" id="rotate-log" hidden>Ruota ↻</button>
+            <button type="button" id="view-stake" aria-pressed="false" hidden>Asta</button>
+            <button type="button" id="field-upper" hidden>Campo alto</button>
+            <button type="button" id="field-lower" hidden>Campo basso</button>
+            <button type="button" id="gate-action" hidden>Chiudi la paratoia</button>
+            <button type="button" id="drain-action" hidden>Apri lo scarico</button>
+            <button type="button" id="lens-action" aria-pressed="false" hidden>◈ Modello</button>
           </div>
-          <div class="model-task">
-            <p class="eyebrow" id="journey-days"></p>
-            <p id="journey-clock" hidden></p>
-            <p id="journey-context"></p>
-            <p id="journey-data"></p>
-            <form id="journey-answer">
-              <fieldset><legend id="journey-question"></legend>
-                <div id="journey-options"></div>
-                <label id="journey-number-label"><span class="sr-only">Risposta numerica</span><input id="journey-number" inputmode="decimal" autocomplete="off"><span id="journey-unit"></span></label>
-                <p id="journey-format"></p>
-              </fieldset>
-              <button id="journey-verify" type="submit" class="primary">Controlla il risultato</button>
-              <button id="journey-hint" type="button">Chiedi un aiuto</button>
-              <button id="journey-teacher-solution" type="button" aria-pressed="false" hidden>Mostra soluzione in lezione</button>
-            </form>
-            <div id="journey-hint-guide" class="hint-guide" hidden><img src="./src/web/nilo.svg" alt="" width="46" height="46"><ol id="journey-hints"></ol></div>
-            <output id="journey-feedback" role="status"></output>
-            <p id="journey-solution" hidden></p>
-            <div class="dialog-actions">
-              <button type="button" id="journey-retry" hidden>Nuova variante</button>
-              <button type="button" class="primary" id="journey-next" hidden>Prossima tappa →</button>
-            </div>
-          </div>
+          <output id="cell-reading" hidden></output>
         </div>
+        <aside class="valley-panel">
+          <div class="nilo-line"><img src="./src/web/nilo.svg" width="50" height="50" alt="Nilo"><p id="nilo-cue" aria-live="polite"></p></div>
+          <div id="model-controls" hidden>
+            <label>Istante osservato <input id="model-time" type="range" min="1" max="1" value="1"></label>
+            <label id="window-box">Distanza fra le misure <input id="model-window" type="range" min="1" max="14" value="8"></label>
+            <label>Orizzonte <input id="model-horizon" type="range" min="4" max="24" value="12"></label>
+            <button type="button" id="model-gate" aria-pressed="false" hidden>Prova la chiusura nel Modello</button>
+            <button type="button" id="ghost-play">Riproduci l’acqua fantasma</button>
+            <p id="model-equation" class="formula"></p>
+          </div>
+          <div id="trace-box" hidden><div id="trace"></div><p id="trace-info"></p></div>
+          <div class="race-controls">
+            <button class="primary" type="button" id="round-play">Avvia</button>
+            <button type="button" id="round-fast" aria-pressed="false">×9</button>
+            <button type="button" id="round-step" hidden>Un passo</button>
+            <output id="round-clock">0 s</output>
+          </div>
+        </aside>
       </div>
     </section>
-
     <section id="laboratory" class="laboratory" hidden aria-labelledby="laboratory-title">
       <header class="lab-intro">
         <p class="eyebrow">Verificare il modello</p>
@@ -153,232 +119,24 @@
       </div>
       <div id="lab-orders"></div>
     </section>
-
-    <section id="class" class="trail" hidden aria-labelledby="class-title">
-      <h1 id="class-title" tabindex="-1">Classe</h1>
-      <p>Un compagno gioca, uno calcola, uno controlla il bollettino. Scambiate i ruoli al turno successivo.</p>
-      <form id="class-form" class="class-form">
-        <label>Squadre (una per riga)<textarea id="class-names" rows="3" maxlength="360" required></textarea></label>
-        <label>Codice sfida<input id="class-code" maxlength="54" required></label>
-        <label>Difficoltà del nuovo codice <select id="class-difficulty"><option value="media">Media</option><option value="alta">Alta</option></select></label>
-        <div class="dialog-actions"><button id="class-new" type="button">Genera codice</button><button type="submit" class="primary">Prepara la classe</button></div>
-      </form>
-      <output id="class-status" role="status"></output>
-      <h2 id="class-current-code"></h2>
-      <div id="class-scores"></div>
-    </section>
-
-    <section id="play" class="play" hidden aria-labelledby="level-title">
-      <div id="stage" class="stage">
-        <div id="viewport" class="viewport">
-          <div id="world" class="world">
-            <canvas id="map" tabindex="0" aria-label="Ruscello interattivo. Usa le frecce per muovere il cursore e Invio per posare o selezionare un tronco." aria-describedby="mission"></canvas>
-            <div id="hint" class="hint" hidden aria-hidden="true">↓</div>
-            <button id="rotate-handle" class="rotate-handle" type="button" aria-label="Ruota il tronco. Trascina o usa Q ed E." hidden>↻</button>
-          </div>
-        </div>
-        <div class="hud hud-top">
-          <div>
-            <p class="eyebrow" id="chapter-name"></p>
-            <h1 id="level-title" tabindex="-1"></h1>
-          </div>
-          <button id="hud-toggle" type="button" aria-expanded="true" aria-controls="map-tools">Comandi</button>
-          <div class="target"><span>Obiettivo</span><strong id="target"></strong></div>
-        </div>
-        <div class="mission-bar"><p id="mission"></p><p id="lesson-goal"></p><p id="bulletin"></p><p id="overlay-formula"></p></div>
-        <div class="hud hud-bottom">
-          <div class="statusline"><span id="budget"></span><strong id="days"></strong><span id="position"></span><output id="status" role="status"></output></div>
-          <div id="map-tools" class="tools" aria-label="Comandi della mappa">
-            <button id="survey" type="button">Sonda qui</button>
-            <button id="plan-clock" type="button">Sfida 60 s</button>
-            <button id="grid" type="button" aria-pressed="false">Griglia</button>
-            <button id="vectors" type="button" aria-pressed="false">Vettori</button>
-            <button id="angle-calculate" type="button" hidden>Calcola angolo</button>
-            <button id="rotate-left" type="button" aria-label="Ruota a sinistra (Q)">↶</button>
-            <button id="rotate-right" type="button" aria-label="Ruota a destra (E)">↷</button>
-            <button id="remove" type="button" aria-label="Rimuovi tronco">Rimuovi</button>
-            <button id="undo" type="button" aria-label="Annulla (Ctrl o ⌘ Z)">Annulla</button>
-            <button id="redo" type="button" aria-label="Ripeti (Ctrl o ⌘ Maiusc Z)">Ripeti</button>
-            <button id="start" type="button" class="primary">Avvia prova</button>
-            <button id="speed" type="button" aria-pressed="false" hidden>Velocità ×2</button>
-          </div>
-          <div id="camera-tools" aria-label="Inquadratura">
-            <button id="zoom-out" type="button" aria-label="Riduci lo zoom">−</button>
-            <button id="zoom-in" type="button" aria-label="Aumenta lo zoom">+</button>
-            <button id="zoom-fit" type="button">Mappa intera</button>
-          </div>
-          <div id="lesson-tools" class="tools" hidden aria-label="Controlli della lezione">
-            <button type="button" id="lesson-pause">Pausa</button>
-            <button type="button" id="lesson-step">Un passo</button>
-            <button type="button" id="lesson-slow" aria-pressed="false">¼ velocità</button>
-            <button type="button" id="lesson-rewind">Riavvolgi</button>
-            <button type="button" id="lesson-solution" aria-pressed="false">Mostra soluzione</button>
-          </div>
-          <progress id="timer" max="12" value="0" aria-label="Tempo trascorso" hidden></progress>
-        </div>
-      </div>
-      <section id="lab" class="lab" aria-labelledby="concept">
-        <div class="lesson">
-          <h2 id="concept"></h2>
-          <p id="formula" class="formula"></p>
-          <p id="explanation"></p>
-          <details class="quick-help"><summary>Comandi</summary><p>Trascina un tronco per spostarlo. Usa la maniglia, la rotellina, due dita sul tronco o Q/E per ruotarlo. Trascina un punto vuoto per spostare la mappa. Allarga o stringi due dita fuori dai tronchi per cambiare lo zoom. Sulla mappa, frecce e Invio spostano il cursore e posano il tronco. Alt + frecce sposta il tronco selezionato.</p></details>
-          <div id="teacher-note" class="teacher-note" hidden></div>
-        </div>
-        <div class="data-view">
-          <div class="chart-toolbar">
-            <button id="chart-mode" type="button">Portata</button>
-            <span id="live-score"></span>
-          </div>
-          <canvas id="chart" role="img"></canvas>
-          <p id="chart-caption"></p>
-        </div>
-      </section>
-      <details id="advanced" hidden>
-        <summary>Impostazioni avanzate della sfida</summary>
-        <form id="seed-form"><label>Seed <input id="seed" name="seed" maxlength="64" required></label> <label>Difficoltà <select id="free-difficulty"><option value="media">Media</option><option value="alta">Alta</option></select></label> <button type="submit">Carica</button></form>
-      </details>
-    </section>
   </main>
-
-  <dialog id="master" aria-labelledby="master-title">
-    <div class="panel">
-      <div class="book-top"><h2 id="master-title">Pannello insegnante</h2><button id="master-close" type="button">Chiudi</button></div>
-      <form id="master-login">
-        <label>PIN <input id="master-pin" type="password" inputmode="numeric" autocomplete="off" required></label>
-        <button type="submit">Entra</button>
-      </form>
-      <output id="master-status" role="status"></output>
-      <div id="master-body" hidden>
-        <fieldset><legend>Accesso e livelli</legend>
-          <label><input id="master-all" type="checkbox"> Sblocca tutto sul sentiero</label>
-          <form id="master-pin-form"><label>Nuovo PIN <input id="master-new-pin" type="password" inputmode="numeric" autocomplete="new-password" required></label><button type="submit">Cambia PIN</button></form>
-          <label>Livello <select id="master-level"></select></label>
-          <button id="master-play" type="button">Apri in modalità lezione</button>
-        </fieldset>
-        <nav class="master-tabs" aria-label="Sezioni insegnante">
-          <button type="button" id="master-tab-rules" aria-controls="master-rules-pane" aria-pressed="true">Regole</button>
-          <button type="button" id="master-tab-data" aria-controls="master-data-pane" aria-pressed="false">Dati</button>
-          <button type="button" id="master-tab-map" aria-controls="master-map-pane" aria-pressed="false">Editor</button>
-        </nav>
-        <div id="master-rules-pane">
-        <form id="master-rules"><fieldset><legend>Regole e domanda del livello</legend>
-          <label>Giornate <input id="master-days" type="number" min="1" max="10" required></label>
-          <label><input id="master-timer" type="checkbox"> Avvia il timer automaticamente</label>
-          <label>Durata (s) <input id="master-seconds" type="number" min="10" max="600" required></label>
-          <label><input id="master-aids" type="checkbox"> Consenti sondaggi e aiuti</label>
-          <label>Tolleranza (%) <input id="master-tolerance" type="number" min="0" max="100" step="any" required></label>
-          <label>Approfondimento <select id="master-depth"><option value="3">3ª</option><option value="4">4ª</option><option value="5">5ª</option></select></label>
-          <label>Domanda personalizzata <textarea id="master-question" maxlength="280" rows="2"></textarea></label>
-          <label>Risposta di riferimento facoltativa <input id="master-answer" type="number" step="any"></label>
-          <button type="submit">Salva regole</button>
-        </fieldset></form>
-        </div>
-        <div id="master-data-pane" hidden>
-        <form id="master-stars-form"><fieldset><legend>Stelle</legend>
-          <label><input id="master-star-0" type="checkbox"> Traguardo</label>
-          <label><input id="master-star-1" type="checkbox"> Oro</label>
-          <label><input id="master-star-2" type="checkbox"> Previsione</label>
-          <button type="submit">Salva stelle</button>
-        </fieldset></form>
-        <form id="master-book-form"><fieldset><legend>Quaderno del livello</legend>
-          <label>Formula <input id="master-book-formula"></label>
-          <label>Testo <textarea id="master-book-text" rows="3"></textarea></label>
-          <button type="submit">Salva scheda</button>
-        </fieldset></form>
-        <fieldset><legend>Ripristino con conferma</legend>
-          <label>Dati <select id="master-reset-kind"><option value="all">Tutto</option><option value="progress">Progressi</option><option value="book">Quaderno</option><option value="level">Livello selezionato</option><option value="class">Punteggi delle squadre</option></select></label>
-          <button id="master-reset" type="button">Ripristina dati</button>
-        </fieldset>
-        <fieldset><legend>Trasferisci la configurazione</legend>
-          <button id="master-export" type="button">Esporta JSON</button>
-          <label>Importa JSON <input id="master-import" type="file" accept=".json,application/json"></label>
-        </fieldset>
-        </div>
-        <div id="master-map-pane" hidden>
-        <fieldset><legend>Editor mappa</legend>
-          <button id="editor-open" type="button">Modifica una copia o la mappa selezionata</button>
-          <form id="editor-form">
-            <div id="editor-box" hidden>
-              <canvas id="editor-map" width="540" height="280" aria-label="Anteprima della mappa personalizzata"></canvas>
-              <label>Elemento <select id="editor-fixture"></select></label>
-              <label>X <input id="editor-x" type="number" step="any"></label>
-              <label>Y <input id="editor-y" type="number" step="any"></label>
-              <button id="editor-place" type="button">Sposta alle coordinate</button>
-              <label>Tratto <select id="editor-reach"></select></label>
-              <label>Raggio del letto <input id="editor-radius" type="number" min="5" max="90" step="any"></label>
-              <button id="editor-resize" type="button">Aggiorna larghezza</button>
-              <label>Nome <input id="editor-name" maxlength="65" required></label>
-              <label>Obiettivo (punti) <input id="editor-target" type="number" step="any" required></label>
-              <button type="submit">Salva mappa</button>
-            </div>
-          </form>
-        </fieldset>
-        </div>
-      </div>
+  <dialog id="book"><h2>Quaderno di Nilo</h2><div id="book-entries"></div><form method="dialog"><button>Chiudi</button></form></dialog>
+  <dialog id="master">
+    <h2>Pannello insegnante</h2>
+    <form id="master-login"><label>PIN <input id="master-pin" type="password" inputmode="numeric" required></label> <button>Entra</button></form>
+    <div id="master-body" hidden>
+      <label><input id="master-all" type="checkbox"> Sblocca tutti i luoghi</label>
+      <label><input id="master-lesson" type="checkbox"> Modalità LIM, con passo singolo</label>
+      <label>Luogo <select id="master-level"></select></label>
+      <div class="dialog-actions"><button id="master-play" type="button">Apri il luogo</button><button id="master-reset-one" type="button">Ripristina il luogo</button><button id="master-reset-all" type="button">Ripristina tutto</button></div>
+      <form id="master-pin-form"><label>Nuovo PIN <input id="master-new-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required></label> <button>Cambia PIN</button></form>
     </div>
+    <p id="master-status" role="status"></p><form method="dialog"><button>Chiudi</button></form>
   </dialog>
-  <dialog id="master-confirm" aria-labelledby="master-confirm-title">
-    <div class="panel"><h2 id="master-confirm-title">Conferma la modifica</h2>
-      <p id="master-confirm-text"></p>
-      <button id="master-confirm-no" type="button">Annulla</button>
-      <button id="master-confirm-yes" type="button">Conferma</button>
-    </div>
+  <dialog id="round-result" class="valley-result">
+    <p class="eyebrow" id="result-stars"></p><h2 id="result-title"></h2>
+    <p id="result-reason"></p><p id="result-comparison"></p><p id="result-cue"></p>
+    <div class="dialog-actions"><button type="button" id="result-replay">Rivedi il momento</button><button type="button" id="result-retry">Riprova</button><button type="button" id="result-next" class="primary">Prossimo luogo →</button></div>
   </dialog>
-
-  <dialog id="angle-dialog" aria-labelledby="angle-title">
-    <form id="angle-form" class="panel">
-      <h2 id="angle-title">Calcola l’angolo</h2>
-      <p id="angle-goal"></p>
-      <label>Angolo in gradi <input id="angle-value" inputmode="decimal" autocomplete="off" required></label>
-      <output id="angle-feedback" role="status"></output>
-      <div class="dialog-actions"><button id="angle-close" type="button">Torna</button><button type="submit" class="primary">Applica angolo</button></div>
-    </form>
-  </dialog>
-  <dialog id="forecast-dialog" aria-labelledby="forecast-title">
-    <form id="forecast-form" class="panel">
-      <p class="eyebrow">Prima della prova</p>
-      <h2 id="forecast-title">La previsione del gruppo</h2>
-      <label id="forecast-question" for="forecast-value"></label>
-      <div class="forecast-entry"><input id="forecast-value" inputmode="decimal" autocomplete="off" required><span id="forecast-unit"></span></div>
-      <p id="forecast-help"></p>
-      <output id="forecast-error" role="status"></output>
-      <div class="dialog-actions"><button id="cancel-forecast" type="button">Torna alla mappa</button><button type="submit" class="primary">Conferma e prova</button></div>
-    </form>
-  </dialog>
-  <dialog id="result-dialog" aria-labelledby="result-title">
-    <div class="panel">
-      <p class="eyebrow" id="result-kicker"></p>
-      <h2 id="result-title"></h2>
-      <div id="result-stars" class="stars"></div>
-      <p id="result-score" class="big-score"></p>
-      <p id="result-summary"></p>
-      <div id="balance"></div>
-      <p id="forecast-result"></p>
-      <p id="incident-result"></p>
-      <canvas id="incident-chart" role="img"></canvas>
-      <p id="result-formula" class="formula"></p>
-      <form id="group-help" hidden>
-        <h3>Un calcolo per la squadra</h3>
-        <p id="group-question"></p>
-        <label>Acqua nel letto <input id="group-answer" inputmode="decimal" autocomplete="off" required> u</label>
-        <button type="submit">Verifica per una sonda</button>
-        <output id="group-feedback" role="status"></output>
-      </form>
-      <div class="dialog-actions">
-        <button id="retry" type="button">Riprova</button>
-        <button id="result-book" type="button">Apri il Quaderno</button>
-        <button id="lesson-result-rewind" type="button" hidden>Rivedi dall’inizio</button>
-        <button id="next" type="button" class="primary">Avanti →</button>
-      </div>
-    </div>
-  </dialog>
-  <dialog id="book" aria-labelledby="book-title">
-    <div class="panel">
-      <div class="book-top"><h2 id="book-title">Quaderno del ruscello</h2><button id="close-book" type="button">Chiudi</button></div>
-      <div id="book-entries"></div>
-    </div>
-  </dialog>
-  <output id="announcement" class="toast" role="status" hidden></output>
 </body>
 </html>

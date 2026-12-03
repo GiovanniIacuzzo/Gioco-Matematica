@@ -1,5 +1,6 @@
 import { labEquations, math, sampleText } from "./math-display.mjs";
-import { number } from "../core/learning.mjs";
+import { fmt as format } from "./valley-trace.mjs";
+const number = (value, digits) => Number.isFinite(value) ? format(value, digits) : "—";
 
 const experiments = {
   tank: {

@@ -10,6 +10,6 @@
     "start": "node tools/serve.mjs",
     "test": "node --test",
     "analyze": "node tools/analyze.mjs",
-    "difficulty": "node tools/difficulty.mjs"
+    "check": "node tools/valley-check.mjs"
   }
 }
