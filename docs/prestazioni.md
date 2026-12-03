@@ -26,3 +26,17 @@ Una seconda misura, durante la matrice di screenshot e video, ha dato
 2,50 s simulati in 2,52 s reali, 58 fps medi e 50 ms di picco. I due
 campioni mostrano che la cadenza simulata resta regolare anche quando
 il rendering perde qualche fotogramma.
+
+## Profilo prima di «Sette giorni alla piena»
+
+Trace Chrome DevTools avviata via CDP da Playwright, al mulino, su Apple M2.
+Il massimo callback del timer osservato era 27,8 ms e una raccolta minore
+arrivava a 23,6 ms. Nessun evento singolo superava 33 ms nel campione.
+Il profilo mostra pause della raccolta e lavoro a raffiche del timer.
+Da solo non dimostra l’origine di ogni fotogramma lento.
+
+Nella valle nuova il Worker avanza a campioni da 20 s simulati. Il renderer
+aggiorna gli attributi esistenti, interpola la profondità nello shader e
+usa istanze per gli alberi e per le case. La risoluzione di disegno scende
+quando la frequenza cala. Lo scambio numerico tra celle entrambe
+asciutte vale esattamente zero e viene saltato.

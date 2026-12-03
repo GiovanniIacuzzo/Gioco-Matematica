@@ -61,6 +61,7 @@ export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning 
   }
 
   function exchange(left, right, fraction, normal, tangent, nextNormal, nextTangent, dtOverLength) {
+    if (h[left] === 0 && h[right] === 0) return;
     const bedFace = Math.max(z[left], z[right]);
     const l = Math.max(0, h[left] + z[left] - bedFace);
     const r = Math.max(0, h[right] + z[right] - bedFace);
