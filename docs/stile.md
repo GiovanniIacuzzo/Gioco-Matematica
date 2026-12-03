@@ -22,3 +22,16 @@ La **Lente del modellista** rende visibili griglia e frecce e mette in evidenza 
 Nilo è un castoro disegnato per Ruscello. Introduce il metodo e compare con gli aiuti, in aggiunta alle istruzioni testuali. I capitoli hanno pittogrammi originali che anticipano l’oggetto matematico.
 
 La domanda precede la figura sullo schermo stretto. Sul desktop e sulla LIM rimangono affiancate. Le azioni e gli stati sono distinguibili anche da tastiera. Con la riduzione del movimento sono disattivate le transizioni e le increspature animate.
+
+
+## Mappa del viaggio
+
+Il plastico è lo stesso della copertina, con sei indicatori numerati dalla
+sorgente al villaggio. I pulsanti dei luoghi riportano i nomi e lo stato in
+chiaro. Il pulsante caldo apre la prossima tappa. Nilo introduce una
+interazione alla volta. Gli strumenti di servizio restano nel menu.
+
+Nel progetto del villaggio il pulsante «Sposta il tronco» assegna il tocco alla
+posa e «Torna alla camera» ripristina il movimento del plastico. La lente
+assegna il tocco alla misura. In tutti e tre i casi i controlli accessibili da
+tastiera rimangono disponibili quando la partita li consente.

@@ -119,3 +119,7 @@ button[aria-pressed="true"] { background: #345d62; }
 }
 .world-resume { justify-self: start; }
 #lab-diorama-shell { margin: 0 0 1rem; }
+#project-diorama[data-placing=true] { cursor: crosshair; }
+@media (max-width: 600px) {
+  .model-layout:has(#journey-project-controls:not([hidden])) .model-task { grid-row: auto; }
+}

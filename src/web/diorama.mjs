@@ -226,7 +226,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
   world.add(land, water, grid, arrows, obstacle);
 
   let heading = -.52, tilt = .72, pointer, request, ready = false, disposed = false;
-  let changed = true, field;
+  let changed = true, field, placing = false;
   const ray = new T.Raycaster();
   const listeners = new AbortController();
   const opts = { signal: listeners.signal };
@@ -261,6 +261,7 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
   canvas.addEventListener("pointermove", (event) => {
     if (pointer?.id !== event.pointerId) return;
     pointer.dragged += Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+    if (placing && !grid.visible) return;
     changed = true;
     heading += (pointer.x - event.clientX) * .008;
     tilt = Math.max(.30, Math.min(1.38, tilt + (event.clientY - pointer.y) * .006));
@@ -280,12 +281,16 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
   }
 
   canvas.addEventListener("pointerup", (event) => {
-    if (pointer?.id !== event.pointerId || pointer.dragged >= 5 || !grid.visible) return;
+    if (pointer?.id !== event.pointerId || !ready || !grid.visible && !placing) return;
+    if (grid.visible && pointer.dragged >= 5) return;
     const bounds = canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((event.clientX - bounds.left) / bounds.width * 2 - 1,
       1 - (event.clientY - bounds.top) / bounds.height * 2), camera);
     const hit = ray.intersectObjects([water, land])[0];
-    if (hit) cell(hit.point.x + 2, hit.point.z + 1);
+    if (!hit) return;
+    const x = hit.point.x + 2, y = hit.point.z + 1;
+    if (grid.visible) cell(x, y);
+    else canvas.dispatchEvent(new CustomEvent("model-place", { detail: { x, y } }));
   }, opts);
   for (const kind of ["pointercancel", "lostpointercapture", "pointerup"]) {
     canvas.addEventListener(kind, () => { pointer = null; }, opts);
@@ -368,6 +373,10 @@ export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) 
       }
       ready = true;
       canvas.dataset.diorama = "ready";
+    },
+    place(active) {
+      placing = active;
+      canvas.dataset.placing = String(active);
     },
     lens(active) {
       changed = true;

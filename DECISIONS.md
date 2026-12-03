@@ -66,3 +66,4 @@
 - Ogni errore consuma un tentativo. Il successo lo conserva. Il progetto finale mostra area e profondità media del modello semplificato, così lo studente ricava il volume. Nel caso instabile di Eulero i due grafici usano scale separate per conservare la leggibilità.
 - Il server parte dalla porta richiesta e affida al sistema la scelta di una porta libera se è occupata. Da un terminale interattivo apre il browser, con una variabile esplicita per i collaudi automatici.
 - In Laboratorio, le prove di parete e lago usano lo stesso plastico misurabile del percorso e mantengono le proiezioni numeriche per confrontare i campi e usare il sito senza WebGL.
+- Il progetto del villaggio separa l’orientamento della camera, la misura con la lente e la posa del tronco in tre azioni esplicite. I cursori danno accesso alla stessa geometria da tastiera.

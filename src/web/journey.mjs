@@ -32,7 +32,7 @@ export function createJourney({ $, progress, save, openScreen, cue }) {
   let active, record, task, settings, latest, response, hints = 0, busy = false, practice = false;
   let volatile, clock;
   let diorama, dioramaModel, dioramaToken = 0, lens = false;
-  let disposeWorld;
+  let disposeWorld, placing = false;
   const state = () => progress.journey ??= {};
   const records = () => state().records ??= {};
   const visible = () => journey.filter((card) => card.depth <= levelSettings(progress.master.levels[card.id]).depth);
@@ -41,7 +41,28 @@ export function createJourney({ $, progress, save, openScreen, cue }) {
     angle: Math.PI / 180 * $("journey-wall-angle").valueAsNumber
   });
 
+  function setPlacement(active) {
+    placing = active;
+    $("project-place").setAttribute("aria-pressed", String(active));
+    $("project-place").textContent = active ? "Torna alla camera" : "Sposta il tronco";
+    diorama?.place(active);
+  }
+
+  function canPlace() {
+    return task?.experiment === "project" && !busy && !record.won && !record.awaiting && record.used < settings.days;
+  }
+
+  function moveWall(x, y) {
+    if (!canPlace()) return;
+    for (const [id, value] of [["journey-wall-x", x], ["journey-wall-y", y]]) {
+      const field = $(id);
+      field.valueAsNumber = Math.max(Number(field.min), Math.min(Number(field.max), value));
+    }
+    send("estimate", 0);
+  }
+
   function setLens(active) {
+    if (active) setPlacement(false);
     lens = active;
     $("project-lens").setAttribute("aria-pressed", String(lens));
     diorama?.lens(lens);
@@ -57,6 +78,7 @@ export function createJourney({ $, progress, save, openScreen, cue }) {
     diorama?.destroy();
     diorama = null;
     dioramaModel = null;
+    setPlacement(false);
     $("project-diorama-shell").hidden = true;
   }
 
@@ -77,6 +99,13 @@ export function createJourney({ $, progress, save, openScreen, cue }) {
 
   $("project-diorama").addEventListener("model-sample", ({ detail }) => { $("project-sample").textContent = sampleText(detail); });
   $("project-lens").addEventListener("click", () => setLens(!lens));
+  $("project-place").addEventListener("click", () => {
+    if (!canPlace()) return;
+    setLens(false);
+    setPlacement(!placing);
+    if (placing) $("journey-observation").textContent = "Tocca il letto per spostare il tronco. Regola l’inclinazione sotto il plastico.";
+  });
+  $("project-diorama").addEventListener("model-place", ({ detail }) => moveWall(detail.x, detail.y));
 
   function setup() {
     if (worker) return;
@@ -243,6 +272,8 @@ export function createJourney({ $, progress, save, openScreen, cue }) {
     $("journey-next").hidden = !record.won;
     $("journey-retry").hidden = record.won || (!record.awaiting && record.used < settings.days);
     $("journey-retry").textContent = record.used >= settings.days ? "Nuova variante" : "Prova ancora";
+    $("project-place").disabled = !canPlace();
+    for (const id of ["journey-wall-x", "journey-wall-y", "journey-wall-angle", "journey-project-k"]) $(id).disabled = !canPlace();
     if (record.won || record.awaiting || record.used >= settings.days) stopClock();
   }
 
@@ -440,20 +471,14 @@ export function createJourney({ $, progress, save, openScreen, cue }) {
   });
   for (const id of ["journey-wall-x", "journey-wall-y", "journey-wall-angle", "journey-project-k"]) {
     $(id).addEventListener("input", () => {
-      if (busy) return;
-      latest = null;
-      paint();
-      send("estimate", 0);
+      if (canPlace()) send("estimate", 0);
     });
   }
   $("journey-plot").addEventListener("pointerup", (event) => {
-    if (task?.experiment !== "project" || busy || record.won || record.used >= settings.days) return;
+    if (!canPlace()) return;
     const bounds = $("journey-plot").getBoundingClientRect();
-    $("journey-wall-x").value = Math.max(1.25, Math.min(2.65, (event.clientX - bounds.left - 16) / (bounds.width - 32) * 4));
-    $("journey-wall-y").value = Math.max(0.38, Math.min(1.62, (event.clientY - bounds.top - 14) / (bounds.height - 38) * 2));
-    latest = null;
-    paint();
-    send("estimate", 0);
+    moveWall((event.clientX - bounds.left - 16) / (bounds.width - 32) * 4,
+      (event.clientY - bounds.top - 14) / (bounds.height - 38) * 2);
   });
   $("journey-answer").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -474,6 +499,8 @@ export function createJourney({ $, progress, save, openScreen, cue }) {
     }
     if (task.experiment === "project") {
       busy = true;
+      setPlacement(false);
+      updateDays();
       volatile = { answer };
       send("project", 0, true);
     } else {

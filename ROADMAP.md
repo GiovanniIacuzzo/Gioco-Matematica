@@ -5,7 +5,8 @@
 - [x] Un solo ingresso Gioca, strumenti nel menu e mappa 3D con sei luoghi.
 - [x] Tutorial iniziale di Nilo per orientarsi, ruotare il plastico e aprire la lente.
 - [ ] Unificare scoperta, esperimenti, missione e Quaderno nel ritmo di ogni capitolo.
-- [ ] Migrare le Sfide dei mulini in missioni Saint-Venant e il Laboratorio in una sandbox 3D.
+- [x] Integrare il plastico nel Laboratorio per parete e lago e consentire la posa diretta nel progetto del villaggio.
+- [ ] Migrare le Sfide dei mulini in missioni Saint-Venant per ogni capitolo e completare la sandbox.
 
 ## 2. Esperimenti interattivi
 

@@ -34,6 +34,15 @@ try {
   await page.locator("#project-lens").click();
   await page.locator("#project-diorama").press("Enter");
   assert.match(await page.locator("#project-sample").textContent(), /Cella.*η/);
+  const x = page.locator("#journey-wall-x");
+  const original = await x.inputValue();
+  await page.locator("#project-place").click();
+  assert.equal(await page.locator("#project-lens").getAttribute("aria-pressed"), "false");
+  const target = page.locator("#project-diorama");
+  const bounds = await target.boundingBox();
+  await target.click({ position: { x: bounds.width * .60, y: bounds.height * .50 } });
+  assert.notEqual(await x.inputValue(), original);
+  await page.getByText(/Area del riquadro.*profondità media/).waitFor();
   await page.close();
 
   const fallback = await browser.newPage();

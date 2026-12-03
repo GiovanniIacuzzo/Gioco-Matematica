@@ -59,6 +59,18 @@ try {
     await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.screenshot({ path: `${output}/${label}.png` });
+    if (process.argv.includes("--project")) {
+      await page.locator("#tools-menu summary").click();
+      await page.locator("#master-button").click();
+      await page.locator("#master-pin").fill("2468");
+      await page.getByRole("button", { name: "Entra" }).click();
+      await page.locator("#master-level").selectOption("mod-villaggio");
+      await page.locator("#master-play").click();
+      await page.locator("#project-diorama[data-diorama=ready]").waitFor();
+      await page.locator("#project-place").click();
+      await page.locator("#journey-title").evaluate((heading) => heading.scrollIntoView());
+      await page.screenshot({path: `${output}/${label}-villaggio.png`});
+    }
     await page.close();
   }
 } finally {
