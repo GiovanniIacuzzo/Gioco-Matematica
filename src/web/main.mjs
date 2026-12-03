@@ -1,3 +1,4 @@
+import { loadHero } from "./hero-diorama.mjs";
 import { createJourney } from "./journey.mjs";
 import { journey } from "../levels/journey.mjs";
 import { createLaboratory } from "./laboratory.mjs";
@@ -39,9 +40,13 @@ const titleLevel = compileLevel(firstLevel);
 const titleGame = createGame(titleLevel);
 let titleMap = createMap($("title-art"), titleLevel, 0, false);
 titleMap.draw(titleGame.preview(), [], -1);
+const hero = loadHero($, () => {
+  titleMap?.destroy();
+  titleMap = null;
+});
 let screen = "home";
 const laboratory = createLaboratory($);
-const modelJourney = createJourney({ $, progress, save: () => saveProgress(progress), openScreen: () => show("journey"), leave: openTrail });
+const modelJourney = createJourney({ $, progress, save: () => saveProgress(progress), openScreen: () => show("journey"), leave: openTrail, cue: (kind) => sound.play(kind) });
 let card, level, game, map, displayed, dry, baseCard;
 let history = [], redo = [], samples = [], attempts = [];
 const inputState = { selected: -1, point: null, candidate: null, keyboard: false };
@@ -60,6 +65,7 @@ function show(which) {
   if (screen === "journey" && which !== screen) modelJourney.close();
   screen = which;
   for (const id of ["home", "trail", "class", "play", "laboratory", "journey"]) $(id).hidden = id !== which;
+  if (which !== "home") hero.stop();
   if (which !== "home" && titleMap) {
     titleMap.destroy();
     titleMap = null;
@@ -658,6 +664,7 @@ function finishRound() {
   $("group-answer").disabled = false;
   $("balance").replaceChildren(balanceFigure(state));
   $("result-formula").textContent = sheet.formula;
+  $("lesson-result-rewind").hidden = !lessonMode;
   $("result-book").hidden = card.free || !progress.levels[card.id]?.sheet;
   $("next").hidden = !won && !card.team;
   $("next").textContent = card.custom ? "Torna al sentiero" : card.team ? "Consegna turno" : campaign.at(-1) === original ? "Torna al sentiero" : card.free ? "Nuova sfida" : "Prossimo livello →";
@@ -762,6 +769,12 @@ function retry() {
   renderMap();
 }
 
+$("lesson-result-rewind").addEventListener("click", () => {
+  if (!lessonMode || phase !== "finished") return;
+  $("result-dialog").close();
+  lessonPaused = true;
+  restartSimulation();
+});
 $("result-dialog").addEventListener("close", retry);
 $("retry").addEventListener("click", () => {
   const restart = noDays();

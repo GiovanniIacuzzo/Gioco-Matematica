@@ -1,3 +1,4 @@
+import { math } from "./math-display.mjs";
 import { journey } from "../levels/journey.mjs";
 import { number } from "../core/learning.mjs";
 import { drawChart } from "./charts.mjs";
@@ -58,7 +59,15 @@ export function openBook($, progress, campaign) {
     formula.textContent = progress.journey.records[card.id].sheet.formula;
     const text = document.createElement("p");
     text.textContent = progress.journey.records[card.id].sheet.text;
-    section.append(title, formula, text);
+    const notation = progress.journey.records[card.id].sheet.tex;
+    section.append(title);
+    if (typeof notation === "string" && notation.length <= 400) {
+      const rendered = document.createElement("p");
+      rendered.className = "formula";
+      math(rendered, notation);
+      section.append(rendered);
+    }
+    section.append(formula, text);
     return section;
   });
   const result = [...modelEntries, ...entries.map((item) => makeCard(item, progress))];

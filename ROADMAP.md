@@ -25,7 +25,12 @@
 - [x] Calcolo svolto dopo la risposta e revisione per classe 3ª, 4ª e 5ª.
 
 ## 6. Estetica
-- [ ] Diorama 3D con superficie h(x,y,t), lente del modellista, formule composte e grafici animati.
-- [ ] Identità visiva, mascotte originale, illustrazioni e guida di stile.
+- [x] Diorama 3D con superficie h(x,y,t), lente del modellista, formule composte e grafici animati.
+- [x] Identità visiva, mascotte originale, illustrazioni e guida di stile.
 
 Per ogni fase: test, screenshot Playwright prima/dopo su LIM, desktop, iPad e telefono, verifica visiva, commit e push su `main`.
+
+## Collaudo da proseguire in classe
+
+- [ ] Misurare fluidità e leggibilità su LIM e tablet scolastici reali. Allargare la taratura della nuova campagna con prove osservate in classe.
+- [ ] Verificare contro dati misurati sul campo e una soluzione di Stoker a valle bagnata, oltre al benchmark di Ritter già coperto.

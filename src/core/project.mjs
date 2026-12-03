@@ -72,5 +72,6 @@ export function calibration(variant = 0) {
 
 export function projectEstimate(placement, { variant = 0, conductivity = 0.8 } = {}) {
   const obstacle = { ...placement, length: 1.87, width: 0.17 };
-  return { estimate: protection(diffuse2d(conductivity, obstacle, variant)), limit: 0.145 + (variant % 4) * 0.006, obstacle };
+  const geometry = dataFor(variant);
+  return { ...geometry, cols, rows, estimate: protection(diffuse2d(conductivity, obstacle, variant)), limit: 0.145 + (variant % 4) * 0.006, obstacle };
 }

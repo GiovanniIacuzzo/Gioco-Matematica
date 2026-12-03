@@ -1,3 +1,5 @@
+import { chapterArt } from "./model-icons.mjs";
+import { journeyEquations, math, sampleText } from "./math-display.mjs";
 import { placementError } from "../core/geometry.mjs";
 import { number } from "../core/learning.mjs";
 import { parseForecast } from "../core/forecast.mjs";
@@ -25,10 +27,11 @@ export function answerMatches(response, answer, overrideTolerance) {
     Math.abs(answer - response.answer) <= (overrideTolerance ?? response.tolerance) + 1e-10;
 }
 
-export function createJourney({ $, progress, save, openScreen, leave }) {
+export function createJourney({ $, progress, save, openScreen, leave, cue }) {
   let worker, pending, sequence = 0;
   let active, record, task, settings, latest, response, hints = 0, busy = false, practice = false;
   let volatile, clock;
+  let diorama, dioramaModel, dioramaToken = 0, lens = false;
   const state = () => progress.journey ??= {};
   const records = () => state().records ??= {};
   const visible = () => journey.filter((card) => card.depth <= levelSettings(progress.master.levels[card.id]).depth);
@@ -36,6 +39,43 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     x: $("journey-wall-x").valueAsNumber, y: $("journey-wall-y").valueAsNumber,
     angle: Math.PI / 180 * $("journey-wall-angle").valueAsNumber
   });
+
+  function setLens(active) {
+    lens = active;
+    $("project-lens").setAttribute("aria-pressed", String(lens));
+    diorama?.lens(lens);
+    $("project-sample").hidden = !lens;
+    $("project-sample").textContent = "Tocca una cella o premi Invio per misurarla.";
+    math($("project-equation"), lens
+      ? String.raw`\boxed{\mathbf u\cdot\mathbf n=0}\quad\text{al tronco}`
+      : String.raw`\eta=z+h`);
+  }
+
+  function discardDiorama() {
+    dioramaToken += 1;
+    diorama?.destroy();
+    diorama = null;
+    dioramaModel = null;
+    $("project-diorama-shell").hidden = true;
+  }
+
+  async function loadDiorama() {
+    const token = ++dioramaToken;
+    try {
+      const { createDiorama } = await import("./diorama.mjs");
+      if (token !== dioramaToken || !active) return;
+      diorama = createDiorama($("project-diorama"), { compact: true });
+      if (diorama) {
+        setLens(false);
+        paint();
+      }
+    } catch {
+      $("project-diorama-shell").hidden = true;
+    }
+  }
+
+  $("project-diorama").addEventListener("model-sample", ({ detail }) => { $("project-sample").textContent = sampleText(detail); });
+  $("project-lens").addEventListener("click", () => setLens(!lens));
 
   function setup() {
     if (worker) return;
@@ -57,7 +97,9 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
       if (data.kind === "project") {
         $("journey-observation").textContent = `Saint-Venant misura ${f(latest.actual, 3)} m³. Bilancio ${exp(latest.massError)} m³.`;
         const difference = Math.abs(volatile.answer - latest.actual);
-        finish(latest.actual <= latest.limit && difference <= response.tolerance + 1e-10,
+        const allowed = progress.master.levels[active.id]
+        ? Math.max(.001, settings.tolerance / 100 * Math.abs(latest.actual)) : response.tolerance;
+        finish(latest.actual <= latest.limit && difference <= allowed + 1e-10,
           `|${f(volatile.answer, 3)} − ${f(latest.actual, 3)}| ≈ ${f(difference, 3)} m³; limite ${f(latest.limit, 3)} m³.`);
       }
       paint();
@@ -116,7 +158,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     $("journey-unit").textContent = response.unit ?? "";
     $("journey-number-label").hidden = Boolean(response.options);
     $("journey-format").textContent = response.options ? "Scegli una risposta."
-      : `Scrivi un numero. Margine ammesso: ±${f(tolerance(), 4)} ${response.unit}.`;
+      : `Scrivi un numero. ${task.experiment === "project" && progress.master.levels[active.id] ? `Margine ammesso: ±${f(settings.tolerance, 2)}% della misura.` : `Margine ammesso: ±${f(tolerance(), 4)} ${response.unit}.`}`;
   }
 
   function tolerance() {
@@ -174,7 +216,16 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
       return;
     } else if (experiment === "mesh" && latest) { meshPlot(canvas, latest); return; }
     else if (experiment === "project") {
-      projectPlot(canvas, latest?.obstacle ?? { ...placement(), length: 1.87 }, latest?.depth ? latest : null);
+      if (diorama && latest?.depth) {
+        if (dioramaModel !== latest) {
+          $("project-diorama-shell").hidden = false;
+          canvas.hidden = true;
+          diorama.use(latest, latest.obstacle);
+          dioramaModel = latest;
+        }
+      } else {
+        projectPlot(canvas, latest?.obstacle ?? { ...placement(), length: 1.87 }, latest?.depth ? latest : null);
+      }
       return;
     }
     canvas.hidden = experiment === "calibration";
@@ -202,9 +253,11 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     delete record.deadline;
     if (ok) {
       record.won = true;
-      record.sheet = { formula: explanation, text: `${task.question} ${details}`.trim() };
+      cue?.("star");
+      record.sheet = { formula: explanation, tex: journeyEquations[task.experiment] ?? journeyEquations[active.id], text: `${task.question} ${details}`.trim() };
       if (task.experiment === "calibration" && latest?.best && !practice) state().conductivity = latest.best.conductivity;
     }
+    if (!ok) cue?.("loss");
     $("journey-solution").textContent = explanation;
     $("journey-solution").hidden = false;
     $("journey-feedback").textContent = message;
@@ -238,6 +291,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
   }
 
   function route() {
+    discardDiorama();
     stopClock();
     sequence += 1;
     clearTimeout(pending);
@@ -253,7 +307,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
       const section = document.createElement("section");
       const heading = document.createElement("h2");
       heading.textContent = `${i + 1}. ${chapter}`;
-      section.append(heading);
+      section.append(chapterArt(i), heading);
       for (const card of all.filter(({ chapter }) => chapter === i)) {
         const index = all.indexOf(card);
         const button = document.createElement("button");
@@ -269,6 +323,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
   }
 
   function open(card, demonstration = false) {
+    discardDiorama();
     sequence += 1;
     clearTimeout(pending);
     openScreen();
@@ -302,12 +357,19 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     $("journey-options").replaceChildren();
     $("journey-calibration").replaceChildren();
     $("journey-hints").replaceChildren();
+    $("journey-hint-guide").hidden = true;
     $("journey-hint").hidden = !settings.aids;
+    $("journey-teacher-solution").hidden = !practice;
+    $("journey-teacher-solution").setAttribute("aria-pressed", "false");
+    $("journey-teacher-solution").textContent = "Mostra soluzione in lezione";
     $("journey-hint").disabled = false;
     $("journey-solution").textContent = record.feedback?.explanation ?? task.solution;
     $("journey-solution").hidden = !record.won && !record.awaiting && record.used < settings.days;
     $("journey-plot").hidden = false;
     $("journey-project-controls").hidden = task.experiment !== "project";
+    const equation = journeyEquations[task.experiment] ?? journeyEquations[card.id];
+    $("journey-equation").hidden = !equation;
+    if (equation) math($("journey-equation"), equation);
     $("journey-number-label").hidden = !task.response;
     $("journey-figure-caption").textContent = task.experiment === "project" ? "Planimetria del tratto a valle"
       : task.experiment === "calibration" ? "Misure e modelli candidati" : "Osserva il modello";
@@ -325,6 +387,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
       $("journey-wall-angle").value = 0;
       $("journey-project-k").value = String(state().conductivity ?? 0.8);
       send("estimate", 0);
+      loadDiorama();
     }
     if (task.response) setResponse(task.response);
     if (["calibration", "chain", "boundary", "mesh"].includes(task.experiment)) send(task.experiment, $("journey-knob").valueAsNumber);
@@ -348,11 +411,23 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     persist();
     open(active);
   });
+  $("journey-teacher-solution").addEventListener("click", () => {
+    if (!practice || !task) return;
+    const button = $("journey-teacher-solution");
+    const show = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", String(show));
+    button.textContent = show ? "Nascondi soluzione" : "Mostra soluzione in lezione";
+    $("journey-solution").hidden = !show;
+    $("journey-solution").textContent = task.solution + (task.experiment === "project"
+      ? " Disposizione verificata: x = 2 m, y = 1 m, angolo 90°." : "");
+  });
   $("journey-hint").addEventListener("click", () => {
     if (!task || !settings.aids || hints >= task.hints.length) return;
     const element = document.createElement("li");
     element.textContent = task.hints[hints++];
     $("journey-hints").append(element);
+    $("journey-hint-guide").hidden = false;
+    cue?.("wood");
     $("journey-hint").disabled = hints >= task.hints.length;
   });
   $("journey-knob").addEventListener("input", () => {
@@ -418,6 +493,7 @@ export function createJourney({ $, progress, save, openScreen, leave }) {
     entry() { openScreen(); setup(); route(); },
     open,
     close() {
+      discardDiorama();
       stopClock();
       sequence += 1;
       clearTimeout(pending);

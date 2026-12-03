@@ -13,6 +13,16 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce",
       hasTouch: ["telefono", "ipad"].includes(label) });
     await page.goto(base);
+    if (process.argv.includes("--diorama")) await page.locator("#title-diorama[data-diorama=ready]").waitFor();
+    if (process.argv.includes("--title")) {
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.screenshot({path: `${output}/${label}-titolo.png`});
+    }
+    if (process.argv.includes("--diorama")) {
+      await page.locator("#title-lens").click();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.screenshot({path: `${output}/${label}-lente.png`});
+    }
     if (process.argv.includes("--journey")) {
       await page.locator("#journey-start").click();
       await page.getByRole("button", { name: "Cosa tenere" }).click();

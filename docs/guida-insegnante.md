@@ -215,3 +215,5 @@ Per discutere: un modello può essere utile anche quando trascura qualcosa. Chie
 - **Soluzione** — Il progetto vince se il volume misurato resta entro il limite e la previsione dista al massimo 0,025 m³. Una disposizione verificata è (2; 1), angolo 90°. Stima 0.121 m³, misura 0.132 m³.
 - **Come si perde** — Si consumano i tentativi disponibili senza completare l’obiettivo, oppure il volume al villaggio supera il limite e serve una nuova prova.
 - **Discussione** — Quale grandezza o ipotesi stai usando? Verifica se il tronco attraversa il flusso o lo costeggia.
+
+[Tabella dei 22 livelli](tabella-livelli.md)

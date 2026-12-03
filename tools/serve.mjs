@@ -12,21 +12,26 @@ const types = {
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
   png: "image/png",
+  svg: "image/svg+xml",
+  js: "text/javascript; charset=utf-8",
+  woff2: "font/woff2",
   mjs: "text/javascript; charset=utf-8"
 };
 
 const server = createServer(async (request, response) => {
   const path = request.url.split("?")[0];
   const file = path === "/" ? "index.html" :
-    /^\/src\/(?:web|core|levels)\/[a-z][a-z0-9-]*\.(?:mjs|css|png)$/.test(path) ? path.slice(1) : null;
-  if (!file) {
+    /^\/src\/(?:web|core|levels)\/[a-z][a-z0-9-]*\.(?:mjs|css|png|svg)$/.test(path) ? path.slice(1) : null;
+  const asset = /^\/src\/web\/vendor\/(?:three\.(?:module|core)\.min\.js|katex(?:\.min\.css|\.mjs)|fonts\/[A-Za-z0-9_-]+\.woff2)$/.test(path) ? path.slice(1) : null;
+  const target = file ?? asset;
+  if (!target) {
     response.writeHead(404).end("File non trovato");
     return;
   }
   try {
-    const body = await readFile(new URL(`../${file}`, import.meta.url));
+    const body = await readFile(new URL(`../${target}`, import.meta.url));
     response.writeHead(200, {
-      "Content-Type": types[file.split(".").at(-1)],
+      "Content-Type": types[target.split(".").at(-1)],
       "Cache-Control": "no-store"
     }).end(body);
   } catch {

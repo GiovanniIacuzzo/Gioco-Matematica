@@ -32,6 +32,7 @@ jobs:
           mkdir -p public
           cp index.html public/
           cp -R src public/
+          if [ -d docs/licenze ]; then cp -R docs/licenze public/; fi
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

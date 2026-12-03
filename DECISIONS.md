@@ -52,3 +52,9 @@
 - Una previsione vuota o malformata non spende tentativi. Dopo una risposta valida compare sempre il calcolo svolto. Un altro tentativo apre la variante successiva e conserva il conto; esaurito il budget si riparte da una variante nuova.
 - Sul telefono la domanda precede la figura. L’unità e il margine numerico restano accanto al campo e i tre aiuti si sbloccano nell’ordine concetto, formula, impostazione.
 - La durata configurata dal docente vale anche nel viaggio. Lo scadere del tempo chiude il tentativo e apre la spiegazione. La modalità dimostrazione resta senza timer.
+
+## Il viaggio del modellista · Fase 6
+
+- Il viaggio e il titolo adottano un plastico tridimensionale e una nuova palette ardesia, turchese e carta chiara. Le sfide precedenti conservano la mappa 2D per compatibilità.
+- La superficie del plastico viene interpolata da z+h del simulatore, con ingrandimento verticale dichiarato. Le animazioni dello shader sono luminose e non cambiano la geometria o i dati numerici.
+- Three.js, KaTeX e i caratteri sono fissati e inclusi nei file statici. La Lente visualizza griglia, flusso e condizione e legge una cella dal plastico. Se manca WebGL resta la planimetria.

@@ -1,3 +1,4 @@
+import { labEquations, math } from "./math-display.mjs";
 import { number } from "../core/learning.mjs";
 
 const experiments = {
@@ -196,8 +197,9 @@ export function createLaboratory($) {
     const id = ++sequence;
     const value = $("lab-slider").valueAsNumber;
     $("lab-value").textContent = number(value, 3);
-    $("lab-equation").textContent = experiments[kind].equation + ($("lab-wall").checked && ["wall", "fem"].includes(kind)
-      ? kind === "wall" ? " · Tronco attivo: u·n = 0" : " · Tronco attivo: K ∂η/∂n = 0" : "");
+    const wall = $("lab-wall").checked && ["wall", "fem"].includes(kind);
+    const boundary = kind === "wall" ? String.raw`\mathbf u\cdot\mathbf n=0` : String.raw`K\partial_n\eta=0`;
+    math($("lab-equation"), labEquations[kind] + (wall ? String.raw`\qquad\boxed{${boundary}}\;\text{al tronco}` : ""));
     $("lab-measure").textContent = "Calcolo in corso…";
     pending = setTimeout(() => worker?.postMessage({ id, kind, value, method: $("lab-method").value,
       unsafe: $("lab-unsafe").checked, wall: $("lab-wall").checked }), 65);

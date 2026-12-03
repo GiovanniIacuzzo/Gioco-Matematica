@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-labelledby="n">
+  <title id="n">Nilo, il castoro modellista</title>
+  <circle cx="50" cy="50" r="48" fill="#e1f3eb" stroke="#75a99c" stroke-width="2"/>
+  <path d="M66 74q21-5 24-19 8 7 3 19-9 13-27 8z" fill="#87534b"/>
+  <path d="M75 77l15-11m-9 12 11-7m-13-1 7 8" stroke="#aa7660" stroke-width="1.5"/>
+  <path d="M23 90c0-21 7-30 27-32 19 2 24 11 25 32z" fill="#438988"/>
+  <circle cx="31" cy="39" r="11" fill="#9e6752"/>
+  <circle cx="68" cy="37" r="11" fill="#9e6752"/>
+  <circle cx="30" cy="39" r="5" fill="#db9f79"/>
+  <circle cx="69" cy="37" r="5" fill="#db9f79"/>
+  <path d="M28 37c5-14 40-17 49 1l2 15c-1 14-13 22-29 22-18 0-28-9-28-22z" fill="#b97956"/>
+  <path d="M26 33q7-19 27-18 17 2 22 17l-26 5z" fill="#efb85d"/>
+  <path d="M23 36q22 1 54-7l5 8q-12 8-57 8z" fill="#cf884d"/>
+  <path d="M43 19l7 14m11-12 6 9" stroke="#ffe0a6" stroke-width="3" stroke-linecap="round"/>
+  <path d="M29 56q8-10 21-4 14-8 22 3c3 9-6 15-22 16-15-1-24-6-21-15z" fill="#e9b18b"/>
+  <circle cx="38" cy="48" r="2.8" fill="#293d43"/>
+  <circle cx="63" cy="48" r="2.8" fill="#293d43"/>
+  <path d="M45 55q6-5 12 0l-6 5z" fill="#5a3933"/>
+  <rect x="46" y="61" width="10" height="8" rx="2" fill="#fbf8de"/>
+  <path d="M51 62v6" stroke="#b28568"/>
+  <path d="M28 88l11-13 24 7-4 11-24-1z" fill="#ffdd96" stroke="#b48448" stroke-width="1.4"/>
+  <path d="M41 83l15 5m-6-6 2 10" stroke="#457d88" stroke-width="1.2"/>
+</svg>

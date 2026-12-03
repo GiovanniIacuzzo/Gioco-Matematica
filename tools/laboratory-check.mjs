@@ -23,9 +23,9 @@ try {
   await measured.getByText(/instabile/).waitFor();
   await kind.selectOption("wall");
   await measured.getByText(/CFL massimo/).waitFor();
-  assert.match(await page.locator("#lab-equation").textContent(), /u·n = 0/);
+  assert.match(await page.locator("#lab-equation annotation").textContent(), /al tronco/);
   await page.locator("#lab-wall").uncheck();
-  assert.doesNotMatch(await page.locator("#lab-equation").textContent(), /u·n = 0/);
+  assert.doesNotMatch(await page.locator("#lab-equation annotation").textContent(), /al tronco/);
   await kind.selectOption("lake");
   await measured.getByText(/momento massimo/).waitFor();
   await kind.selectOption("fem");
