@@ -1,26 +1,40 @@
 export function createSurvey(definition, accept, fail) {
   let worker;
   let id = 0;
+  let closed = false;
   try {
     worker = new Worker(new URL("./preview-worker.mjs", import.meta.url), { type: "module" });
     worker.addEventListener("message", ({ data }) => {
-      if (data.id !== id) return;
+      if (closed || data.id !== id) return;
       if (data.spatial) accept(data.spatial);
       else fail();
     });
-    worker.addEventListener("error", () => fail());
+    worker.addEventListener("error", () => {
+      if (closed) return;
+      closed = true;
+      worker.terminate();
+      fail();
+    });
     worker.postMessage({ definition });
   } catch {
+    closed = true;
+    worker?.terminate();
     fail();
   }
   return {
     request(logs, point) {
-      if (!worker) return false;
-      worker.postMessage({ id: ++id, logs, point });
-      return true;
+      if (closed || !worker) return false;
+      try {
+        worker.postMessage({ id: ++id, logs, point });
+        return true;
+      } catch {
+        closed = true;
+        worker.terminate();
+        return false;
+      }
     },
     cancel() { id += 1; },
-    destroy() { worker?.terminate(); }
+    destroy() { closed = true; worker?.terminate(); }
   };
 }
 

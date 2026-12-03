@@ -1,0 +1,24 @@
+import { mkdir } from "node:fs/promises";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const base = process.env.RUSCELLO_URL ?? "http://127.0.0.1:8000";
+const output = process.argv[2];
+if (!output) throw new Error("Indica la cartella di destinazione degli screenshot.");
+await mkdir(output, { recursive: true });
+
+const browser = await chromium.launch();
+try {
+  for (const [label, width, height] of [["lim", 1920, 1080], ["desktop", 1280, 800],
+    ["ipad", 1024, 768], ["telefono", 390, 844]]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce",
+      hasTouch: ["telefono", "ipad"].includes(label) });
+    await page.goto(base);
+    await page.getByRole("button", { name: "Gioca" }).click();
+    await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.screenshot({ path: `${output}/${label}.png` });
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

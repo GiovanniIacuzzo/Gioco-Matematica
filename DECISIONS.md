@@ -21,3 +21,9 @@
 - In Classe il codice contiene una versione del generatore, la difficoltà e il seed. Le squadre condividono la rete e tengono giornate separate. La classifica confronta prima il traguardo, poi il punteggio e infine l’errore assoluto. Rimane locale e non richiede account.
 - Il modello con memoria della portata e sormonto è attivo nella difficoltà alta della Sfida libera. Il percorso mantiene le condizioni usate per calibrare le soglie. Il Worker della prova restituisce i valori del grafico e l’ultimo fotogramma, così il browser non ricalcola una griglia per ogni campione del grafico.
 - Su touch, trascinamento nel vuoto per spostare la camera, trascinamento sul tronco per riposarlo, due dita con partenza sul tronco per ruotarlo, due dita nel vuoto per inquadrare.
+
+## Il viaggio del modellista · Fase 1
+
+- Il nome e il rilievo della sorgente vengono disegnati come riferimenti permanenti sopra gli ostacoli. Il sondaggio controlla la visibilità dell’acqua simulata, senza poter cancellare il riferimento geografico.
+- Lo schema 3 mantiene la chiave di archiviazione già usata. Migra singoli record, protegge i dati validi dagli errori vicini e lascia intatto un salvataggio scritto da una versione futura.
+- Playwright è uno strumento di collaudo installato fuori dal gioco. Gli screenshot di ogni fase usano gli stessi quattro formati e la riduzione del movimento per rendere il confronto ripetibile.

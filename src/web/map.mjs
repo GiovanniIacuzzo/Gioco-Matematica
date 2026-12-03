@@ -1,5 +1,5 @@
 import { contains } from "../core/geometry.mjs";
-import { locateFixtures, paintFixtures } from "./fixtures.mjs";
+import { locateFixtures, paintFixtures, paintLandmarks } from "./fixtures.mjs";
 import { createLandscape, pixelSize } from "./landscape.mjs";
 
 function drawLog(context, log, outline, invalid, stressed = false) {
@@ -266,7 +266,7 @@ export function createMap(canvas, level, chapter = 0, labels = true) {
       }
     }
     paintFixtures(pixels, fixtures, {
-      time: streamTime, turn, rates, sourceRate: scene.state.time > 0 ? level.source.rate : 0, wetPixel, labels
+      time: streamTime, turn, rates, sourceRate: scene.state.time > 0 ? level.source.rate : 0, wetPixel
     });
     if (scene.state.spilled && level.hazards?.flood) {
       const area = level.hazards.flood;
@@ -296,6 +296,7 @@ export function createMap(canvas, level, chapter = 0, labels = true) {
       const { log, invalid } = scene.candidate;
       drawLog(pixels, log, invalid ? "#ff8e76" : "#c8fe9a", invalid);
     }
+    paintLandmarks(pixels, fixtures, labels);
     if (scene.state.events?.some(({ kind }) => kind === "surge")) {
       pixels.fillStyle = "#273c6b37";
       pixels.fillRect(0, 0, width, height);

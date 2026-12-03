@@ -78,7 +78,7 @@ function drawIntake(context, node, rate, turn, wetPixel) {
   }
 }
 
-function drawSpring(context, node, rate, time, wetPixel) {
+function drawSpringRocks(context, node) {
   const dx = Math.cos(node.angle);
   const dy = Math.sin(node.angle);
   for (const [along, side, size] of [[-8, -7, 5], [-10, -2, 6], [-9, 4, 5], [-6, 8, 4], [-4, -10, 4]]) {
@@ -90,6 +90,11 @@ function drawSpring(context, node, rate, time, wetPixel) {
     block(context, "#6f8d54", x - size + 2, y - size, size, 2);
     block(context, "#a2a964", x - size + 3, y - size, 2, 1);
   }
+}
+
+function drawSpringWater(node, rate, time, wetPixel) {
+  const dx = Math.cos(node.angle);
+  const dy = Math.sin(node.angle);
   if (!rate) return;
   for (let band = 0; band < 3; band += 1) {
     const phase = ((time * (0.0007 + rate * 0.00006) + band / 3) % 1);
@@ -103,9 +108,9 @@ function drawSpring(context, node, rate, time, wetPixel) {
   }
 }
 
-export function paintFixtures(context, fixtures, { time, turn, rates, sourceRate, wetPixel, labels = true }) {
+export function paintFixtures(context, fixtures, { time, turn, rates, sourceRate, wetPixel }) {
   for (const node of fixtures) {
-    const { x, y, id, label, kind } = node;
+    const { x, y, id, kind } = node;
     const rate = rates.get(id) ?? 0;
     if (kind === "mill") {
       context.save();
@@ -115,8 +120,15 @@ export function paintFixtures(context, fixtures, { time, turn, rates, sourceRate
     } else if (kind === "capture") {
       drawIntake(context, node, rate, turn.get(id) ?? 0, wetPixel);
     } else {
-      drawSpring(context, node, sourceRate > 0 ? node.rate : 0, time, wetPixel);
+      drawSpringWater(node, sourceRate > 0 ? node.rate : 0, time, wetPixel);
     }
+  }
+}
+
+export function paintLandmarks(context, fixtures, labels) {
+  for (const node of fixtures) {
+    const { x, y, label, kind } = node;
+    if (!kind) drawSpringRocks(context, node);
     if (!labels) continue;
     const caption = kind === "mill" ? `${label} ×${node.weight}` : label;
     const labelY = y + (kind === "capture" ? (y > 140 ? -22 : 29) : -25);
