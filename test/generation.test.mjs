@@ -49,3 +49,36 @@ test("Quando tutti i tentativi falliscono, il seed mostrato ricrea la riserva ve
   assert.deepEqual(fallback, generateChallenge(fallback.seed));
   assert.ok(fallback.two.score >= fallback.target);
 });
+
+test("Sfida libera crea grafi distinti, rispetta le zone interdette e conserva l’acqua con due sorgenti", async () => {
+  const { generateNetworkChallenge } = await import("../src/levels/generated.mjs");
+  const { placementError } = await import("../src/core/geometry.mjs");
+  const island = generateNetworkChallenge("sabbia");
+  const tributary = generateNetworkChallenge("ghiaia");
+  assert.notEqual(island.shape, tributary.shape);
+  assert.deepEqual(tributary, generateNetworkChallenge("ghiaia"));
+  for (const challenge of [island, tributary]) {
+    const level = compileLevel(challenge.definition);
+    const zone = level.forbidden[0];
+    assert.match(placementError(level, [{ ...level.log, x: zone.x, y: zone.y }]), /interdetta/);
+    const best = level.maxLogs === 3 ? challenge.three : challenge.two;
+    const state = runSimulation(level, best.placement);
+    assert.ok(state.score >= challenge.target);
+    assert.ok(Math.abs(state.balanceError) < 1e-8);
+  }
+  assert.equal(compileLevel(tributary.definition).sources.length, 2);
+});
+
+test("La rete alta può avere quattro mulini, tre prese, quote coerenti e una soluzione verificata", async () => {
+  const { generateNetworkChallenge } = await import("../src/levels/generated.mjs");
+  const challenge = generateNetworkChallenge("ghiaia", "alta");
+  const level = compileLevel(challenge.definition);
+  assert.equal(challenge.difficulty, "alta");
+  assert.equal(level.outlets.filter(({ kind }) => kind === "mill").length, 4);
+  assert.equal(level.outlets.filter(({ kind }) => kind === "capture").length, 3);
+  assert.ok(level.bedTexture.amplitude > 0);
+  const witness = (level.maxLogs === 3 ? challenge.three : challenge.two).placement;
+  const state = runSimulation(level, witness);
+  assert.ok(state.score >= challenge.target);
+  assert.ok(Math.abs(state.balanceError) < 1e-8);
+});

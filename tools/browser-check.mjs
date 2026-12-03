@@ -26,26 +26,45 @@ try {
     if (label !== "desktop") {
       const contentWidth = await page.locator("body").evaluate((body) => body.scrollWidth);
       assert.ok(contentWidth <= width, `Overflow della pagina su ${label}`);
+      await page.getByRole("button", { name: /Sonda ·/ }).click();
+      await page.locator("#map").press("Enter");
+      await page.getByText(/Sonda attiva per 5 s/).waitFor();
+      if (label === "telefono") {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.getByRole("button", { name: "Comandi" }).click();
+        await page.screenshot({ path: `${output}/telefono-orizzontale.png` });
+      }
       await page.close();
       continue;
     }
 
-    async function place(log, defaultAngle) {
+    async function place(log, level, angleTask) {
       const map = page.locator("#map");
       await map.scrollIntoViewIfNeeded();
+      await page.locator("#viewport").evaluate((viewport, { x, y, width, height }) => {
+        const canvas = viewport.querySelector("canvas");
+        viewport.scrollLeft = x / width * canvas.clientWidth - viewport.clientWidth / 2;
+        viewport.scrollTop = y / height * canvas.clientHeight - viewport.clientHeight / 2;
+      }, { x: log.x, y: log.y, width: level.width, height: level.height });
       const bounds = await map.boundingBox();
-      const sx = bounds.width / 900;
-      const sy = bounds.height / 460;
+      const sx = bounds.width / level.width;
+      const sy = bounds.height / level.height;
       const x = bounds.x + log.x * sx;
       const y = bounds.y + log.y * sy;
       await page.mouse.click(x, y);
+      if (angleTask) {
+        await page.getByRole("button", { name: "Calcola angolo" }).click();
+        await page.locator("#angle-value").fill(String(log.angle * 180 / Math.PI));
+        await page.getByRole("button", { name: "Applica angolo" }).click();
+        return;
+      }
       const handle = page.locator("#rotate-handle");
       const anchor = await handle.boundingBox();
       assert.ok(anchor);
       const hx = anchor.x + anchor.width / 2;
       const hy = anchor.y + anchor.height / 2;
       const initial = Math.atan2((hy - y) / sy, (hx - x) / sx);
-      const desired = initial + log.angle - defaultAngle;
+      const desired = initial + log.angle - level.log.angle;
       await page.mouse.move(hx, hy);
       await page.mouse.down();
       await page.mouse.move(x + sx * 57 * Math.cos(desired), y + sy * 57 * Math.sin(desired), { steps: 6 });
@@ -55,8 +74,14 @@ try {
     for (const [index, item] of campaign.entries()) {
       const level = compileLevel(item.definition);
       const winning = witnesses(item).findLast((logs) => award(item, runSimulation(level, logs), logs)[0]);
-      for (const log of winning) await place(log, level.log.angle);
+      for (const log of winning) await place(log, level, item.angleTask);
       await page.getByRole("button", { name: "Avvia prova" }).click();
+      await page.getByRole("dialog", { name: "La previsione del gruppo" }).waitFor();
+      await page.locator("#forecast-value").fill("impossibile");
+      await page.getByRole("button", { name: "Conferma e prova" }).click();
+      assert.match(await page.locator("#forecast-error").textContent(), /valido/);
+      await page.locator("#forecast-value").fill("10");
+      await page.getByRole("button", { name: "Conferma e prova" }).click();
       await page.getByRole("button", { name: "Velocità ×2" }).click();
       await page.getByRole("heading", { name: "Ce l’hai fatta!" }).waitFor();
       if (index === 0) await page.screenshot({ path: `${output}/desktop-risultato.png` });

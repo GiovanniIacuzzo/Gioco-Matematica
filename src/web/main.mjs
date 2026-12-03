@@ -1,5 +1,18 @@
 import { compileLevel } from "../core/level.mjs";
 import { contains, placementError } from "../core/geometry.mjs";
+import { createSimulation } from "../core/simulation.mjs";
+import { forecastFor, parseForecast, actualForecast, compareForecast, explainForecast, eventText } from "../core/forecast.mjs";
+import { variantFor } from "../levels/variants.mjs";
+import { balanceFigure, celebrate, openBook } from "./reports.mjs";
+import { renderTrail } from "./trail.mjs";
+import { setupDialogs } from "./dialogs.mjs";
+import { bindMapInput, normalizeAngle } from "./input.mjs";
+import { createCamera } from "./camera.mjs";
+import { launchRunner } from "./runner.mjs";
+import { telemetry } from "./telemetry.mjs";
+import { createClassroom } from "./classroom.mjs";
+import { createSurvey } from "./survey.mjs";
+import { groupProblem } from "../core/group-math.mjs";
 import { createGame } from "../core/game.mjs";
 import { award, lesson, measures, number, vectorAt } from "../core/learning.mjs";
 import { campaign, chapters } from "../levels/campaign.mjs";
@@ -15,24 +28,27 @@ const sound = createSound();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const canvas = $("map");
 const viewport = $("viewport");
+const camera = createCamera(viewport, $("world"));
 const titleLevel = compileLevel(firstLevel);
 const titleGame = createGame(titleLevel);
-let titleMap = createMap($("title-art"), titleLevel);
+let titleMap = createMap($("title-art"), titleLevel, 0, false);
 titleMap.draw(titleGame.preview(), [], -1);
 let screen = "home";
-let card, level, game, map, displayed, baseline;
+let card, level, game, map, displayed, dry, baseCard;
 let history = [], redo = [], samples = [], attempts = [];
-let selected = -1;
-let point, candidate, interaction, keyboard = false;
+const inputState = { selected: -1, point: null, candidate: null, keyboard: false };
 let grid = false, vectors = false, tutorial = 0, chartMode = "flow";
-let previewWorker, pendingPreview, previewBusy = false, previewId = 0, previewFloor = 0;
-let phase = "planning", simulationTime = 0, lastFrame = 0, speed = 1;
-let generator, toastTimer;
-const pointers = new Map();
+let survey, surveyPoint, surveyEnd = 0, surveyPending = false, surveyArmed = false;
+let season, prediction, forecast, groupTask, deadline = 0, lastSecond = null;
+const maxDays = 3;
+const remaining = () => maxDays - season.used;
+let phase = "planning", simulationTime = 0, lastFrame = 0, speed = 1, seenEvents = 0;
+let generator, toastTimer, runner;
+const warnedLogs = new Set();
 
 function show(which) {
   screen = which;
-  for (const id of ["home", "trail", "play"]) $(id).hidden = id !== which;
+  for (const id of ["home", "trail", "class", "play"]) $(id).hidden = id !== which;
   if (which !== "home" && titleMap) {
     titleMap.destroy();
     titleMap = null;
@@ -52,132 +68,105 @@ function freeUnlocked() { return winOf(campaign[5].id); }
 function starText(stars = []) { return [0, 1, 2].map((i) => stars[i] ? "★" : "☆").join(""); }
 function starCount(stars = []) { return stars.filter(Boolean).length; }
 
+const classroom = createClassroom({
+  $, progress, save: () => saveProgress(progress),
+  play: (config, team) => freeMap(config.seed, config.difficulty, team)
+});
+
+function openClass() {
+  stopRunner();
+  cancelGeneration();
+  abandonPreview();
+  clearGesture();
+  show("class");
+  classroom.render();
+  $("class-title").focus();
+}
+
 function openTrail() {
+  stopRunner();
   cancelGeneration();
   abandonPreview();
   clearGesture();
   show("trail");
   $("trail-title").focus();
-  $("trail-summary").textContent = `${campaign.filter(({ id }) => winOf(id)).length} di ${campaign.length} livelli conclusi · ${campaign.reduce((sum, { id }) => sum + starCount(progress.levels[id]?.stars), 0)} stelle`;
-  $("chapters").replaceChildren(...chapters.map((name, chapter) => {
-    const section = document.createElement("section");
-    section.className = "chapter";
-    const title = document.createElement("h2");
-    title.textContent = name;
-    const list = document.createElement("ol");
-    section.append(title, list);
-    for (const [index, item] of campaign.entries()) {
-      if (item.chapter !== chapter) continue;
-      const li = document.createElement("li");
-      const button = document.createElement("button");
-      button.className = "level-node";
-      const indexLabel = document.createElement("span");
-      indexLabel.className = "level-index";
-      indexLabel.textContent = String(index + 1).padStart(2, "0");
-      const label = document.createElement("span");
-      label.textContent = item.name;
-      const detail = document.createElement("small");
-      detail.textContent = progress.teacher ? item.programme : item.concept;
-      label.append(detail);
-      const stars = document.createElement("span");
-      stars.className = "stars";
-      const earned = progress.levels[item.id]?.stars;
-      stars.textContent = unlocked(index) ? starText(earned) : "Bloccato";
-      if (unlocked(index)) stars.setAttribute("aria-label", `${starCount(earned)} stelle su 3`);
-      button.append(indexLabel, label, stars);
-      button.disabled = !unlocked(index);
-      button.addEventListener("click", () => install(item));
-      li.append(button);
-      list.append(li);
-    }
-    return section;
-  }));
-  $("free-button").disabled = !freeUnlocked();
-  $("free-note").textContent = freeUnlocked() ? "Un ruscello diverso ogni volta." : "Si apre completando il secondo capitolo.";
-}
-
-function resetPreviewWorker() {
-  abandonPreview();
-  previewBusy = false;
-  if (previewWorker) {
-    previewWorker.terminate();
-    previewWorker = null;
-  }
-  try {
-    previewWorker = new Worker(new URL("./preview-worker.mjs", import.meta.url), { type: "module" });
-    previewWorker.addEventListener("message", ({ data }) => {
-      previewBusy = false;
-      const live = interaction && candidate && !candidate.invalid && data.id >= previewFloor;
-      if (screen === "play" && phase === "planning" && data.result && (data.id === previewId || live)) showPreview(data.result);
-      if (pendingPreview) sendPreview();
-    });
-    previewWorker.addEventListener("error", () => {
-      previewWorker?.terminate();
-      previewWorker = null;
-      previewBusy = false;
-      if (pendingPreview) sendPreview();
-    });
-    previewWorker.postMessage({ definition: card.definition });
-  } catch {
-    previewWorker = null;
-  }
+  renderTrail({ $, progress, play: install, winOf, unlocked, freeUnlocked, starText, starCount });
 }
 
 function abandonPreview() {
-  pendingPreview = null;
-  previewFloor = ++previewId;
+  survey?.cancel();
+  surveyPending = false;
+  surveyEnd = 0;
+  if (phase === "planning") displayed = dry;
 }
 
-function sendPreview() {
-  if (!pendingPreview || previewBusy) return;
-  const job = pendingPreview;
-  pendingPreview = null;
-  if (previewWorker) {
-    previewBusy = true;
-    previewWorker.postMessage(job);
-  } else if (!interaction && phase === "planning" && job.id === previewId) {
-    showPreview(game.preview());
+function requestSurvey() {
+  surveyArmed = false;
+  if (phase !== "planning" || surveyPending || !season.probes || !inputState.point || noDays()) return;
+  surveyPoint = { ...inputState.point };
+  if (!survey?.request(game.placement(), surveyPoint)) {
+    $("status").textContent = "Sonda non disponibile.";
+    return;
   }
+  surveyPending = true;
+  season.probes -= 1;
+  saveProgress(progress);
+  renderControls();
+  $("status").textContent = "Misurazione in corso…";
 }
 
-function schedulePreview(logs) {
-  const id = ++previewId;
-  // Throttle a moving pointer without waiting for it to come to a stop.
-  if (!previewBusy) {
-    pendingPreview = { id, logs };
-    sendPreview();
-  } else {
-    pendingPreview = { id, logs };
-  }
-}
+function noDays() { return season && remaining() <= 0; }
+function planningExpired() { return deadline > 0 && Date.now() >= deadline; }
 
-function showPreview(value) {
-  displayed = value;
-  renderMap();
-  renderLesson();
+function bulletin(item) {
+  const risk = item.definition.hazards;
+  if (!risk) return "";
+  const parts = [];
+  if (risk.surge) parts.push(`Piena a ${risk.surge.at} s: Q da ${item.definition.source.rate} a ${number(item.definition.source.rate * risk.surge.factor)} u/s`);
+  if (risk.pressure) parts.push(`cedimento a Δh ≥ ${number(risk.pressure.limit, 2)}`);
+  if (risk.flood) parts.push(`campo a rischio presso (${risk.flood.x}; ${risk.flood.y})`);
+  if (risk.wheel) parts.push(`ruota ferma sotto ${number(risk.wheel.rate, 2)} u/s per ${risk.wheel.duration} s, da ${risk.wheel.from} s`);
+  return `Bollettino · ${parts.join(" · ")}`;
 }
 
 function goalText(item) {
   if (item.positionTolerance) return `Bersaglio (${item.marker.x}; ${item.marker.y}) · ±${item.positionTolerance} su ogni asse.`;
   if (item.captureLimit !== undefined) return `Al massimo ${item.captureLimit} unità alla presa.`;
-  if (item.minimum?.kind === "share") return `Almeno il ${item.minimum.value}% dell’acqua consegnata al mulino lontano.`;
+  if (item.minimum?.kind === "share") return item.minimum.maximum !== undefined
+    ? `Tra il ${item.minimum.value}% e il ${item.minimum.maximum}% delle consegne al mulino lontano.`
+    : `Almeno il ${item.minimum.value}% delle consegne al mulino lontano.`;
   if (item.minimum) return `Almeno ${item.minimum.value} unità al mulino lontano.`;
-  return "";
+  const mills = item.definition.outlets.filter(({ minimumVolume }) => minimumVolume);
+  return mills.length ? `Minimi: ${mills.map(({ label, minimumVolume }) => `${label} ${minimumVolume} u`).join(" · ")}.` : "";
 }
 
-function install(item, initial) {
+function install(item, _initial, fresh = false) {
+  stopRunner();
   cancelGeneration();
   clearGesture();
   map?.destroy();
-  card = item;
+  baseCard = item;
+  const record = item.team?.record ?? (item.free ? {} : (progress.levels[item.id] ??= {}));
+  const probes = item.chapter === 0 ? 5 : item.chapter === 1 ? 4 : 3;
+  if (fresh || !record.season) {
+    record.season = { used: 0, probes, variant: fresh ? (season?.variant ?? 0) + 1 : 0 };
+  }
+  season = record.season;
+  card = variantFor(item, season.variant);
+  item = card;
+  forecast = forecastFor(card.id);
+  deadline = season.deadline ?? 0;
+  surveyArmed = false;
+  lastSecond = null;
+  prediction = null;
   level = compileLevel(item.definition);
   game = createGame(level);
   phase = "planning";
-  baseline = initial ?? game.preview();
-  displayed = baseline;
-  selected = -1;
-  point = card.marker ?? level.source;
-  keyboard = false;
+  dry = createSimulation(level).snapshot();
+  displayed = dry;
+  inputState.selected = -1;
+  inputState.point = level.source;
+  inputState.keyboard = false;
   history = [];
   redo = [];
   samples = [];
@@ -189,17 +178,36 @@ function install(item, initial) {
   speed = 1;
   show("play");
   $("stage").dataset.chapter = String(item.chapter);
+  $("world").style.aspectRatio = `${level.width} / ${level.height}`;
   map = createMap(canvas, level, item.chapter);
-  resetPreviewWorker();
-  $("chapter-name").textContent = item.free ? "Sfida libera" : chapters[item.chapter];
+  survey?.destroy();
+  abandonPreview();
+  survey = createSurvey(item.definition, (spatial) => {
+    if (screen !== "play" || phase !== "planning") return;
+    surveyPending = false;
+    displayed = { ...dry, spatial };
+    surveyEnd = performance.now() + 5000;
+    $("status").textContent = "Sonda attiva per 5 s · direzione e profondità indicative";
+    renderControls();
+    renderMap();
+  }, () => {
+    surveyPending = false;
+    $("status").textContent = "La sonda non ha risposto.";
+    renderControls();
+  });
+  $("bulletin").textContent = bulletin(item);
+  $("status").textContent = "";
+  saveProgress(progress);
+  $("chapter-name").textContent = item.team ? `Turno · ${item.team.name}` : item.free ? "Sfida libera" : chapters[item.chapter];
   $("level-title").textContent = item.name;
   $("concept").textContent = item.concept;
   $("target").textContent = `${number(item.target)} pt`;
-  $("advanced").hidden = !item.free;
+  $("advanced").hidden = !item.free || Boolean(item.team);
   $("seed").value = item.seed ?? "";
+  $("free-difficulty").value = item.difficulty ?? "media";
   $("lesson-goal").textContent = goalText(item);
-  viewport.scrollLeft = 0;
-  if (card.marker) centerPoint(card.marker);
+  camera.reset();
+  if (card.marker) centerPoint({ x: level.width / 2 });
   renderControls();
   renderMap();
   renderLesson();
@@ -210,17 +218,14 @@ function install(item, initial) {
 function centerPoint(target) {
   const x = target.x / level.width * canvas.clientWidth;
   viewport.scrollLeft = x - viewport.clientWidth / 2;
-  updatePan();
-}
-
-function updatePan() {
-  const total = viewport.scrollWidth - viewport.clientWidth;
-  $("pan").value = total ? viewport.scrollLeft * 100 / total : 0;
+  if (Number.isFinite(target.y)) {
+    viewport.scrollTop = target.y / level.height * canvas.clientHeight - viewport.clientHeight / 2;
+  }
 }
 
 function syncHandle(log) {
   const handle = $("rotate-handle");
-  handle.hidden = !log || phase === "running";
+  handle.hidden = !log || phase === "running" || Boolean(card.angleTask);
   if (handle.hidden) return;
   const distance = log.length / 2 + 25;
   const end = (sign) => ({
@@ -235,33 +240,47 @@ function syncHandle(log) {
 
 function renderMap() {
   const logs = game.placement();
-  const log = candidate?.log ?? logs[selected];
-  const marker = tutorial === 1 ? card.marker : null;
-  map.draw(displayed, logs, selected, candidate, { grid, vectors, point, keyboard, marker });
+  const log = inputState.candidate?.log ?? logs[inputState.selected];
+  const marker = null;
+  const visibleLogs = logs.map((log, index) => displayed.broken?.includes(index) ? null : log);
+  map.draw(displayed, visibleLogs, inputState.selected, inputState.candidate, { grid, vectors, point: inputState.point, keyboard: inputState.keyboard, marker,
+    survey: phase === "planning" && surveyEnd ? surveyPoint : null,
+    wrecks: (displayed.broken ?? []).map((index) => logs[index]).filter(Boolean) });
   syncHandle(log);
   $("hint").hidden = !marker;
   if (marker) {
     $("hint").style.left = `${100 * marker.x / level.width}%`;
     $("hint").style.top = `${100 * (marker.y - 27) / level.height}%`;
   }
-  const position = log ?? point;
+  const position = log ?? inputState.point;
   let coordinates = position ? `(${number(position.x)}; ${number(position.y)})` : "";
   if (log) coordinates += ` · ${number(log.angle * 180 / Math.PI)}°`;
-  if (vectors && point) {
-    const flow = vectorAt(displayed.spatial, point);
+  if (vectors && inputState.point && phase !== "planning") {
+    const flow = vectorAt(displayed.spatial, inputState.point);
     coordinates += ` · q = (${number(flow.x, 2)}; ${number(flow.y, 2)}) u/s`;
   }
-  $("position").setAttribute("aria-live", keyboard ? "polite" : "off");
+  $("position").setAttribute("aria-live", inputState.keyboard ? "polite" : "off");
   $("position").textContent = coordinates;
 }
 
 function renderControls() {
   const used = game.placement().length;
   const running = phase === "running";
-  $("budget").textContent = `Tronchi ${level.maxLogs - used}/${level.maxLogs}`;
+  $("budget").textContent = `Tronchi rimasti ${level.maxLogs - used} di ${level.maxLogs}`;
+  $("days").textContent = `Giornate ${"◆".repeat(remaining())}${"◇".repeat(season.used)} · ${remaining()} rimaste`;
+  $("survey").textContent = surveyArmed ? "Annulla sonda" : `Sonda · ${season.probes}`;
+  $("survey").setAttribute("aria-pressed", String(surveyArmed));
+  $("survey").disabled = running || surveyPending || !season.probes || noDays();
+  if (!deadline) $("plan-clock").textContent = "Sfida 60 s";
+  $("plan-clock").disabled = running || Boolean(deadline) || noDays();
+  $("plan-clock").hidden = running;
+  $("start").textContent = noDays() && !running ? (card.team ? "Consegna turno" : "Nuova variante") : "Avvia prova";
   $("grid").setAttribute("aria-pressed", String(grid));
   $("vectors").setAttribute("aria-pressed", String(vectors));
-  for (const id of ["rotate-left", "rotate-right", "remove"]) $(id).disabled = running || selected < 0;
+  for (const id of ["rotate-left", "rotate-right", "remove"]) $(id).disabled = running || inputState.selected < 0;
+  $("rotate-left").hidden = $("rotate-right").hidden = Boolean(card.angleTask);
+  $("angle-calculate").hidden = !card.angleTask;
+  $("angle-calculate").disabled = running || inputState.selected < 0 || noDays();
   $("undo").disabled = running || !history.length;
   $("redo").disabled = running || !redo.length;
   $("status").setAttribute("aria-live", running ? "off" : "polite");
@@ -270,20 +289,24 @@ function renderControls() {
   $("speed").hidden = !running;
   $("speed").setAttribute("aria-pressed", String(speed === 2));
   $("speed").textContent = speed === 2 ? "Velocità ×1" : "Velocità ×2";
-  $("mission").textContent = tutorial === 1 ? "Tocca la croce per posare il primo tronco."
+  $("mission").textContent = tutorial === 1 ? "Sulla griglia cerca x verso destra e y verso il basso. Tocca per posare."
     : tutorial === 2 ? "Mettilo di traverso con ↻ oppure con i tasti Q ed E."
     : tutorial === 3 ? "Ora avvia la prova e segui l’acqua fino ai mulini." : card.mission;
 }
 
 function renderLesson() {
-  const log = candidate?.log ?? game.placement()[selected];
-  const sheet = lesson(card, displayed, { point, log, attempts, last: samples });
+  const log = inputState.candidate?.log ?? game.placement()[inputState.selected];
+  const planning = phase === "planning";
+  const geometric = ["piano", "angoli"].includes(card.id);
+  const sheet = planning && !geometric ? {
+    formula: forecast.question, text: forecast.guide
+  } : lesson(card, displayed, { point: inputState.point, log, attempts, last: samples });
   $("formula").textContent = sheet.formula;
   $("overlay-formula").textContent = sheet.formula;
   $("explanation").textContent = sheet.text;
   $("teacher-note").hidden = !progress.teacher;
   $("teacher-note").textContent = `${card.programme} Domanda per la classe: ${card.question}`;
-  $("live-score").textContent = `${phase === "planning" ? "Stima" : "Punti"} ${number(displayed.score, 1)}`;
+  $("live-score").textContent = planning ? "" : `Punti ${number(displayed.score, 1)}`;
 }
 
 function renderChart() {
@@ -297,12 +320,16 @@ function renderChart() {
 }
 
 function clearGesture() {
-  interaction = null;
-  candidate = null;
-  pointers.clear();
+  input.clear();
+  inputState.candidate = null;
 }
 
 function apply(edit, index, changed = true) {
+  if (noDays() || planningExpired()) {
+    $("status").textContent = noDays() ? "Giornate esaurite. Apri una nuova variante." : "Tempo scaduto. Prevedi il risultato della disposizione attuale.";
+    renderMap();
+    return false;
+  }
   const before = game.placement();
   const error = edit();
   $("status").textContent = error;
@@ -315,16 +342,17 @@ function apply(edit, index, changed = true) {
     redo = [];
     sound.play("wood");
   }
-  selected = index;
+  inputState.selected = index;
   phase = "planning";
-  if (tutorial === 1 && selected >= 0) tutorial = 2;
-  if (tutorial === 2 && selected >= 0 && Math.abs(Math.sin(game.placement()[selected].angle)) > 0.72) tutorial = 3;
+  if (tutorial === 1 && inputState.selected >= 0) tutorial = 2;
+  if (tutorial === 2 && inputState.selected >= 0 && Math.abs(Math.sin(game.placement()[inputState.selected].angle)) > 0.72) tutorial = 3;
   samples = [];
   renderControls();
   renderMap();
   renderLesson();
   renderChart();
-  schedulePreview(game.placement());
+  abandonPreview();
+  renderMap();
   return true;
 }
 
@@ -334,7 +362,7 @@ function timeline(back) {
   if (phase === "running" || !from.length) return;
   const before = game.placement();
   const next = from.pop();
-  if (apply(() => game.restorePlacement(next), Math.min(selected, next.length - 1), false)) to.push(before);
+  if (apply(() => game.restorePlacement(next), Math.min(inputState.selected, next.length - 1), false)) to.push(before);
   renderControls();
 }
 
@@ -342,35 +370,39 @@ function showCandidate(log, index) {
   const logs = game.placement();
   logs[index] = log;
   const invalid = placementError(level, logs);
-  candidate = { log, index, invalid: Boolean(invalid) };
+  inputState.candidate = { log, index, invalid: Boolean(invalid) };
   $("status").textContent = invalid || "Posizione valida";
-  if (!invalid) schedulePreview(logs);
-  else abandonPreview();
+  abandonPreview();
   renderMap();
   renderLesson();
 }
 
 function finishCandidate() {
-  const pose = candidate;
-  candidate = null;
+  const pose = inputState.candidate;
+  inputState.candidate = null;
   if (pose) {
-    if (!apply(() => game.updateLog(pose.index, pose.log), pose.index)) schedulePreview(game.placement());
+    apply(() => game.updateLog(pose.index, pose.log), pose.index);
   } else renderMap();
 }
 
 function cancelGesture() {
   clearGesture();
   $("status").textContent = "";
-  schedulePreview(game.placement());
+  abandonPreview();
+  renderMap();
   renderMap();
 }
 
 function pick(location) {
   const logs = game.placement();
   const hit = logs.findIndex((log) => contains(log, location.x, location.y, 4));
-  point = location;
+  inputState.point = location;
+  if (surveyArmed) {
+    requestSurvey();
+    return -1;
+  }
   if (hit >= 0) {
-    selected = hit;
+    inputState.selected = hit;
     renderControls();
     renderMap();
     renderLesson();
@@ -381,229 +413,128 @@ function pick(location) {
 }
 
 function rotateBy(delta) {
-  if (phase === "running" || selected < 0) return;
-  const log = game.placement()[selected];
-  apply(() => game.rotateLog(selected, normalizeAngle(log.angle + delta)), selected);
+  if (card.angleTask) return;
+  if (phase === "running" || inputState.selected < 0) return;
+  const log = game.placement()[inputState.selected];
+  apply(() => game.rotateLog(inputState.selected, normalizeAngle(log.angle + delta)), inputState.selected);
 }
 
-function normalizeAngle(angle) {
-  return Math.atan2(Math.sin(angle), Math.cos(angle));
-}
-
-canvas.addEventListener("pointerdown", (event) => {
-  if (phase === "running" || event.button !== 0) return;
-  keyboard = false;
-  point = map.point(event);
-  pointers.set(event.pointerId, point);
-  canvas.setPointerCapture(event.pointerId);
-  if (pointers.size === 2) {
-    if (selected < 0) return;
-    const log = candidate?.log ?? game.placement()[selected];
-    const [a, b] = pointers.values();
-    interaction = { kind: "twist", log, angle: Math.atan2(b.y - a.y, b.x - a.x) };
-    return;
-  }
-  if (pointers.size > 2) return;
-  const hit = game.placement().findIndex((log) => contains(log, point.x, point.y, 4));
-  if (hit >= 0) {
-    selected = hit;
-    renderControls();
-  }
-  interaction = { kind: hit < 0 ? "tap" : "move", id: event.pointerId, point,
-    log: game.placement()[hit], clientX: event.clientX, clientY: event.clientY };
-  renderMap();
-  renderLesson();
+const input = bindMapInput({
+  canvas, handle: $("rotate-handle"), camera, state: inputState,
+  read: () => ({ phase, map, game, card, level, screen, grid, vectors, surveyArmed }),
+  renderControls, renderMap, renderLesson, showCandidate, finishCandidate, cancelGesture,
+  pick, rotateBy, apply, timeline, centerPoint
 });
 
-canvas.addEventListener("pointermove", (event) => {
-  if (!map || screen !== "play") return;
-  point = map.point(event);
-  if (pointers.has(event.pointerId)) pointers.set(event.pointerId, point);
-  if (interaction?.kind === "twist" && pointers.size === 2) {
-    const [a, b] = pointers.values();
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);
-    showCandidate({ ...interaction.log, angle: normalizeAngle(interaction.log.angle + angle - interaction.angle) }, selected);
-  } else if (interaction?.kind === "move" && interaction.id === event.pointerId &&
-      (candidate || Math.hypot(event.clientX - interaction.clientX, event.clientY - interaction.clientY) >= 3)) {
-    const { log, point: start } = interaction;
-    showCandidate({ ...log, x: log.x + point.x - start.x, y: log.y + point.y - start.y }, selected);
-  } else if (grid || vectors) {
-    renderMap();
-    renderLesson();
-  }
+$("zoom-out").addEventListener("click", () => camera.step(0.8));
+$("zoom-in").addEventListener("click", () => camera.step(1.25));
+$("zoom-fit").addEventListener("click", () => camera.fit());
+$("hud-toggle").addEventListener("click", () => {
+  const compact = $("stage").classList.toggle("compact");
+  $("hud-toggle").setAttribute("aria-expanded", String(!compact));
 });
-
-canvas.addEventListener("pointerup", (event) => {
-  if (!pointers.has(event.pointerId)) return;
-  pointers.delete(event.pointerId);
-  const prior = interaction;
-  interaction = null;
-  if (!prior) return;
-  if (prior.kind === "tap") pick(map.point(event));
-  else finishCandidate();
-});
-canvas.addEventListener("pointercancel", cancelGesture);
-canvas.addEventListener("wheel", (event) => {
-  if (selected < 0 || phase === "running" || !event.deltaY) return;
-  event.preventDefault();
-  if (candidate) return;
-  rotateBy(Math.sign(event.deltaY) * Math.PI / (event.shiftKey ? 72 : 12));
-}, { passive: false });
-
-const handle = $("rotate-handle");
-handle.addEventListener("pointerdown", (event) => {
-  if (selected < 0 || phase === "running" || event.button !== 0) return;
-  const log = game.placement()[selected];
-  const start = map.point(event);
-  interaction = { kind: "handle", id: event.pointerId, log, angle: Math.atan2(start.y - log.y, start.x - log.x) };
-  handle.setPointerCapture(event.pointerId);
-});
-handle.addEventListener("pointermove", (event) => {
-  if (interaction?.kind !== "handle" || interaction.id !== event.pointerId) return;
-  const { angle, log } = interaction;
-  const position = map.point(event);
-  const delta = Math.atan2(position.y - log.y, position.x - log.x) - angle;
-  showCandidate({ ...log, angle: normalizeAngle(log.angle + delta) }, selected);
-});
-handle.addEventListener("pointerup", (event) => {
-  if (interaction?.kind !== "handle" || interaction.id !== event.pointerId) return;
-  interaction = null;
-  if (candidate) finishCandidate();
-  else rotateBy(Math.PI / 12);
-});
-handle.addEventListener("pointercancel", cancelGesture);
-handle.addEventListener("click", (event) => { if (!event.detail) rotateBy(Math.PI / 12); });
-
-canvas.addEventListener("keydown", (event) => {
-  if (phase === "running") return;
-  const step = event.shiftKey ? 1 : 10;
-  const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
-  if (moves[event.key]) {
-    event.preventDefault();
-    keyboard = true;
-    const [dx, dy] = moves[event.key];
-    point = { x: Math.max(0, Math.min(level.width, point.x + dx)), y: Math.max(0, Math.min(level.height, point.y + dy)) };
-    if (event.altKey && selected >= 0) {
-      const log = game.placement()[selected];
-      apply(() => game.moveLog(selected, log.x + dx, log.y + dy), selected);
-    } else {
-      centerPoint(point);
-      renderMap();
-      renderLesson();
-    }
-  } else if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    keyboard = true;
-    pick(point);
-  }
-});
-document.addEventListener("keydown", (event) => {
-  if (screen !== "play" || document.querySelector("dialog[open]") || event.target.matches("input, textarea")) return;
-  const key = event.key.toLowerCase();
-  if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
-    event.preventDefault();
-    timeline(key === "z" && !event.shiftKey);
-  } else if (["q", "e", "r"].includes(key)) {
-    event.preventDefault();
-    rotateBy((key === "q" ? -1 : 1) * Math.PI / (event.shiftKey ? 72 : 12));
-  } else if (key === "delete" && selected >= 0 && phase !== "running") {
-    event.preventDefault();
-    apply(() => game.removeLog(selected), -1);
-  }
-});
-
-$("pan").addEventListener("input", () => {
-  viewport.scrollLeft = $("pan").valueAsNumber / 100 * (viewport.scrollWidth - viewport.clientWidth);
-});
-viewport.addEventListener("scroll", updatePan);
 $("grid").addEventListener("click", () => { grid = !grid; renderControls(); renderMap(); });
 $("vectors").addEventListener("click", () => { vectors = !vectors; renderControls(); renderMap(); renderLesson(); });
 $("rotate-left").addEventListener("click", () => rotateBy(-Math.PI / 12));
 $("rotate-right").addEventListener("click", () => rotateBy(Math.PI / 12));
-$("remove").addEventListener("click", () => apply(() => game.removeLog(selected), -1));
+$("remove").addEventListener("click", () => apply(() => game.removeLog(inputState.selected), -1));
 $("undo").addEventListener("click", () => timeline(true));
 $("redo").addEventListener("click", () => timeline(false));
 $("chart-mode").addEventListener("click", () => { chartMode = chartMode === "flow" ? "volume" : "flow"; renderChart(); });
 
+function stopRunner() {
+  runner?.stop();
+  runner = null;
+}
+
 function sample(state) {
-  const [near, far] = state.mills;
-  samples.push({ time: state.time, near: near.volume, far: far.volume, nearRate: near.rate, farRate: far.rate });
+  samples.push(telemetry(state));
   displayed = state;
 }
 
 function startRound() {
+  if (noDays() || phase === "running") return;
+  season.used += 1;
+  season.deadline = 0;
+  saveProgress(progress);
+  deadline = 0;
+  surveyArmed = false;
   abandonPreview();
   clearGesture();
   game.start();
   phase = "running";
   simulationTime = 0;
+  seenEvents = 0;
+  warnedLogs.clear();
   lastFrame = performance.now();
   samples = [];
   speed = 1;
   sample(game.result());
+  runner = launchRunner(card.definition, game.placement(), ({ state, samples: trace }) => {
+    if (screen !== "play" || phase !== "running") return;
+    const previous = samples.length;
+    samples.push(...trace);
+    displayed = state;
+    presentFrame(previous);
+  }, () => {
+    runner = null;
+    samples = [];
+    sample(game.result());
+  });
   $("timer").value = 0;
   $("status").textContent = "0,0 / 12 s";
   renderControls();
   renderMap();
   renderChart();
 }
-$("start").addEventListener("click", startRound);
+const dialogs = setupDialogs($, {
+  angleContext: () => ({ log: game.placement()[inputState.selected], span: card.angleTask?.span }),
+  rotate: (angle) => apply(() => game.rotateLog(inputState.selected, angle), inputState.selected),
+  currentForecast: () => forecast,
+  commit: (value) => { prediction = value; startRound(); }
+});
+
+$("survey").addEventListener("click", () => {
+  surveyArmed = !surveyArmed;
+  $("status").textContent = surveyArmed ? "Tocca una zona da sondare. Con la tastiera usa le frecce e Invio." : "";
+  renderControls();
+  if (surveyArmed) canvas.focus({ preventScroll: true });
+});
+$("plan-clock").addEventListener("click", () => {
+  deadline = Date.now() + 60000;
+  season.deadline = deadline;
+  saveProgress(progress);
+  renderControls();
+});
+$("start").addEventListener("click", () => {
+  if (noDays()) {
+    if (card.team) { card.team.done = true; saveProgress(progress); openClass(); }
+    else install(baseCard, null, true);
+    return;
+  }
+  dialogs.forecast(card.free);
+});
 $("speed").addEventListener("click", () => { speed = speed === 1 ? 2 : 1; renderControls(); });
 
-const balanceColors = ["#71d9ca", "#f7c875", "#f39986", "#8e9abb"];
-const balanceLabels = ["Mulino vicino", "Mulino lontano", "Presa", "Nel ruscello"];
-function balanceFigure(result) {
-  const { near, far, captured } = measures(result);
-  const items = [near, far, captured, result.remaining];
-  const figure = document.createElement("div");
-  const bar = document.createElement("div");
-  bar.className = "balance-track";
-  bar.setAttribute("aria-hidden", "true");
-  const key = document.createElement("div");
-  key.className = "balance-key";
-  items.forEach((value, i) => {
-    const span = document.createElement("span");
-    span.style.flex = String(value);
-    span.style.backgroundColor = balanceColors[i];
-    bar.append(span);
-    const label = document.createElement("span");
-    label.style.color = balanceColors[i];
-    label.textContent = `${balanceLabels[i]} ${number(value)} u`;
-    key.append(label);
-  });
-  figure.append(bar, key);
-  return figure;
-}
-
-function celebrate() {
-  if (reduced.matches) return;
-  const panel = $("result-dialog");
-  for (let i = 0; i < 22; i += 1) {
-    const spark = document.createElement("span");
-    spark.className = "spark";
-    spark.setAttribute("aria-hidden", "true");
-    const angle = i * Math.PI * 2 / 22;
-    spark.style.setProperty("--dx", `${Math.cos(angle) * (75 + i % 5 * 16)}px`);
-    spark.style.setProperty("--dy", `${Math.sin(angle) * (60 + i % 5 * 13)}px`);
-    spark.style.backgroundColor = balanceColors[i % balanceColors.length];
-    spark.addEventListener("animationend", () => spark.remove(), { once: true });
-    panel.append(spark);
-    setTimeout(() => spark.remove(), 1000);
-  }
-}
-
 function finishRound() {
+  stopRunner();
   phase = "finished";
   const state = displayed;
+  const original = baseCard;
   const logs = game.placement();
-  const stars = award(card, state, logs);
+  const measured = actualForecast(forecast.kind, state, samples);
+  const error = compareForecast(forecast, prediction, measured);
+  const stars = award(card, state, logs, error?.good);
   const won = stars[0];
   const current = measures(state);
-  const before = measures(baseline);
-  const change = current.far - before.far;
+  const defeat = !won && noDays();
   attempts.push(state.score);
+  if (card.team) {
+    card.team.trials.push({ score: state.score, predicted: prediction, actual: measured, error: error?.absolute ?? null, won });
+    saveProgress(progress);
+  }
   const sheet = lesson(card, state, {
-    point: logs[0] ?? point, log: logs[selected] ?? logs[0], attempts, last: samples
+    point: logs[0] ?? inputState.point, log: logs[inputState.selected] ?? logs[0], attempts, last: samples
   });
   if (!card.free) {
     const record = progress.levels[card.id] ?? {};
@@ -622,27 +553,82 @@ function finishRound() {
   }
   $("status").textContent = won ? "Obiettivo raggiunto" : "Prova conclusa";
   $("result-kicker").textContent = card.name;
-  $("result-title").textContent = won ? "Ce l’hai fatta!" : "La corrente può dare di più";
+  $("result-title").textContent = won ? "Ce l’hai fatta!" : defeat ? "Tre giornate esaurite" : "Giornata persa";
   $("result-stars").textContent = starText(stars);
   $("result-stars").setAttribute("aria-label", `${starCount(stars)} stelle su 3`);
   $("result-score").textContent = `${number(state.score)} / ${number(card.target)} punti`;
   const share = current.share;
-  const clause = share === null ? "Nessuno dei due mulini ha ricevuto acqua."
-    : `Il mulino lontano ha ricevuto il ${number(share)}% dell’acqua arrivata ai mulini, ${number(Math.abs(change))} unità ${change >= 0 ? "in più" : "in meno"} rispetto alla mappa vuota.`;
+  const clause = card.free ? "Confronta le consegne pesate con i prelievi della presa." : share === null ? "Nessuno dei due mulini ha ricevuto acqua."
+    : `Il mulino lontano ha ricevuto il ${number(share)}% dell’acqua consegnata ai mulini.`;
   const goalHint = !won && state.score >= card.target ? ` Ricontrolla il traguardo: ${goalText(card)}` : "";
-  $("result-summary").textContent = `${clause}${goalHint} Stella d’oro a ${number(card.high)} punti · Stella risparmio con massimo ${card.par} ${card.par === 1 ? "tronco" : "tronchi"}.`;
+  $("result-summary").textContent = `${clause}${goalHint} Stella d’oro a ${number(card.high)} punti.`;
+  $("forecast-result").textContent = explainForecast(forecast, prediction, measured, error);
+  const incident = state.failure ?? state.events.find(({ kind }) => kind === "break");
+  const reason = incident ? eventText(incident) : won ? "" :
+    `Esito deciso a ${number(state.time, 2)} s. ${state.score < card.target ? `Scarto dall’obiettivo: ${number(card.target - state.score)} punti.` : "Punteggio raggiunto, manca il vincolo della missione."} ${card.question}`;
+  $("incident-result").textContent = reason;
+  $("incident-chart").hidden = won && !incident;
+  $("retry").hidden = Boolean(card.team && noDays());
+  $("retry").textContent = noDays() ? "Nuova variante" : "Giornata successiva";
+  groupTask = progress.teacher && !noDays() && !season.help ? groupProblem(state) : null;
+  $("group-help").hidden = !groupTask;
+  $("group-question").textContent = groupTask?.text ?? "";
+  $("group-answer").value = "";
+  $("group-feedback").textContent = "";
+  $("group-answer").disabled = false;
   $("balance").replaceChildren(balanceFigure(state));
   $("result-formula").textContent = sheet.formula;
   $("result-book").hidden = card.free || !progress.levels[card.id]?.sheet;
-  $("next").hidden = !won;
-  $("next").textContent = campaign.at(-1) === card ? "Torna al sentiero" : card.free ? "Nuova sfida" : "Prossimo livello →";
+  $("next").hidden = !won && !card.team;
+  $("next").textContent = card.team ? "Consegna turno" : campaign.at(-1) === original ? "Torna al sentiero" : card.free ? "Nuova sfida" : "Prossimo livello →";
   renderControls();
   renderLesson();
   renderChart();
   $("result-dialog").showModal();
+  if (reason) drawChart($("incident-chart"), samples, "volume", [], incident?.time ?? state.time);
+  if (!won) sound.play("loss");
   if (won) {
     sound.play("win");
-    celebrate();
+    celebrate($("result-dialog"), reduced);
+  }
+}
+
+$("group-help").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!groupTask || season.help) return;
+  const answer = parseForecast($("group-answer").value, "score");
+  if (answer === null || Math.abs(answer - groupTask.answer) > 0.11) {
+    $("group-feedback").textContent = "Riprova: sottrai tutte e tre le destinazioni dall’acqua immessa.";
+    return;
+  }
+  season.help = true;
+  season.probes += 1;
+  saveProgress(progress);
+  $("group-feedback").textContent = `${groupTask.calculation}. Avete guadagnato una sonda.`;
+  $("group-answer").disabled = true;
+  renderControls();
+});
+
+function presentFrame(previous) {
+  if (samples.length === previous) return;
+  $("timer").value = displayed.time;
+  for (const event of displayed.events.slice(seenEvents)) {
+    if (event.kind === "break") sound.play("collapse");
+    if (event.kind === "surge") sound.play("storm");
+  }
+  seenEvents = displayed.events.length;
+  for (const [index, stress] of displayed.stress.entries()) {
+    if (stress < 0.75 || stress >= 1 || warnedLogs.has(index)) continue;
+    warnedLogs.add(index);
+    sound.play("creak");
+  }
+  const event = displayed.events.at(-1);
+  $("status").textContent = `${number(displayed.time)} / 12 s${event ? " · " + eventText(event) : ""}`;
+  renderMap();
+  if (displayed.done) finishRound();
+  else if (Math.floor((samples.length - 1) / 3) !== Math.floor((previous - 1) / 3)) {
+    renderLesson();
+    renderChart();
   }
 }
 
@@ -652,22 +638,29 @@ function frame(now) {
     if (phase === "running") {
       simulationTime += Math.max(0, Math.min(120, now - lastFrame)) * speed;
       const expected = Math.min(level.steps, Math.floor(simulationTime / (level.step * 1000)));
-      const previous = samples.length;
-      while (samples.length - 1 < expected) {
-        game.advance();
-        sample(game.result());
-      }
-      if (samples.length !== previous) {
-        $("timer").value = displayed.time;
-        $("status").textContent = `${number(displayed.time)} / 12 s`;
-        renderMap();
-        if (displayed.done) finishRound();
-        else if (Math.floor((samples.length - 1) / 3) !== Math.floor((previous - 1) / 3)) {
-          renderLesson();
-          renderChart();
+      if (runner) runner.advance(expected);
+      else {
+        const previous = samples.length;
+        while (!displayed.done && samples.length - 1 < expected) {
+          game.advance();
+          sample(game.result());
         }
+        presentFrame(previous);
       }
       lastFrame = now;
+    }
+    if (phase === "planning" && surveyEnd && now >= surveyEnd) {
+      abandonPreview();
+      $("status").textContent = "Sondaggio terminato.";
+      renderMap();
+    }
+    if (phase === "planning" && deadline) {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (seconds !== lastSecond) {
+        $("plan-clock").textContent = seconds ? `⏱ ${seconds} s` : "Tempo scaduto";
+        if (seconds > 0 && seconds <= 5) sound.play("tick");
+        lastSecond = seconds;
+      }
     }
     map?.animate(now);
   }
@@ -675,80 +668,31 @@ function frame(now) {
 }
 
 function retry() {
-  if (phase !== "finished") return;
+  if (phase !== "finished" || screen !== "play") return;
   game.reset();
   phase = "planning";
-  $("status").textContent = "Anteprima";
+  $("status").textContent = noDays() ? "Giornate esaurite. Inizia una nuova variante." : "Pianifica la giornata successiva.";
+  $("plan-clock").textContent = "Sfida 60 s";
   renderControls();
-  schedulePreview(game.placement());
+  abandonPreview();
+  renderMap();
 }
 
 $("result-dialog").addEventListener("close", retry);
-$("retry").addEventListener("click", () => { $("result-dialog").close(); canvas.focus(); });
+$("retry").addEventListener("click", () => {
+  const restart = noDays();
+  $("result-dialog").close();
+  if (restart) install(baseCard, null, true);
+  canvas.focus();
+});
 $("next").addEventListener("click", () => {
   $("result-dialog").close();
-  const index = campaign.indexOf(card);
-  if (card.free) freeMap();
+  const index = campaign.indexOf(baseCard);
+  if (card.team) { card.team.done = true; saveProgress(progress); openClass(); }
+  else if (card.free) freeMap(undefined, card.difficulty);
   else if (index + 1 < campaign.length) install(campaign[index + 1]);
   else openTrail();
 });
-
-function openBook() {
-  const entries = campaign.filter(({ id }) => progress.levels[id]?.sheet);
-  const empty = document.createElement("p");
-  empty.textContent = "Le schede si sbloccano quando raggiungi l’obiettivo di un livello.";
-  $("book-entries").replaceChildren(...(entries.length ? entries.map(makeCard) : [empty]));
-  $("book").showModal();
-}
-
-function makeCard(item) {
-  const record = progress.levels[item.id];
-  const section = document.createElement("article");
-  section.className = "card";
-  const heading = document.createElement("h3");
-  heading.textContent = `${item.concept} · ${item.name}`;
-  const formula = document.createElement("p");
-  formula.className = "formula";
-  formula.textContent = record.sheet.formula;
-  const explanation = document.createElement("p");
-  explanation.textContent = record.sheet.text;
-  section.append(heading, formula, explanation);
-  const figure = document.createElement("figure");
-  if (item.tool === "chart" || item.tool === "attempts") {
-    const chart = document.createElement("canvas");
-    chart.style.cssText = "width:100%;height:100px";
-    figure.append(chart);
-    const mode = item.tool === "attempts" ? "attempts" : item.id === "portata" ? "volume" : "flow";
-    requestAnimationFrame(() => drawChart(chart, record.graph.map(([time, near, far, nearRate, farRate]) =>
-      ({ time, near, far, nearRate, farRate })), mode, record.attempts));
-  } else if (item.tool === "water") {
-    const [near, far, captured, remaining] = record.values;
-    figure.append(balanceFigure({ mills: [{ volume: near }, { volume: far }], enemies: [{ volume: captured }], remaining }));
-  } else {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 180 64");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS(svg.namespaceURI, "path");
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "currentColor");
-    path.setAttribute("stroke-width", "3");
-    path.setAttribute("d", item.id === "piano" ? "M14 54V8H168M85 8V43H14M79 43H91M85 37V49"
-      : "M14 12H154V54H14M14 12L142 49M142 49L127 34M142 49L121 51");
-    svg.append(path);
-    figure.append(svg);
-  }
-  const caption = document.createElement("figcaption");
-  caption.textContent = item.tool === "grid" || item.tool === "vectors" ? "Schema degli assi e delle proiezioni" : "Dati della prova";
-  figure.append(caption);
-  section.append(figure);
-  if (progress.teacher) {
-    const note = document.createElement("p");
-    note.className = "teacher-note";
-    note.textContent = `${item.programme} Domanda: ${item.question}`;
-    section.append(note);
-  }
-  return section;
-}
 
 function cancelGeneration() {
   if (!generator) return;
@@ -757,8 +701,8 @@ function cancelGeneration() {
   $("announcement").hidden = true;
 }
 
-function freeMap(seed) {
-  if (!freeUnlocked()) return;
+function freeMap(seed, difficulty = "media", team) {
+  if (!team && !freeUnlocked()) return;
   if (phase === "running" && screen === "play") return;
   if (!seed) seed = crypto.getRandomValues(new Uint32Array(2)).join("-");
   if (generator) return;
@@ -772,20 +716,22 @@ function freeMap(seed) {
       done();
       if (data.error) { announce(data.error); return; }
       $("announcement").hidden = true;
+      if (team) classroom.adoptedSeed(data.seed, data.difficulty);
       install({
-        free: true, id: "ottimo", chapter: 2, name: "Sfida libera", concept: "Ottimizzazione con vincoli", tool: "attempts",
+        team,
+        free: true, id: "ottimo", chapter: 2, name: team ? "Sfida di classe" : "Sfida libera", concept: "Ottimizzazione con vincoli", tool: "attempts",
         mission: "Esplora il nuovo ruscello e confronta i tuoi tentativi.",
-        definition: data.definition, target: data.target, high: data.target + 3,
-        par: data.definition.maxLogs - 1, seed: data.seed,
+        definition: data.definition, target: data.target, high: data.high,
+        par: data.definition.maxLogs - 1, seed: data.seed, difficulty: data.difficulty,
         programme: campaign.at(-1).programme, question: campaign.at(-1).question
-      }, data.baseline);
+      });
     });
     generator.addEventListener("error", () => {
       if (generator !== owner) return;
       done();
       announce("La sfida non è disponibile. Riprova.");
     });
-    generator.postMessage(seed);
+    generator.postMessage({ seed, difficulty });
   } catch {
     generator = null;
     announce("La sfida non è disponibile. Riprova.");
@@ -794,9 +740,10 @@ function freeMap(seed) {
 
 $("play-button").addEventListener("click", openTrail);
 $("trail-button").addEventListener("click", openTrail);
-$("notebook-button").addEventListener("click", openBook);
+$("class-button").addEventListener("click", openClass);
+$("notebook-button").addEventListener("click", () => openBook($, progress, campaign));
 $("close-book").addEventListener("click", () => $("book").close());
-$("result-book").addEventListener("click", () => { $("result-dialog").close(); openBook(); });
+$("result-book").addEventListener("click", () => { $("result-dialog").close(); openBook($, progress, campaign); });
 $("teacher").checked = progress.teacher;
 $("teacher").addEventListener("change", () => {
   progress.teacher = $("teacher").checked;
@@ -807,7 +754,7 @@ $("teacher").addEventListener("change", () => {
 $("free-button").addEventListener("click", () => freeMap());
 $("seed-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  freeMap($("seed").value.trim());
+  freeMap($("seed").value.trim(), $("free-difficulty").value);
 });
 $("audio-button").addEventListener("click", () => {
   const on = $("audio-button").getAttribute("aria-pressed") !== "true";
@@ -826,7 +773,6 @@ $("fullscreen").addEventListener("click", async () => {
 });
 new ResizeObserver(() => {
   if (screen === "play") {
-    updatePan();
     renderChart();
   }
 }).observe(viewport);

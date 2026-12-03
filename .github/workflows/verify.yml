@@ -1,0 +1,40 @@
+name: Verifica Ruscello
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run difficulty
+      - run: npm run analyze
+      - name: Prepara Chromium per il collaudo
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ruscello-browser" playwright
+          "$RUNNER_TEMP/ruscello-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Esercita i livelli e acquisisci le tre risoluzioni
+        run: |
+          npm start > "$RUNNER_TEMP/ruscello.log" 2>&1 &
+          for n in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/ > /dev/null; then break; fi
+            sleep 1
+          done
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
+          RUSCELLO_SCREENSHOTS="$RUNNER_TEMP/ruscello-screenshots" \
+            node tools/browser-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ruscello-schermate
+          path: |
+            ${{ runner.temp }}/ruscello-screenshots/
+            ${{ runner.temp }}/ruscello.log
+          if-no-files-found: warn

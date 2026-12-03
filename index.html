@@ -37,9 +37,27 @@
       </div>
       <div id="chapters"></div>
       <div class="free-card">
+        <div><h2>Modalità classe</h2><p>Una mappa per tutte le squadre. Passatevi il dispositivo a fine turno.</p></div>
+        <button id="class-button" type="button">Apri classe</button>
+      </div>
+      <div class="free-card">
         <div><h2>Sfida libera</h2><p id="free-note">Si apre completando il secondo capitolo.</p></div>
         <button id="free-button" type="button">Nuova sfida</button>
       </div>
+    </section>
+
+    <section id="class" class="trail" hidden aria-labelledby="class-title">
+      <h1 id="class-title" tabindex="-1">Classe</h1>
+      <p>Un compagno gioca, uno calcola, uno controlla il bollettino. Scambiate i ruoli al turno successivo.</p>
+      <form id="class-form" class="class-form">
+        <label>Squadre (una per riga)<textarea id="class-names" rows="3" maxlength="360" required></textarea></label>
+        <label>Codice sfida<input id="class-code" maxlength="54" required></label>
+        <label>Difficoltà del nuovo codice <select id="class-difficulty"><option value="media">Media</option><option value="alta">Alta</option></select></label>
+        <div class="dialog-actions"><button id="class-new" type="button">Genera codice</button><button type="submit" class="primary">Prepara la classe</button></div>
+      </form>
+      <output id="class-status" role="status"></output>
+      <h2 id="class-current-code"></h2>
+      <div id="class-scores"></div>
     </section>
 
     <section id="play" class="play" hidden aria-labelledby="level-title">
@@ -56,14 +74,18 @@
             <p class="eyebrow" id="chapter-name"></p>
             <h1 id="level-title" tabindex="-1"></h1>
           </div>
+          <button id="hud-toggle" type="button" aria-expanded="true" aria-controls="map-tools">Comandi</button>
           <div class="target"><span>Obiettivo</span><strong id="target"></strong></div>
         </div>
-        <div class="mission-bar"><p id="mission"></p><p id="lesson-goal"></p><p id="overlay-formula"></p></div>
+        <div class="mission-bar"><p id="mission"></p><p id="lesson-goal"></p><p id="bulletin"></p><p id="overlay-formula"></p></div>
         <div class="hud hud-bottom">
-          <div class="statusline"><span id="budget"></span><span id="position"></span><output id="status" role="status"></output></div>
-          <div class="tools" aria-label="Comandi della mappa">
+          <div class="statusline"><span id="budget"></span><strong id="days"></strong><span id="position"></span><output id="status" role="status"></output></div>
+          <div id="map-tools" class="tools" aria-label="Comandi della mappa">
+            <button id="survey" type="button">Sonda qui</button>
+            <button id="plan-clock" type="button">Sfida 60 s</button>
             <button id="grid" type="button" aria-pressed="false">Griglia</button>
             <button id="vectors" type="button" aria-pressed="false">Vettori</button>
+            <button id="angle-calculate" type="button" hidden>Calcola angolo</button>
             <button id="rotate-left" type="button" aria-label="Ruota a sinistra (Q)">↶</button>
             <button id="rotate-right" type="button" aria-label="Ruota a destra (E)">↷</button>
             <button id="remove" type="button" aria-label="Rimuovi tronco">Rimuovi</button>
@@ -72,7 +94,11 @@
             <button id="start" type="button" class="primary">Avvia prova</button>
             <button id="speed" type="button" aria-pressed="false" hidden>Velocità ×2</button>
           </div>
-          <label id="pan-label">Scorri la mappa <input id="pan" type="range" min="0" max="100" value="0"></label>
+          <div id="camera-tools" aria-label="Inquadratura">
+            <button id="zoom-out" type="button" aria-label="Riduci lo zoom">−</button>
+            <button id="zoom-in" type="button" aria-label="Aumenta lo zoom">+</button>
+            <button id="zoom-fit" type="button">Mappa intera</button>
+          </div>
           <progress id="timer" max="12" value="0" aria-label="Tempo trascorso" hidden></progress>
         </div>
       </div>
@@ -81,7 +107,7 @@
           <h2 id="concept"></h2>
           <p id="formula" class="formula"></p>
           <p id="explanation"></p>
-          <details class="quick-help"><summary>Comandi</summary><p>Trascina un tronco per spostarlo. Usa la maniglia, la rotellina, due dita o Q/E per ruotarlo. Sulla mappa, frecce e Invio spostano il cursore e posano il tronco. Alt + frecce sposta il tronco selezionato.</p></details>
+          <details class="quick-help"><summary>Comandi</summary><p>Trascina un tronco per spostarlo. Usa la maniglia, la rotellina, due dita sul tronco o Q/E per ruotarlo. Trascina un punto vuoto per spostare la mappa. Allarga o stringi due dita fuori dai tronchi per cambiare lo zoom. Sulla mappa, frecce e Invio spostano il cursore e posano il tronco. Alt + frecce sposta il tronco selezionato.</p></details>
           <div id="teacher-note" class="teacher-note" hidden></div>
         </div>
         <div class="data-view">
@@ -95,11 +121,31 @@
       </section>
       <details id="advanced" hidden>
         <summary>Impostazioni avanzate della sfida</summary>
-        <form id="seed-form"><label>Seed <input id="seed" name="seed" maxlength="64" required></label> <button type="submit">Carica</button></form>
+        <form id="seed-form"><label>Seed <input id="seed" name="seed" maxlength="64" required></label> <label>Difficoltà <select id="free-difficulty"><option value="media">Media</option><option value="alta">Alta</option></select></label> <button type="submit">Carica</button></form>
       </details>
     </section>
   </main>
 
+  <dialog id="angle-dialog" aria-labelledby="angle-title">
+    <form id="angle-form" class="panel">
+      <h2 id="angle-title">Calcola l’angolo</h2>
+      <p id="angle-goal"></p>
+      <label>Angolo in gradi <input id="angle-value" inputmode="decimal" autocomplete="off" required></label>
+      <output id="angle-feedback" role="status"></output>
+      <div class="dialog-actions"><button id="angle-close" type="button">Torna</button><button type="submit" class="primary">Applica angolo</button></div>
+    </form>
+  </dialog>
+  <dialog id="forecast-dialog" aria-labelledby="forecast-title">
+    <form id="forecast-form" class="panel">
+      <p class="eyebrow">Prima della prova</p>
+      <h2 id="forecast-title">La previsione del gruppo</h2>
+      <label id="forecast-question" for="forecast-value"></label>
+      <div class="forecast-entry"><input id="forecast-value" inputmode="decimal" autocomplete="off" required><span id="forecast-unit"></span></div>
+      <p id="forecast-help"></p>
+      <output id="forecast-error" role="status"></output>
+      <div class="dialog-actions"><button id="cancel-forecast" type="button">Torna alla mappa</button><button type="submit" class="primary">Conferma e prova</button></div>
+    </form>
+  </dialog>
   <dialog id="result-dialog" aria-labelledby="result-title">
     <div class="panel">
       <p class="eyebrow" id="result-kicker"></p>
@@ -108,7 +154,17 @@
       <p id="result-score" class="big-score"></p>
       <p id="result-summary"></p>
       <div id="balance"></div>
+      <p id="forecast-result"></p>
+      <p id="incident-result"></p>
+      <canvas id="incident-chart" role="img"></canvas>
       <p id="result-formula" class="formula"></p>
+      <form id="group-help" hidden>
+        <h3>Un calcolo per la squadra</h3>
+        <p id="group-question"></p>
+        <label>Acqua nel letto <input id="group-answer" inputmode="decimal" autocomplete="off" required> u</label>
+        <button type="submit">Verifica per una sonda</button>
+        <output id="group-feedback" role="status"></output>
+      </form>
       <div class="dialog-actions">
         <button id="retry" type="button">Riprova</button>
         <button id="result-book" type="button">Apri il Quaderno</button>

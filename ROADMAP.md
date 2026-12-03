@@ -1,27 +1,37 @@
-# Roadmap di Ruscello
+# Roadmap di Ruscello per la classe
 
-## Percorso
-- [x] Nove livelli in tre capitoli, con obiettivi e tre stelle per livello.
-- [x] Testimoni di vittoria e di tutte le stelle verificati con il motore.
-- [x] Progressi, tentativi e Quaderno salvati nel browser. Sfida libera sbloccabile.
+## 1. Difficoltà e conseguenze
+- [x] Anteprima qualitativa con sondaggi limitati. Previsione numerica obbligatoria e stella di precisione.
+- [x] Tre giornate salvate, sconfitta e nuova variante. Timer di pianificazione opzionale.
+- [x] Cedimento, campo allagato, ruota ferma e piena annunciata. Grafico con istante e spiegazione.
+- [x] Solver e bot senza accesso al punteggio. Fasce verificate in `npm test` e rapporto in [DIFFICULTY.md](DIFFICULTY.md).
 
-## Comandi
-- [x] Tutorial guidato e posa libera.
-- [x] Rotazione con maniglia, rotellina, tastiera e gesto a due dita.
-- [x] Annulla/ripeti, anteprima in Web Worker, prova a velocità doppia.
+## 2. Mappe e generazione
+- [x] Nove geometrie di campagna distinte e area crescente. Sfida libera con anse, isole, rami ciechi, stagni e affluenti.
+- [x] Una o due sorgenti, fino a quattro mulini e tre prese, zone interdette, rugosità coerente, due difficoltà e testimoni verificati.
+- [ ] Rendere indipendente la struttura portante di ogni livello, ampliando il repertorio delle reti oltre le famiglie attuali. Dare ai bacini regole di rilascio distinte.
 
-## Matematica
-- [x] Coordinate, proiezioni, vettori, percentuali, bilancio e punteggio leggibili in partita.
-- [x] Grafici di portata, volume e tentativi con numeri del simulatore.
-- [x] Risultato, bilancio visivo, schede del Quaderno e modalità insegnante.
+## 3. Matematica attiva
+- [x] Coordinate da trovare sulla griglia, angolo da calcolare e inserire, percentuale entro una fascia e pesi diversi. Ogni livello richiede una previsione e mostra il calcolo dell’errore.
+- [x] Calcolo cooperativo sul bilancio in modalità insegnante. La risposta corretta sblocca una sonda.
+- [ ] Estendere il percorso a picchetti di quota, vettori risultanti, probabilità, modelli di svuotamento e unità fisiche.
 
-## Presentazione e consegna
-- [x] Titolo illustrato, sentiero, HUD responsivo, paesaggio a capitoli, audio e celebrazione.
-- [x] Workflow GitHub Pages senza build e documentazione.
-- [x] Percorso completo simulato attraverso i comandi della vista, inclusi Quaderno, salvataggio e Sfida libera.
-- [x] Script Playwright per il percorso e le tre risoluzioni richieste.
-- [ ] Eseguire Playwright e ispezionare gli screenshot a 1280×800, 1920×1080 e 390×844. Validare il gesto a due dita, il layout orizzontale e le prestazioni su un dispositivo scolastico.
-- [ ] Creare i commit nel repository. L’ambiente nega la scrittura di `.git/index.lock`.
-- [ ] Pubblicare l’aggiornamento. Il workflow è pronto per il ramo `main`.
+## 4. Classe
+- [x] Codice che ricrea rete e difficoltà. Squadre, ruoli, giornate separate, consegna del turno, classifica e confronto delle previsioni sul dispositivo.
+- [x] Prova simulata di due squadre, con salvataggio e risorse indipendenti.
 
-Convalida locale: `npm test` e `npm run analyze`. Il sandbox nega a `npm start` l’apertura del socket locale. Le route HTTP sono state esercitate in simulazione. Playwright non è installato e Chrome non si avvia in questo ambiente.
+## 5. Ingegneria
+- [x] Worker anche per la prova. Il grafico riceve i campioni e la mappa riceve solo lo stato spaziale più recente.
+- [x] Modello conservativo opzionale con memoria della portata e sormonto. Test di stabilità, ripetibilità e bilancio.
+- [x] Input, camera, dialoghi, rapporti, sentiero e classe separati. Test, controllo difficoltà e Playwright con screenshot configurati nella CI.
+- [ ] Misurare i fotogrammi al secondo su hardware scolastico e osservare il fronte di piena nel browser.
+
+## 6. Grafica e dispositivi
+- [x] Sentiero illustrato, HUD compatta, coordinate con etichette protette dalle sovrapposizioni, titolo pulito e camera pan/zoom.
+- [x] Segnali di pressione, frammenti dopo il cedimento, pioggia, acqua nel campo e suoni distinti.
+- [ ] Aggiungere biomi con asset dedicati, in particolare palude, neve e cascate. Controllare le gesture su un tablet reale.
+
+## Consegna
+- [x] `npm test`, `npm run difficulty` e `npm run analyze`. Nove livelli vinti con DOM simulato, oltre a tre sconfitte, nuova variante e turni Classe. La simulazione della prova usa un thread separato anche in questi collaudi.
+- [ ] Esecuzione della CI e ispezione degli screenshot a 1280×800, 1920×1080 e 390×844. Il sandbox locale non può avviare il server HTTP o Chrome e Playwright non è installato qui.
+- [ ] Commit delle fasi. L’ambiente nega la scrittura di `.git/index.lock`. Il workflow di verifica verrà eseguito al push.

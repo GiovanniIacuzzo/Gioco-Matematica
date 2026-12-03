@@ -10,3 +10,14 @@
 - L’anteprima invia al Web Worker una sola simulazione alla volta e conserva la richiesta più recente durante il trascinamento. La prova principale avanza per passi fissi, indipendentemente da ×1 o ×2.
 - Su schermi stretti la mappa mantiene una scala leggibile e scorre orizzontalmente. In orizzontale a bassa altezza la scena si compatta e conserva i comandi sovrapposti.
 - Il sito usa moduli ES, caratteri di sistema e disegno procedurale. L’audio è opzionale e parte solo dopo aver premuto il relativo pulsante.
+
+## Uso in gruppo e difficoltà
+
+- In pianificazione si vedono geometria e indizi locali. Il Worker restituisce solo classi di profondità e otto direzioni, senza il punteggio simulato. Una sonda dura cinque secondi e una modifica dei tronchi la spegne.
+- Una variante concede tre giornate e da tre a cinque sondaggi in base al capitolo. Una giornata è spesa quando la previsione viene confermata e parte l’acqua. Giornate, sondaggi e timer facoltativo sono salvati.
+- Il terzo riconoscimento premia una previsione entro il 15%, con un margine assoluto minimo dichiarato. Il confronto usa il risultato firmato e il suo valore assoluto come denominatore. Le vecchie stelle per risparmio di tronchi vengono azzerate, lasciando intatte le altre.
+- Per cambiare la mappa dopo una sconfitta senza mutare la difficoltà idraulica si usano riflessioni e traslazioni di celle. La campagna usa nove geometrie distinte. La Sfida libera sceglie fra famiglie che includono anelli, stagni, meandri e rami ciechi.
+- Il cedimento usa la differenza di superficie libera ai lati delle facce bloccate. L’acqua traboccata viene conteggiata nel campo e non sparisce. Piena e soglie sono annunciate, e il grafico indica l’istante del primo incidente decisivo.
+- In Classe il codice contiene una versione del generatore, la difficoltà e il seed. Le squadre condividono la rete e tengono giornate separate. La classifica confronta prima il traguardo, poi il punteggio e infine l’errore assoluto. Rimane locale e non richiede account.
+- Il modello con memoria della portata e sormonto è attivo nella difficoltà alta della Sfida libera. Il percorso mantiene le condizioni usate per calibrare le soglie. Il Worker della prova restituisce i valori del grafico e l’ultimo fotogramma, così il browser non ricalcola una griglia per ogni campione del grafico.
+- Su touch, trascinamento nel vuoto per spostare la camera, trascinamento sul tronco per riposarlo, due dita con partenza sul tronco per ruotarlo, due dita nel vuoto per inquadrare.

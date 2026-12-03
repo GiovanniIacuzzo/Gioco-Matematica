@@ -2,7 +2,7 @@ import { contains } from "../core/geometry.mjs";
 import { locateFixtures, paintFixtures } from "./fixtures.mjs";
 import { createLandscape, pixelSize } from "./landscape.mjs";
 
-function drawLog(context, log, outline, invalid) {
+function drawLog(context, log, outline, invalid, stressed = false) {
   const { x, y, angle, length, width } = log;
   context.save();
   context.translate(x / pixelSize, y / pixelSize);
@@ -25,6 +25,11 @@ function drawLog(context, log, outline, invalid) {
     rect("#dca465", left, 1, 4, 7);
     rect("#a86e3d", left + 1, 2, 2, 5);
     rect("#f3c384", left + 1, 3, 1, 3);
+  }
+  if (stressed) {
+    for (const [x, y] of [[15, 1], [16, 2], [17, 3], [16, 4], [17, 5], [18, 6], [18, 7]]) {
+      rect("#31251f", x, y, 1, 1);
+    }
   }
   if (outline) {
     context.strokeStyle = "#252b25";
@@ -58,7 +63,7 @@ function collectWakes({ cols, cellSize, depth, flowX, flowY }) {
   return result;
 }
 
-export function createMap(canvas, level, chapter = 0) {
+export function createMap(canvas, level, chapter = 0, labels = true) {
   const context = canvas.getContext("2d");
   const buffer = document.createElement("canvas");
   const width = buffer.width = Math.ceil(level.width / pixelSize);
@@ -102,7 +107,7 @@ export function createMap(canvas, level, chapter = 0) {
   }
 
   function paintTools() {
-    const { grid, vectors, point, keyboard, marker } = scene.tools ?? {};
+    const { grid, vectors, point, keyboard, marker, survey } = scene.tools ?? {};
     const sx = canvas.width / level.width;
     const sy = canvas.height / level.height;
     context.save();
@@ -112,15 +117,27 @@ export function createMap(canvas, level, chapter = 0) {
       context.fillStyle = "#172f27";
       context.font = "bold 12px monospace";
       context.lineWidth = 1;
+      const bounds = canvas.getBoundingClientRect();
+      const stage = canvas.closest(".stage");
+      const masks = stage ? [...stage.querySelectorAll(".hud, .mission-bar")].map((node) => node.getBoundingClientRect()) : [];
+      function label(value, x, y) {
+        const px = bounds.left + x / level.width * bounds.width;
+        const py = bounds.top + y / level.height * bounds.height;
+        const right = px + 31 / level.width * bounds.width;
+        const bottom = py + 16 / level.height * bounds.height;
+        if (masks.some((mask) => px < mask.right && right > mask.left && py < mask.bottom && bottom > mask.top)) return;
+        context.fillStyle = "#172f27";
+        context.fillRect(x, y, 31, 16);
+        context.fillStyle = "#fff3d4";
+        context.fillText(value, x + 3, y + 12);
+      }
       for (let x = 0; x < level.width; x += 50) {
         context.beginPath(); context.moveTo(x, 0); context.lineTo(x, level.height); context.stroke();
-        context.fillRect(x + 2, 114, 28, 15); context.fillStyle = "#fff3d4"; context.fillText(x, x + 3, 125);
-        context.fillStyle = "#172f27";
+        if (x > 0) label(x, x + 2, 128);
       }
-      for (let y = 50; y < level.height; y += 50) {
+      for (let y = 0; y < level.height; y += 50) {
         context.beginPath(); context.moveTo(0, y); context.lineTo(level.width, y); context.stroke();
-        context.fillRect(4, y + 2, 28, 15); context.fillStyle = "#fff3d4"; context.fillText(y, 5, y + 14);
-        context.fillStyle = "#172f27";
+        label(y, 4, y === 0 ? 128 : y + 2);
       }
     }
     if (vectors) {
@@ -139,6 +156,30 @@ export function createMap(canvas, level, chapter = 0) {
         context.stroke();
         context.restore();
       }
+    }
+    for (const zone of level.forbidden ?? []) {
+      context.fillStyle = "#342c248a";
+      context.strokeStyle = "#ffe1aa";
+      context.lineWidth = 2;
+      context.setLineDash([3, 3]);
+      context.beginPath();
+      context.arc(zone.x, zone.y, zone.radius, 0, 2 * Math.PI);
+      context.fill();
+      context.stroke();
+      context.setLineDash([]);
+      context.fillStyle = "#fff1d2";
+      context.font = "bold 12px system-ui";
+      context.textAlign = "center";
+      context.fillText(zone.label ?? "Zona protetta", zone.x, zone.y - zone.radius - 6);
+    }
+    if (survey) {
+      context.strokeStyle = "#d9ffce";
+      context.setLineDash([5, 6]);
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(survey.x, survey.y, 85, 0, 2 * Math.PI);
+      context.stroke();
+      context.setLineDash([]);
     }
     const selectedLog = scene.candidate?.log ?? scene.logs[scene.selected];
     if (grid && selectedLog) {
@@ -225,14 +266,46 @@ export function createMap(canvas, level, chapter = 0) {
       }
     }
     paintFixtures(pixels, fixtures, {
-      time: streamTime, turn, rates, sourceRate: scene.state.time > 0 ? level.source.rate : 0, wetPixel
+      time: streamTime, turn, rates, sourceRate: scene.state.time > 0 ? level.source.rate : 0, wetPixel, labels
     });
+    if (scene.state.spilled && level.hazards?.flood) {
+      const area = level.hazards.flood;
+      pixels.fillStyle = "#70b8bca5";
+      const r = Math.round(area.radius / pixelSize);
+      for (let y = -r; y <= r; y += 3) {
+        const half = Math.floor(Math.sqrt(Math.max(0, r * r - y * y)));
+        pixels.fillRect(Math.round(area.x / pixelSize) - half, Math.round(area.y / pixelSize) + y, half * 2, 2);
+      }
+    }
+    for (const log of scene.tools?.wrecks ?? []) {
+      pixels.fillStyle = "#734b35";
+      for (let part = -2; part <= 2; part += 1) {
+        const drift = Math.min(7, (scene.state.time - (scene.state.events.find(({ kind }) => kind === "break")?.time ?? 0)) * 4);
+        const x = log.x / pixelSize + part * 6 * Math.cos(log.angle) + drift;
+        const y = log.y / pixelSize + part * 6 * Math.sin(log.angle) + (part % 2) * 2;
+        pixels.fillRect(Math.round(x), Math.round(y), 4, 2);
+      }
+    }
     for (const [i, log] of scene.logs.entries()) {
-      if (i !== scene.candidate?.index) drawLog(pixels, log, i === scene.selected ? "#ffe0a2" : null);
+      if (!log || i === scene.candidate?.index) continue;
+      const stressed = scene.state.stress?.[i] >= 0.75;
+      const cue = stressed ? "#ff9f6b" : i === scene.selected ? "#ffe0a2" : null;
+      drawLog(pixels, log, cue, false, stressed);
     }
     if (scene.candidate) {
       const { log, invalid } = scene.candidate;
       drawLog(pixels, log, invalid ? "#ff8e76" : "#c8fe9a", invalid);
+    }
+    if (scene.state.events?.some(({ kind }) => kind === "surge")) {
+      pixels.fillStyle = "#273c6b37";
+      pixels.fillRect(0, 0, width, height);
+      pixels.fillStyle = "#b7d5e678";
+      const phase = Math.floor(streamTime / 37);
+      for (let i = 0; i < 80; i += 1) {
+        const x = (i * 97 + phase) % width;
+        const y = (i * 137 + phase * 4) % height;
+        pixels.fillRect(x, y, 1, 4);
+      }
     }
     context.imageSmoothingEnabled = false;
     context.drawImage(buffer, 0, 0, canvas.width, canvas.height);
@@ -268,7 +341,7 @@ export function createMap(canvas, level, chapter = 0) {
         wakes = collectWakes(state.spatial);
         for (const wake of wakes) {
           const { x, y, dx, dy } = wake;
-          const approachesLog = logs.some((log) =>
+          const approachesLog = logs.some((log) => log &&
             !contains(log, x * pixelSize, y * pixelSize) &&
             contains(log, (x + dx * 5) * pixelSize, (y + dy * 5) * pixelSize, 2));
           wake.foam = approachesLog || landscape.rocks.some((rock) => rock.shore &&

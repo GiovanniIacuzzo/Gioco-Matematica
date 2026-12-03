@@ -1,6 +1,7 @@
 import { compileLevel } from "../core/level.mjs";
 import { placementError } from "../core/geometry.mjs";
 import { runSimulation } from "../core/simulation.mjs";
+import { district, networkFor } from "./networks.mjs";
 import { firstLevel } from "./first.mjs";
 
 const attempts = 4;
@@ -102,7 +103,10 @@ function calibrate({ definition, zones }) {
 
   function evaluate(placement) {
     if (placementError(level, placement)) return null;
-    return { placement, score: runSimulation(level, placement).score };
+    const state = runSimulation(level, placement);
+    if (level.outlets.some(({ id, minimumVolume }) => minimumVolume &&
+        state.mills.find((mill) => mill.id === id)?.volume < minimumVolume)) return null;
+    return { placement, score: state.score };
   }
 
   const rank = (a, b) => b.score - a.score;
@@ -149,4 +153,36 @@ export function generateChallenge(requestedSeed) {
 export function seededDefinition(seed, attempt, maxLogs) {
   const candidate = attempt === 0 ? seed : seed + "~" + attempt;
   return { ...terrainFor(candidate).definition, maxLogs };
+}
+
+export function generateNetworkChallenge(requestedSeed, difficulty = "media") {
+  const seed = String(requestedSeed).trim();
+  if (!seed || seed.length > 64) throw new RangeError("Inserisci un seed da 1 a 64 caratteri.");
+  const shapes = ["isola", "stagno", "affluente", "ansa-lunga"];
+  const random = randomFrom(seed);
+  const preferred = Math.floor(random() * shapes.length);
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const shape = shapes[(preferred + attempt) % shapes.length];
+    const draft = terrainFor(attempt ? seed + "~" + attempt : seed);
+    const fork = draft.definition.terrain[1].to;
+    const forbidden = [{ x: fork.x - 28, y: fork.y + 11, radius: 12, label: "ponte" }];
+    let definition = networkFor({ ...draft.definition, width: 1000, height: 480, forbidden }, shape,
+      Math.round(random() * 14) - 7);
+    if (difficulty === "alta") definition = district({ ...definition,
+      hydraulics: { ...definition.hydraulics, inertia: 0.18, overtopDepth: 0.30 },
+      bedTexture: { seed: Math.round(random() * 2147483647), scale: 46, amplitude: 0.045 }
+    }, preferred % 2 === 0 && attempt < 2);
+    definition.outlets = definition.outlets.map((outlet, index) => outlet.kind === "mill"
+      ? { ...outlet, minimumVolume: index === 1 ? 2 : 1 } : outlet);
+    const result = calibrate({ ...draft, definition });
+    if (result) {
+      const best = result.definition.maxLogs === 3 ? result.three : result.two;
+      const target = difficulty === "alta" ? Math.floor(result.baseline.score + 0.90 * (best.score - result.baseline.score)) : result.target;
+      return { ...result, target, seed, attempt, shape, difficulty };
+    }
+  }
+  const reserve = difficulty === "alta" ? "ghiaia" : "sabbia";
+  if (seed !== reserve) return generateNetworkChallenge(reserve, difficulty);
+  if (difficulty === "alta") return generateNetworkChallenge("sabbia");
+  return generateChallenge(reserveSeed);
 }

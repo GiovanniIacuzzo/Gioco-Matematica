@@ -8,6 +8,7 @@ import { witnesses } from "../tools/witnesses.mjs";
 
 test("Tutti i nove livelli e ciascuna delle tre stelle hanno una disposizione verificata", () => {
   assert.equal(campaign.length, 9);
+  assert.equal(new Set(campaign.map(({ definition }) => JSON.stringify(definition.terrain))).size, 9);
   for (const card of campaign) {
     const level = compileLevel(card.definition);
     assert.equal(award(card, runSimulation(level), [])[0], false, card.id);
@@ -15,7 +16,7 @@ test("Tutti i nove livelli e ciascuna delle tre stelle hanno una disposizione ve
     for (const logs of witnesses(card)) {
       const result = runSimulation(level, logs);
       assert.ok(Math.abs(result.balanceError) < 1e-9, card.id);
-      award(card, result, logs).forEach((value, i) => { stars[i] ||= value; });
+      award(card, result, logs, true).forEach((value, i) => { stars[i] ||= value; });
       const entry = lesson(card, result, { point: logs[0], log: logs[0], attempts: [result.score] });
       assert.ok(!/NaN|undefined/.test(entry.formula), card.id);
     }

@@ -26,6 +26,13 @@ export function placementError(level, logs) {
     const ry = radius(log, basis, [0, 1]);
     if (log.x - rx < 0 || log.x + rx > level.width ||
         log.y - ry < 0 || log.y + ry > level.height) return "Il tronco deve rimanere dentro la mappa.";
+    for (const zone of level.forbidden ?? []) {
+      const dx = zone.x - log.x;
+      const dy = zone.y - log.y;
+      const x = Math.max(0, Math.abs(dx * basis[0][0] + dy * basis[0][1]) - log.length / 2);
+      const y = Math.max(0, Math.abs(dx * basis[1][0] + dy * basis[1][1]) - log.width / 2);
+      if (Math.hypot(x, y) < zone.radius) return `Zona di posa interdetta: ${zone.label ?? "area protetta"}.`;
+    }
     for (const other of logs.slice(0, i)) {
       const otherBasis = axes(other.angle);
       const overlaps = [...basis, ...otherBasis].every(([x, y]) =>

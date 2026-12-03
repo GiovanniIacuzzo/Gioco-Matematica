@@ -10,20 +10,25 @@ export function number(value, digits = 1) {
 export function measures(result) {
   const [near, far] = result.mills.map((mill) => mill.volume);
   const captured = result.enemies.reduce((sum, intake) => sum + intake.volume, 0);
-  const delivered = near + far;
+  const delivered = result.mills.reduce((sum, mill) => sum + mill.volume, 0);
   return { near, far, captured, delivered, share: delivered ? 100 * far / delivered : null };
 }
 
-export function award(level, result, logs) {
+export function award(level, result, logs, accurate = false) {
   const values = measures(result);
   const target = level.minimum;
-  const meetsMinimum = !target || values[target.kind] >= target.value;
+  const value = target && values[target.kind];
+  const meetsMinimum = !target || (value >= target.value && (target.maximum === undefined || value <= target.maximum));
+  const meetsProjection = !level.angleTask || logs.some(({ angle, length }) =>
+    Math.abs(Math.sin(angle) * length) >= level.angleTask.span - 0.1);
   const meetsIntake = level.captureLimit === undefined || values.captured <= level.captureLimit;
   const meetsPosition = !level.positionTolerance || logs.some(({ x, y }) =>
     Math.abs(x - level.marker.x) <= level.positionTolerance &&
     Math.abs(y - level.marker.y) <= level.positionTolerance);
-  const won = result.score >= level.target && meetsMinimum && meetsIntake && meetsPosition;
-  return [won, won && result.score >= level.high, won && logs.length <= level.par];
+  const meetsMills = !(level.definition?.outlets ?? []).some(({ id, minimumVolume }) => minimumVolume &&
+    (result.mills.find((mill) => mill.id === id)?.volume ?? 0) < minimumVolume);
+  const won = meetsMills && !result.failure && result.score >= level.target && meetsMinimum && meetsIntake && meetsPosition && meetsProjection;
+  return [won, won && result.score >= level.high, won && accurate];
 }
 
 export function vectorAt(spatial, point) {
@@ -56,11 +61,15 @@ export function lesson(level, result, { point, log, attempts = [], last = [] } =
       return { formula: share === null ? "Quota lontano = 100 · Vₗ / (Vᵥ + Vₗ)" : `100 · ${f(far)} / ${f(delivered)} ≈ ${f(share)}%`,
         text: "Per misurare la quota del mulino lontano, dividi il suo volume per tutta l’acqua consegnata ai due mulini. La presa e l’acqua rimasta hanno una voce a parte nel bilancio." };
     case "bilancio":
-      return { formula: `${f(result.injected)} ≈ ${f(delivered)} + ${f(captured)} + ${f(result.remaining)} u`,
-        text: "L’acqua immessa si ritrova nei mulini, nella presa e nel ruscello. Il simbolo ≈ tiene conto dell’arrotondamento delle quantità mostrate." };
-    case "pesi":
-      return { formula: `1 · ${f(near)} + 3 · ${f(far)} − ${f(captured)} ≈ ${f(result.score)} pt`,
-        text: "Ogni unità al mulino vicino aggiunge un punto, ogni unità al lontano ne aggiunge tre. La presa toglie un punto per unità." };
+      return { formula: `${f(result.injected)} ≈ ${f(delivered)} + ${f(captured)} + ${f(result.remaining)}${result.spilled ? " + " + f(result.spilled) : ""} u`,
+        text: "L’acqua immessa si ritrova nei mulini, nella presa, nel ruscello e, se l’acqua esonda, nel campo. Il simbolo ≈ tiene conto dell’arrotondamento delle quantità mostrate." };
+    case "pesi": {
+      const weights = ["near", "far", "intake"].map((id) =>
+        level.definition.outlets.find((outlet) => outlet.id === id).weight);
+      const [a, b, c] = weights;
+      return { formula: `${f(a, 2)} · ${f(near)} + ${f(b, 2)} · ${f(far)} − ${f(c, 2)} · ${f(captured)} ≈ ${f(result.score)} pt`,
+        text: "Moltiplica il volume di ciascun mulino per il suo peso e somma i contributi. Sottrai il volume alla presa moltiplicato per la penalità." };
+    }
     case "portata": {
       const prior = last.at(-2);
       const rate = result.mills[1].rate;
@@ -74,7 +83,7 @@ export function lesson(level, result, { point, log, attempts = [], last = [] } =
       return { formula: `Σ qᵢ · 0,05 s = ${f(far)} u al mulino lontano`,
         text: "Ogni passo aggiunge un rettangolo di area portata × durata. Sommando le aree ottieni il volume consegnato, l’equivalente discreto dell’integrale della portata." };
     default:
-      return { formula: `P = Vᵥ + 3Vₗ − Vₚ · Migliore: ${f(attempts.length ? Math.max(...attempts, result.score) : result.score)} pt`,
+      return { formula: `${level.free ? "P = Σ (peso · volume) ·" : "P = Vᵥ + 3Vₗ − Vₚ ·"} Migliore: ${f(attempts.length ? Math.max(...attempts, result.score) : result.score)} pt`,
         text: "Posizione e angolo sono le variabili che puoi cambiare per alzare il punteggio, entro il budget. Il record è il migliore risultato che hai osservato finora." };
   }
 }

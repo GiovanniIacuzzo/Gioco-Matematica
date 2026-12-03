@@ -1,6 +1,6 @@
 import { number } from "../core/learning.mjs";
 
-export function drawChart(canvas, samples, mode, attempts) {
+export function drawChart(canvas, samples, mode, attempts, eventTime) {
   const ratio = window.devicePixelRatio || 1;
   const { width, height } = canvas.getBoundingClientRect();
   if (!width || !height) return;
@@ -69,8 +69,18 @@ export function drawChart(canvas, samples, mode, attempts) {
     context.setLineDash(i ? [5, 3] : []);
     context.stroke();
   }
+  if (Number.isFinite(eventTime)) {
+    const marker = x + eventTime / 12 * distance;
+    context.setLineDash([3, 3]);
+    context.strokeStyle = "#ffb5a2";
+    context.beginPath();
+    context.moveTo(marker, 8);
+    context.lineTo(marker, y);
+    context.stroke();
+    context.setLineDash([]);
+  }
   const last = samples.at(-1);
   canvas.setAttribute("aria-label", last
-    ? `A ${number(last.time)} secondi: vicino ${number(last[series[0]])}, lontano ${number(last[series[1]])} ${mode === "volume" ? "unità" : "unità al secondo"}`
+    ? `A ${number(last.time)} secondi: vicino ${number(last[series[0]])}, lontano ${number(last[series[1]])} ${mode === "volume" ? "unità" : "unità al secondo"}${Number.isFinite(eventTime) ? `. Evento a ${number(eventTime, 2)} secondi` : ""}`
     : "Grafico dei mulini. Avvia la prova per misurare portata e volume.");
 }

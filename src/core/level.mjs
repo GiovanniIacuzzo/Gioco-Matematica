@@ -6,6 +6,22 @@ function require(condition, message) {
   if (!condition) throw new RangeError(message);
 }
 
+function bedTexture(x, y, { seed, scale, amplitude, flipX, flipY, width, height, shift = 0 }) {
+  const gx = (flipX ? width - (x - shift) : x - shift) / scale;
+  const gy = (flipY ? height - y : y) / scale;
+  const left = Math.floor(gx);
+  const top = Math.floor(gy);
+  const smooth = (fraction) => fraction * fraction * (3 - 2 * fraction);
+  const u = smooth(gx - left);
+  const v = smooth(gy - top);
+  const value = (xi, yi) => {
+    const n = Math.imul(xi ^ seed, 374761393) ^ Math.imul(yi, 668265263);
+    return (Math.imul(n ^ (n >>> 13), 1274126177) >>> 0) / 4294967296 - 0.5;
+  };
+  return amplitude * ((1 - v) * ((1 - u) * value(left, top) + u * value(left + 1, top)) +
+    v * ((1 - u) * value(left, top + 1) + u * value(left + 1, top + 1)));
+}
+
 export function compileLevel(definition) {
   const level = structuredClone(definition);
   const { width, height, cellSize, step, steps, maxLogs, log, terrain, source, outlets, hydraulics } = level;
@@ -15,6 +31,9 @@ export function compileLevel(definition) {
   require(Number.isInteger(maxLogs) && maxLogs >= 0 && positive(log.length) &&
     positive(log.width) && Number.isFinite(log.angle), "Specifiche dei tronchi non valide");
   require(positive(hydraulics.cellArea) && positive(hydraulics.conductance), "Parametri idraulici non validi");
+  require(hydraulics.inertia === undefined || nonnegative(hydraulics.inertia) && hydraulics.inertia < 1,
+    "Inerzia non valida");
+  require(hydraulics.overtopDepth === undefined || positive(hydraulics.overtopDepth), "Altezza di sormonto non valida");
 
   const inside = ({ x, y }) => nonnegative(x) && x < width && nonnegative(y) && y < height;
   require(terrain.length > 0, "Terreno mancante");
@@ -23,6 +42,11 @@ export function compileLevel(definition) {
       (from.x !== to.x || from.y !== to.y) && positive(radius), "Geometria del terreno non valida");
   }
 
+  if (level.bedTexture) {
+    const { seed, scale, amplitude } = level.bedTexture;
+    require(Number.isInteger(seed) && positive(scale) && nonnegative(amplitude), "Rumore del fondo non valido");
+  }
+  const texture = level.bedTexture && { ...level.bedTexture, width, height };
   const cols = width / cellSize;
   const rows = height / cellSize;
   const bed = Array.from({ length: cols * rows }, (_, i) => {
@@ -37,7 +61,8 @@ export function compileLevel(definition) {
         elevation = Math.min(elevation, from.bed + t * (to.bed - from.bed));
       }
     }
-    return elevation === Infinity ? null : elevation;
+    if (elevation === Infinity) return null;
+    return texture ? elevation + bedTexture(x, y, texture) : elevation;
   });
 
   function cellsFor(fixture) {
@@ -51,8 +76,14 @@ export function compileLevel(definition) {
     return Object.freeze(cells);
   }
 
-  require(positive(source.rate), "Portata della sorgente non valida");
-  source.cells = cellsFor(source);
+  level.sources = [source, ...(level.tributaries ?? [])];
+  for (const entry of level.sources) {
+    require(positive(entry.rate), "Portata della sorgente non valida");
+    entry.cells = cellsFor(entry);
+  }
+  for (const zone of level.forbidden ?? []) {
+    require(inside(zone) && positive(zone.radius), "Zona interdetta non valida");
+  }
   const ids = new Set();
   for (const outlet of outlets) {
     require(typeof outlet.id === "string" && outlet.id && !ids.has(outlet.id) && positive(outlet.rate) &&

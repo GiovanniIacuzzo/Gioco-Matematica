@@ -59,6 +59,11 @@ export function createSound() {
     },
     play(cue) {
       if (!enabled || !context || !master) return;
+      if (cue === "creak") [145, 131].forEach((value, i) => note(value, i * 0.075, 0.15, 0.05, "triangle"));
+      if (cue === "collapse") [98, 76].forEach((value, i) => note(value, i * 0.055, 0.21, 0.17, "triangle"));
+      if (cue === "storm") note(64, 0, 0.7, 0.16, "triangle");
+      if (cue === "tick") note(425, 0, 0.12, 0.12);
+      if (cue === "loss") [290, 195].forEach((value, i) => note(value, i * 0.13, 0.36, 0.12, "triangle"));
       if (cue === "wood") note(120, 0, 0.16, 0.15, "triangle");
       if (cue === "star") [392, 523.25].forEach((value, i) => note(value, i * 0.10, 0.25, 0.13));
       if (cue === "win") [392, 493.88, 587.33, 783.99].forEach((value, i) => note(value, i * 0.12, 0.35, 0.12, "triangle"));

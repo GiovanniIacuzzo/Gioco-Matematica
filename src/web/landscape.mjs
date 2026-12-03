@@ -32,7 +32,8 @@ export function createLandscape(context, level, width, height, chapter = 0) {
   const plants = [];
   const { cols, rows } = level.grid;
   const cellIndex = (x, y) => Math.max(0, Math.min(rows - 1, y)) * cols + Math.max(0, Math.min(cols - 1, x));
-  const fixtures = [level.source, ...level.outlets];
+  const fixtures = [...level.sources, ...level.outlets];
+  const grove = chapter === 1 ? [22, 21] : [34, 24];
 
   for (let py = 0; py < height; py += 1) {
     for (let px = 0; px < width; px += 1) {
@@ -57,11 +58,15 @@ export function createLandscape(context, level, width, height, chapter = 0) {
         land.data[i * 4 + 1] = color[1] * (chapter === 2 ? 0.82 : 0.92);
         land.data[i * 4 + 2] = color[2] * (chapter === 2 ? 1.10 : 0.87);
       }
+      if (chapter === 2 && bank > 41 && coarse > 0.64 && (py < height * 0.24 || py > height * 0.77)) {
+        const snow = fine > 0.42 ? [167, 180, 176] : [126, 145, 145];
+        land.data.set(snow, i * 4);
+      }
       land.data[i * 4 + 3] = 255;
 
       if (bank > 40 && px > 16 && px < width - 16 && py > 18 && py < height - 14 &&
-          px % 34 === 0 && py % 24 === 0 && fine > 0.22) {
-        plants.push({ px, py, size: fine > 0.63 ? 10 : 5, seed: coarse });
+          px % grove[0] === 0 && py % grove[1] === 0 && fine > 0.22) {
+        plants.push({ px, py, size: fine > 0.63 ? (chapter === 1 ? 12 : 10) : 5, seed: coarse });
       }
 
       const shore = bank > -5 && bank < 2;
@@ -89,7 +94,7 @@ export function createLandscape(context, level, width, height, chapter = 0) {
     land.data.set(color, (y * width + x) * 4);
   }
   for (const { px, py, size, seed } of plants) {
-    const crown = chapter === 2 ? [46, 75, 67] : chapter === 1 ? [88, 104, 49] : [47, 94, 62];
+    const crown = chapter === 2 ? [46, 75, 67] : chapter === 1 ? [55, 94, 54] : [47, 94, 62];
     for (let y = -size; y <= size; y += 1) {
       for (let x = -size; x <= size; x += 1) {
         const d = Math.hypot(x, y * 1.2);

@@ -1,7 +1,7 @@
 import { pixelSize } from "./landscape.mjs";
 
 export function locateFixtures(level) {
-  return [level.source, ...level.outlets].map((node) => {
+  return [...level.sources, ...level.outlets].map((node) => {
     const reach = level.terrain.find(({ from, to }) => {
       const end = node.kind ? to : from;
       return end.x === node.x && end.y === node.y;
@@ -103,7 +103,7 @@ function drawSpring(context, node, rate, time, wetPixel) {
   }
 }
 
-export function paintFixtures(context, fixtures, { time, turn, rates, sourceRate, wetPixel }) {
+export function paintFixtures(context, fixtures, { time, turn, rates, sourceRate, wetPixel, labels = true }) {
   for (const node of fixtures) {
     const { x, y, id, label, kind } = node;
     const rate = rates.get(id) ?? 0;
@@ -115,8 +115,9 @@ export function paintFixtures(context, fixtures, { time, turn, rates, sourceRate
     } else if (kind === "capture") {
       drawIntake(context, node, rate, turn.get(id) ?? 0, wetPixel);
     } else {
-      drawSpring(context, node, sourceRate, time, wetPixel);
+      drawSpring(context, node, sourceRate > 0 ? node.rate : 0, time, wetPixel);
     }
+    if (!labels) continue;
     const caption = kind === "mill" ? `${label} ×${node.weight}` : label;
     const labelY = y + (kind === "capture" ? (y > 140 ? -22 : 29) : -25);
     context.font = "bold 9px system-ui, sans-serif";

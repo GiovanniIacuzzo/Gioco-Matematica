@@ -14,6 +14,10 @@ export function witnesses(module) {
   const seed = seeds[module.id];
   if (!cache.has(seed)) cache.set(seed, generateChallenge(seed));
   const { one, two, three } = cache.get(seed);
+  if (module.id === "portata") return [one.placement, two.placement, [
+    { ...module.definition.log, x: 466.657, y: 293.114, angle: 1.48298 },
+    { ...module.definition.log, x: 551.775, y: 342.236, angle: 0.08973 }
+  ]];
   return [one, two, three].filter((trial) => trial && trial.placement.length <= module.definition.maxLogs)
     .map(({ placement }) => placement);
 }
