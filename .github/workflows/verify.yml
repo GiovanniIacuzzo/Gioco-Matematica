@@ -40,6 +40,8 @@ jobs:
             node tools/questions-check.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
             node tools/diorama-check.mjs
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
+            node tools/phase-screenshots.mjs "$RUNNER_TEMP/ruscello-screenshots/percorso" --title --journey --diorama --world
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,4 +1,4 @@
-import { labEquations, math } from "./math-display.mjs";
+import { labEquations, math, sampleText } from "./math-display.mjs";
 import { number } from "../core/learning.mjs";
 
 const experiments = {
@@ -161,6 +161,36 @@ function meshes(first, second, third, result) {
 export function createLaboratory($) {
   let worker, latest, pending, sequence = 0;
   let kind = "tank";
+  let replica, drawn, loading = false;
+  const supportsScene = () => ["wall", "lake"].includes(kind);
+  async function renderReplica() {
+    if (!supportsScene() || !latest || !worker) return;
+    if (!replica && !loading) {
+      loading = true;
+      const owner = worker;
+      try {
+        const { createDiorama } = await import("./diorama.mjs");
+        if (worker === owner) replica = createDiorama($("lab-diorama"), { compact: true });
+      } catch {
+        // The numerical planimetry remains available.
+      } finally {
+        loading = false;
+      }
+    }
+    if (!replica || !supportsScene() || !latest || latest === drawn) return;
+    $("lab-diorama-shell").hidden = false;
+    replica.use(latest, kind === "wall" && $("lab-wall").checked ? latest.log : null);
+    drawn = latest;
+  }
+
+  $("lab-lens").addEventListener("click", () => {
+    const on = $("lab-lens").getAttribute("aria-pressed") !== "true";
+    $("lab-lens").setAttribute("aria-pressed", String(on));
+    replica?.lens(on);
+    $("lab-sample").textContent = on ? "Tocca una cella o premi Invio per misurarla." : "";
+  });
+  $("lab-diorama").addEventListener("model-sample", ({ detail }) => { $("lab-sample").textContent = sampleText(detail); });
+
   function table(groups) {
     $("lab-orders").replaceChildren(...groups.map(({ label, grid, benchmark, rows }) => {
       const t = document.createElement("table");
@@ -208,6 +238,7 @@ export function createLaboratory($) {
   function choose() {
     kind = $("lab-kind").value;
     latest = null;
+    $("lab-diorama-shell").hidden = true;
     $("lab-orders").replaceChildren();
     const item = experiments[kind];
     $("lab-slider-label").hidden = !item.knob;
@@ -250,6 +281,7 @@ export function createLaboratory($) {
         else $("lab-measure").textContent = `Errore ${exp(latest.error)}${kind === "tank" ? " m" : " (L¹)"}${kind === "dam"
           ? ` · bilancio ${exp(latest.massError)} m³ · CFL massimo ${number(latest.cflPeak, 3)}` : ""}`;
         paint();
+        renderReplica();
       });
       worker.addEventListener("error", () => { $("lab-measure").textContent = "Il Worker del Laboratorio non risponde."; });
       choose();
@@ -259,6 +291,11 @@ export function createLaboratory($) {
       clearTimeout(pending);
       worker?.terminate();
       worker = null;
+      replica?.destroy();
+      replica = drawn = null;
+      $("lab-lens").setAttribute("aria-pressed", "false");
+      $("lab-sample").textContent = "";
+      $("lab-diorama-shell").hidden = true;
     }
   };
 }

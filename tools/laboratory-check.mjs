@@ -8,6 +8,7 @@ page.on("pageerror", (error) => errors.push(error.message));
 try {
   await page.goto(base);
   await page.getByRole("button", { name: "Gioca" }).click();
+  await page.locator("#tools-menu summary").click();
   await page.getByRole("button", { name: "Apri il Laboratorio" }).click();
   const kind = page.locator("#lab-kind");
   const measured = page.locator("#lab-measure");
@@ -24,6 +25,11 @@ try {
   await kind.selectOption("wall");
   await measured.getByText(/CFL massimo/).waitFor();
   assert.match(await page.locator("#lab-equation annotation").textContent(), /al tronco/);
+  const scene = page.locator("#lab-diorama[data-diorama=ready]");
+  await scene.waitFor();
+  await page.locator("#lab-lens").click();
+  await scene.press("Enter");
+  assert.match(await page.locator("#lab-sample").textContent(), /Cella.*η/);
   await page.locator("#lab-wall").uncheck();
   assert.doesNotMatch(await page.locator("#lab-equation annotation").textContent(), /al tronco/);
   await kind.selectOption("lake");
@@ -37,6 +43,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
   await page.locator("#trail-button").click();
+  await page.locator("#tools-menu summary").click();
   await page.getByRole("button", { name: "Apri il Laboratorio" }).click();
   await measured.getByText(/quattro raffinamenti/).waitFor();
   assert.deepEqual(errors, []);

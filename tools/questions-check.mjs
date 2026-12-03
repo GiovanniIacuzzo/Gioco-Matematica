@@ -7,8 +7,8 @@ const id = (v) => page.locator("#" + v);
 try {
   await page.goto(base);
   await id("journey-start").click();
-  await page.getByRole("button", { name: "Cosa tenere" }).click();
-  const confirm = page.getByRole("button", { name: "Verifica la previsione" });
+  await page.getByRole("button", { name: "Cosa tenere", exact: true }).click();
+  const confirm = page.locator("#journey-verify");
   await confirm.click();
   assert.match(await id("journey-days").textContent(), /3 di 3/);
   assert.match(await id("journey-feedback").textContent(), /formato/);
@@ -24,7 +24,9 @@ try {
   assert.match(await id("journey-days").textContent(), /2 di 3/);
   await id("journey-options").locator("input").nth(0).check();
   await confirm.click();
-  await page.getByText(/Previsione verificata/).waitFor();
+  await page.getByText(/Risposta corretta/).waitFor();
+  assert.match(await id("journey-days").textContent(), /2 di 3/);
+  assert.equal(await id("journey-feedback").getAttribute("data-tone"), "correct");
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
 } finally {
   await browser.close();

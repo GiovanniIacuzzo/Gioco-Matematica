@@ -46,7 +46,7 @@ const hero = loadHero($, () => {
 });
 let screen = "home";
 const laboratory = createLaboratory($);
-const modelJourney = createJourney({ $, progress, save: () => saveProgress(progress), openScreen: () => show("journey"), leave: openTrail, cue: (kind) => sound.play(kind) });
+const modelJourney = createJourney({ $, progress, save: () => saveProgress(progress), openScreen: () => show("journey"), cue: (kind) => sound.play(kind) });
 let card, level, game, map, displayed, dry, baseCard;
 let history = [], redo = [], samples = [], attempts = [];
 const inputState = { selected: -1, point: null, candidate: null, keyboard: false };
@@ -843,10 +843,27 @@ $("laboratory-button").addEventListener("click", () => {
   laboratory.open();
   $("laboratory-title").focus();
 });
-$("journey-start").addEventListener("click", () => modelJourney.entry());
+function openJourney() {
+  stopRunner();
+  cancelGeneration();
+  abandonPreview();
+  clearGesture();
+  modelJourney.entry();
+}
+
+$("journey-start").addEventListener("click", openJourney);
 $("play-button").addEventListener("click", openTrail);
-$("trail-button").addEventListener("click", () => screen === "journey" ? modelJourney.entry() : openTrail());
+$("trail-button").addEventListener("click", openJourney);
 $("class-button").addEventListener("click", openClass);
+$("tools-menu").addEventListener("click", (event) => {
+  if (event.target.closest("button")) $("tools-menu").open = false;
+});
+$("tools-menu").addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    $("tools-menu").open = false;
+    $("tools-menu").querySelector("summary").focus();
+  }
+});
 $("notebook-button").addEventListener("click", () => openBook($, progress, [...campaign, ...progress.master.custom]));
 $("close-book").addEventListener("click", () => $("book").close());
 $("result-book").addEventListener("click", () => { $("result-dialog").close(); openBook($, progress, [...campaign, ...progress.master.custom]); });

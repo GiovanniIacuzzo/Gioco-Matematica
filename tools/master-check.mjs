@@ -7,7 +7,8 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 const id = (value) => page.locator("#" + value);
 async function master(pin) {
-  await page.getByRole("button", { name: "Pannello insegnante" }).click();
+  await page.locator("#tools-menu summary").click();
+  await page.locator("#master-button").click();
   if (await id("master-pin").isVisible()) {
     await id("master-pin").fill(pin);
     await page.getByRole("button", { name: "Entra" }).click();
@@ -15,7 +16,8 @@ async function master(pin) {
 }
 try {
   await page.goto(base);
-  await page.getByRole("button", { name: "Gioca" }).click();
+  await page.locator("#tools-menu summary").click();
+    await page.locator("#play-button").click();
   await master("0000");
   assert.match(await id("master-status").textContent(), /errato/);
   await id("master-pin").fill("2468");
@@ -61,10 +63,12 @@ try {
   assert.equal(await id("timer").evaluate((timer) => timer.value), 0);
   await id("lesson-step").click();
   await page.waitForFunction(() => Number(document.querySelector("#timer").value) === 0.05);
-  await id("trail-button").click();
+  await page.locator("#tools-menu summary").click();
+  await id("play-button").click();
   await page.getByRole("button", { name: "Sorgente spostata" }).click();
   assert.equal(await id("level-title").textContent(), "Sorgente spostata");
-  await id("trail-button").click();
+  await page.locator("#tools-menu summary").click();
+  await id("play-button").click();
   await master("2468");
   await id("master-tab-data").click();
   await id("master-reset-kind").selectOption("book");
@@ -79,7 +83,8 @@ try {
   await page.getByRole("button", { name: "Cambia PIN" }).click();
   await page.getByText("PIN aggiornato.").waitFor();
   await page.reload();
-  await page.getByRole("button", { name: "Gioca" }).click();
+  await page.locator("#tools-menu summary").click();
+    await page.locator("#play-button").click();
   await master("3579");
   await id("master-body").waitFor();
   assert.deepEqual(errors, []);

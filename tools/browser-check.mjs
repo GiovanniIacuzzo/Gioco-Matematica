@@ -15,7 +15,8 @@ async function sourceRegression(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   try {
     await page.goto(base);
-    await page.getByRole("button", { name: "Gioca" }).click();
+    await page.locator("#tools-menu summary").click();
+    await page.locator("#play-button").click();
     await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
     const map = page.locator("#map");
     const frame = () => page.evaluate(() => new Promise((resolve) =>
@@ -53,7 +54,9 @@ async function sourceRegression(browser) {
     await page.locator("#start").click();
     await page.locator("#forecast-value").fill("5");
     await page.getByRole("button", { name: "Conferma e prova" }).click();
-    await page.getByRole("button", { name: "Apri il sentiero dei livelli" }).click();
+    await page.getByRole("button", { name: "Apri la mappa del viaggio" }).click();
+    await page.locator("#tools-menu summary").click();
+    await page.locator("#play-button").click();
     await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
     assert.match(await page.locator("#days").textContent(), /2 rimaste/);
     assert.ok(!await page.locator("#result-dialog").isVisible(), "La prova interrotta non riapre il dialogo");
@@ -72,7 +75,8 @@ try {
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(base);
     await page.screenshot({ path: `${output}/${label}-titolo.png` });
-    await page.getByRole("button", { name: "Gioca" }).click();
+    await page.locator("#tools-menu summary").click();
+    await page.locator("#play-button").click();
     await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
     await page.screenshot({ path: `${output}/${label}-mappa.png` });
     if (label !== "desktop") {

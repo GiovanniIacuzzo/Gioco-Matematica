@@ -152,7 +152,35 @@ function surfaceGeometry(state, terrain = false) {
   return geo;
 }
 
-export function createDiorama(canvas, { compact = false } = {}) {
+function addWaypoints(world, waypoints) {
+  return waypoints.map(({ x, y, state }, i) => {
+    const label = document.createElement("canvas");
+    label.width = label.height = 96;
+    const context = label.getContext("2d");
+    context.beginPath();
+    context.arc(48, 48, 37, 0, Math.PI * 2);
+    context.fillStyle = state === "current" ? "#ffdfb6" : state === "won" ? "#a4dbbc" : "#254452";
+    context.fill();
+    context.lineWidth = 5;
+    context.strokeStyle = "#f4ead8";
+    context.stroke();
+    context.fillStyle = state === "locked" ? "#f4ead8" : "#17343e";
+    context.font = "700 43px system-ui";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(String(i + 1), 48, 48);
+    const texture = new T.CanvasTexture(label);
+    texture.colorSpace = T.SRGBColorSpace;
+    const marker = new T.Sprite(new T.SpriteMaterial({ map: texture, depthTest: false }));
+    marker.position.set(x, .48, y);
+    marker.scale.set(.32, .32, 1);
+    marker.renderOrder = 8;
+    world.add(marker);
+    return texture;
+  });
+}
+
+export function createDiorama(canvas, { compact = false, waypoints = [] } = {}) {
   let renderer;
   try {
     if (!canvas.getContext("webgl2", { alpha: true, antialias: true })) return null;
@@ -171,6 +199,7 @@ export function createDiorama(canvas, { compact = false } = {}) {
   key.position.set(-3, 5, 3);
   scene.add(key);
   addDecoration(world, !compact);
+  const waypointTextures = addWaypoints(world, waypoints);
 
   const land = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({
     roughness: 1, vertexColors: true, side: T.DoubleSide
@@ -356,6 +385,7 @@ export function createDiorama(canvas, { compact = false } = {}) {
         if (Array.isArray(mesh.material)) mesh.material.forEach((value) => value.dispose());
         else mesh.material?.dispose();
       });
+      waypointTextures.forEach((texture) => texture.dispose());
       renderer.dispose();
 
     }

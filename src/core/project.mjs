@@ -16,6 +16,7 @@ const bed = Float64Array.from(coordinates, ([x, y]) => 0.13 - 0.026 * x + 0.04 *
 const initial = Float64Array.from(coordinates, ([x, y], i) =>
   Math.max(0, 0.19 + 0.54 * Math.exp(-(((x - 0.43) / 0.69) ** 2) - ((y - 1.32) / 0.76) ** 2) - bed[i]));
 const village = coordinates.map(([x, y]) => x >= 2.85 && x <= 3.9 && y >= 0.95 && y <= 1.85);
+const villageArea = village.filter(Boolean).length * area;
 const protection = (depth) => depth.reduce((sum, h, i) => sum + (village[i] ? h * area : 0), 0);
 
 function dataFor(variant) {
@@ -73,5 +74,7 @@ export function calibration(variant = 0) {
 export function projectEstimate(placement, { variant = 0, conductivity = 0.8 } = {}) {
   const obstacle = { ...placement, length: 1.87, width: 0.17 };
   const geometry = dataFor(variant);
-  return { ...geometry, cols, rows, estimate: protection(diffuse2d(conductivity, obstacle, variant)), limit: 0.145 + (variant % 4) * 0.006, obstacle };
+  const depth = diffuse2d(conductivity, obstacle, variant);
+  return { ...geometry, depth, cols, rows, meanDepth: protection(depth) / villageArea, villageArea,
+    limit: 0.145 + (variant % 4) * 0.006, obstacle };
 }

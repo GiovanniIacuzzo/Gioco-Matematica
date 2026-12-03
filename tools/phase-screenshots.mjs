@@ -25,12 +25,21 @@ try {
     }
     if (process.argv.includes("--journey")) {
       await page.locator("#journey-start").click();
-      await page.getByRole("button", { name: "Cosa tenere" }).click();
+      if (process.argv.includes("--world")) {
+        await page.locator(".world-stage canvas[data-diorama=ready]").waitFor();
+        await page.screenshot({path: `${output}/${label}-mappa.png`});
+      }
+      await page.getByRole("button", { name: "Cosa tenere", exact: true }).click();
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await page.screenshot({ path: `${output}/${label}-viaggio.png` });
-      await page.locator("#journey-leave").click();
-    } else await page.getByRole("button", { name: "Gioca" }).click();
+      await page.locator("#tools-menu summary").click();
+      await page.locator("#play-button").click();
+    } else {
+      await page.locator("#tools-menu summary").click();
+      await page.locator("#play-button").click();
+    }
     if (process.argv.includes("--master")) {
+      await page.locator("#tools-menu summary").click();
       await page.getByRole("button", { name: "Pannello insegnante" }).click();
       await page.locator("#master-pin").fill("2468");
       await page.getByRole("button", { name: "Entra" }).click();
@@ -39,11 +48,13 @@ try {
       await page.locator("#master-close").click();
     }
     if (process.argv.includes("--laboratory")) {
+      await page.locator("#tools-menu summary").click();
       await page.getByRole("button", { name: "Apri il Laboratorio" }).click();
       await page.locator("#lab-kind").selectOption("fem");
       await page.getByText(/residuo P1/).waitFor();
       await page.screenshot({ path: `${output}/${label}-laboratorio.png` });
-      await page.locator("#trail-button").click();
+      await page.locator("#tools-menu summary").click();
+      await page.locator("#play-button").click();
     }
     await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

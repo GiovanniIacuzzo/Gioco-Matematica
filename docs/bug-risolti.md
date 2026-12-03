@@ -23,3 +23,11 @@ Screenshot a quattro risoluzioni in [prima](screenshots/fase-1/prima/) e [dopo](
 ## Regressione dell’editor introdotto nella fase 2
 
 Il collaudo Playwright del pannello crea una copia, sposta la sorgente a (92; 250), salva e verifica che la nuova posizione sia nella definizione persistente. Apre poi la mappa risultante dal sentiero. Lo stesso collaudo copre PIN errato e modificato, configurazione, assegnazione stelle, editor, esportazione, conferma di ripristino, modalità lezione e passo singolo dopo il riavvolgimento.
+
+## Unificazione del percorso
+
+- Una risposta corretta conserva i tentativi e ha stato verde. Una risposta errata toglie esattamente un tentativo, anche dopo aver aperto la variante successiva.
+- Il pulsante della risposta usa «Controlla il risultato». La verifica del progetto usa «Verifica la previsione».
+- Il volume previsto si calcola da area e profondità media. Nella tappa del lato chiuso l’equazione risolutiva si rivela dopo la risposta.
+- Il valore del cursore ha una colonna dedicata. Nel grafico del passo di Eulero la soluzione esatta ha la propria scala. Le linee del vecchio sentiero non attraversano più i testi.
+- Con la porta richiesta già occupata, il server ha scelto e stampato una porta libera.

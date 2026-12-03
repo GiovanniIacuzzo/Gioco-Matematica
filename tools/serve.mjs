@@ -1,8 +1,9 @@
+import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 
 const portArgument = process.argv[2] ?? "8000";
-const port = Number(portArgument);
+let port = Number(portArgument);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error("Indica una porta intera tra 1 e 65535.");
   process.exit(1);
@@ -38,10 +39,23 @@ const server = createServer(async (request, response) => {
     response.writeHead(404).end("File non trovato");
   }
 });
+const host = "127.0.0.1";
 server.on("error", (error) => {
-  console.error(error.code === "EADDRINUSE" ? `Porta ${port} in uso. Prova npm start -- ${port + 1}.` : error.message);
+  if (error.code === "EADDRINUSE" && port > 0) {
+    port = 0;
+    server.listen(port, host);
+    return;
+  }
+  console.error(error.message);
   process.exitCode = 1;
 });
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Ruscello: http://localhost:${port}`);
+server.listen(port, host, () => {
+  const url = `http://${host}:${server.address().port}`;
+  console.log(`Ruscello: ${url}`);
+  if (process.env.CI || process.env.RUSCELLO_NO_OPEN || !process.stdout.isTTY) return;
+  const command = { darwin: "open", linux: "xdg-open", win32: "explorer.exe" }[process.platform];
+  if (!command) return;
+  const open = spawn(command, [url], { detached: true, stdio: "ignore" });
+  open.on("error", () => {});
+  open.unref();
 });

@@ -85,3 +85,37 @@ button[aria-pressed="true"] { background: #345d62; }
 }
 @keyframes rise-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
 .diorama-sample { display: block; min-height: 1.5em; color: #d7eee5; font-size: .79rem; text-align: center; }
+
+.tools-menu { position: relative; z-index: 20; }
+.tools-menu summary { cursor: pointer; padding: .6rem .5rem; }
+.tools-menu > div { position: absolute; top: 100%; right: 0; width: max-content; max-width: 90vw; display: grid; gap: .35rem; padding: .6rem; background: #19333f; border: 1px solid #688b8d; border-radius: .7rem; box-shadow: 0 8px 26px #0e222f8f; }
+.tools-menu button { text-align: left; }
+#journey-route { display: block; }
+.world-map { display: grid; gap: 1rem; }
+.world-stage { position: relative; min-width: 0; background: radial-gradient(ellipse at 50% 45%, #6d8d85, #294a58 70%, #1d3746); border-radius: 1rem; overflow: hidden; }
+.world-stage canvas { display: block; width: 100%; height: clamp(245px, 30vw, 430px); touch-action: none; cursor: grab; outline-offset: -6px; }
+.world-stage-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .75rem; background: #1b3842; }
+.world-stage-tools output { color: #ffe4c1; }
+.world-guide { display: flex; gap: .8rem; align-items: center; padding: .75rem 1rem; color: #17333b; background: #f3eadc; border-radius: .85rem; }
+.world-guide p { margin: 0; }
+.world-guide button { margin-left: auto; flex-shrink: 0; }
+.world-stops { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .55rem; }
+.world-stops button { display: grid; grid-template-rows: auto 1fr auto; text-align: left; gap: .35rem; line-height: 1.15; }
+.world-stops small { color: #ffe4b2; }
+.world-stops button[aria-pressed=true] { border-color: #b1e3cc; background: #365e61; }
+#journey-route .world-activities { padding: .85rem; }
+.world-activities > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+#journey-knob-label { grid-template-columns: minmax(0, 1fr) minmax(3.75rem, auto); column-gap: .85rem; }
+#journey-knob-text { grid-column: 1 / -1; }
+#journey-knob { min-width: 0; width: 100%; }
+#journey-knob-value { padding-inline: .5rem; text-align: right; white-space: nowrap; }
+.journey .model-task #journey-feedback[data-tone=correct] { color: #1b6249; font-weight: 700; }
+.journey .model-task #journey-feedback[data-tone=incorrect] { color: #8b3840; }
+.trail-art { display: none; }
+@media (max-width: 670px) {
+  .world-stops { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .world-stops .journey-chapter-art { height: 45px; }
+  .world-guide img { width: 42px; height: 42px; }
+}
+.world-resume { justify-self: start; }
+#lab-diorama-shell { margin: 0 0 1rem; }

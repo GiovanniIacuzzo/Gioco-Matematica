@@ -174,7 +174,7 @@ const levels = [
   })],
   ["neumann", 4, 2, "Il lato chiuso", 4, () => ({
     context: "Il tronco chiude una faccia del modello. L’acqua può scorrere lungo il tronco.",
-    data: "La componente normale al lato è u·n. Il lato è impermeabile.",
+    data: "La profondità accanto alla faccia è 0,20 m. Il flusso per metro di larghezza vale h·(u·n).",
     question: "Quanto vale il flusso di massa attraverso il lato chiuso?", response: numeric(0, "m²/s", 0.005),
     hints: ["Distingui lungo e attraverso.", "La condizione è u·n = 0.", "Il flusso normale vale h·(u·n)."],
     solution: "h·(u·n) = 0. Il modello cambia la condizione al contorno solo sulla parte bloccata.",
@@ -204,11 +204,11 @@ const levels = [
     experiment: "calibration"
   })],
   ["villaggio", 5, 6, "Proteggi il villaggio", 4, () => ({
-    context: "Hai un tronco e tre prove. Il modello semplice ti dà una stima. Saint-Venant verifica il progetto con fondo variabile.",
+    context: "Hai un tronco e tre prove. Il modello semplice ti dà la profondità media nel riquadro. Saint-Venant verifica il progetto con fondo variabile.",
     data: "Il riquadro a valle è il villaggio. Il volume ammesso dipende dalla variante.",
     question: "Quanto volume arriverà nel riquadro con il tronco che hai scelto?",
     response: numeric(0, "m³", 0.025),
-    hints: ["Verifica se il tronco attraversa il flusso o lo costeggia.", "Confronta la stima col volume massimo ammesso.", "Prova a disporre il tronco di traverso prima del riquadro e prevedi il volume dal modello semplice."],
+    hints: ["Verifica se il tronco attraversa il flusso o lo costeggia.", "Moltiplica area e profondità media, poi confronta col limite.", "Prova a disporre il tronco di traverso prima del riquadro e moltiplica i due valori mostrati dal modello semplice."],
     solution: "Il progetto vince se il volume misurato resta entro il limite e la previsione dista al massimo 0,025 m³.",
     experiment: "project"
   })]

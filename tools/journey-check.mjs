@@ -11,7 +11,7 @@ const id = (value) => page.locator("#" + value);
 try {
   await page.goto(base);
   await id("journey-start").click();
-  await page.getByRole("button", { name: "Cosa tenere" }).click();
+  await page.getByRole("button", { name: "Cosa tenere", exact: true }).click();
   await id("journey-hint").click();
   assert.equal(await id("journey-hints").locator("li").count(), 1);
   for (const [index, card] of journey.entries()) {
@@ -31,8 +31,8 @@ try {
     } else {
       await id("journey-number").fill(String(task.response.answer));
     }
-    await page.getByRole("button", { name: "Verifica la previsione" }).click();
-    await page.getByText(/Previsione verificata/).waitFor();
+    await id("journey-verify").click();
+    await page.getByText(/Risposta corretta|Previsione verificata/).waitFor();
     if (index + 1 < journey.length) await id("journey-next").click();
   }
   await id("notebook-button").click();

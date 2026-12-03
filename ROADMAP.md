@@ -1,36 +1,39 @@
-# Roadmap di Ruscello · Il viaggio del modellista
+# Ruscello · un solo gioco
 
-## 1. Bug e affidabilità
-- [x] Confermare avvio locale, Git e screenshot Playwright.
-- [x] Riprodurre e correggere l’occultamento della sorgente.
-- [x] Introdurre schema dei salvataggi e migrazione.
-- [x] Collaudare campagna, Quaderno, cambi di schermata, ridimensionamento e touch. Documentare esito e limiti in `docs/bug-risolti.md`.
+## 1. Struttura e flusso
 
-## 2. Pannello insegnante master
-- [x] PIN locale, ripristini selettivi con conferma, livelli e stelle, configurazione didattica e domande.
-- [x] Editor di mappe persistente, gestione del Quaderno, importazione ed esportazione JSON.
-- [x] Modalità LIM con pausa, passo singolo, rallentamento, riavvolgimento e soluzione.
+- [x] Un solo ingresso Gioca, strumenti nel menu e mappa 3D con sei luoghi.
+- [x] Tutorial iniziale di Nilo per orientarsi, ruotare il plastico e aprire la lente.
+- [ ] Unificare scoperta, esperimenti, missione e Quaderno nel ritmo di ogni capitolo.
+- [ ] Migrare le Sfide dei mulini in missioni Saint-Venant e il Laboratorio in una sandbox 3D.
 
-## 3. Motore e Laboratorio
-- [x] Bacino 0D con ODE; diffusione 1D con differenze finite e volumi finiti; problema stazionario 2D con elementi finiti P1.
-- [x] Saint-Venant 2D nel Laboratorio: ben bilanciato con fondo variabile, fronte asciutto e pareti interne impermeabili. Passo CFL esplicito.
-- [x] Verifiche esponenziale, gaussiana, Ritter/Stoker, lago a riposo, conservazione e ordine misurato su più griglie. Grafici nel Laboratorio.
+## 2. Esperimenti interattivi
 
-## 4. Il viaggio del modellista
-- [x] Sei capitoli in ordine: ipotesi, derivata, integrale, equazioni differenziali, dalle celle alle PDE, calibrazione e progetto finale.
-- [x] Ciclo della modellistica sempre visibile, Quaderno e guida insegnante con soluzioni.
+- [ ] Sostituire le risposte da modulo con azioni sul modello per derivata, integrale, EDO e PDE.
+- [ ] Calibrazione di K e progetto con previsione formulata dal gruppo.
+- [ ] Scarto misurato e stelle, tentativi consumati dagli errori, calcolo spiegato con i dati.
 
-## 5. Domande chiare
-- [x] Dati sul grafico, una sola incognita, formato vincolato, massimo due passaggi e tre aiuti graduali.
-- [x] Calcolo svolto dopo la risposta e revisione per classe 3ª, 4ª e 5ª.
+## 3. Estetica coerente
 
-## 6. Estetica
-- [x] Diorama 3D con superficie h(x,y,t), lente del modellista, formule composte e grafici animati.
-- [x] Identità visiva, mascotte originale, illustrazioni e guida di stile.
+- [ ] Diorama, lente e Nilo in tutte le scene e nei pannelli.
+- [ ] Eventi delle missioni animati e associati alle misure del motore.
+- [ ] Qualità adattiva, vista dall’alto su telefono e guida di stile.
 
-Per ogni fase: test, screenshot Playwright prima/dopo su LIM, desktop, iPad e telefono, verifica visiva, commit e push su `main`.
+## 4. Pulizia
 
-## Collaudo da proseguire in classe
+- [ ] Un motore, un percorso, contenuti separati e moduli sotto le 400 righe.
+- [ ] Galleria compressa da otto immagini al massimo, screenshot completi negli artifact.
+- [x] Avvio locale con ricerca automatica della porta e apertura del browser.
+- [ ] Tre comandi principali e README per insegnanti e sviluppatori.
 
-- [ ] Misurare fluidità e leggibilità su LIM e tablet scolastici reali. Allargare la taratura della nuova campagna con prove osservate in classe.
-- [ ] Verificare contro dati misurati sul campo e una soluzione di Stoker a valle bagnata, oltre al benchmark di Ritter già coperto.
+## 5. Collaudo
+
+- [ ] Playwright dall’apertura al finale su desktop, LIM, iPad e telefono.
+- [ ] Pannello insegnante, revisione matematica e linguistica, regressioni e rapporto.
+
+Ogni fase richiede schermate prima e dopo alle quattro dimensioni, verifica visiva,
+test, commit e push su `main`.
+
+Il primo passaggio conserva l’Archivio dei mulini per i test e per il recupero dei
+progressi. La sostituzione delle sue missioni e della sandbox è il prossimo
+passaggio della Fase 1.

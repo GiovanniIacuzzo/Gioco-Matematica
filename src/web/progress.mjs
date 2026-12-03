@@ -59,7 +59,7 @@ export function migrateProgress(raw) {
         used: Number.isSafeInteger(record.used) ? Math.max(0, Math.min(record.used, 10)) : 0,
         variant: Number.isSafeInteger(record.variant) && record.variant >= 0 ? record.variant : 0
       }]));
-    progress.journey = { records, conductivity: [0.09, 0.3, 0.8].includes(raw.journey.conductivity)
+    progress.journey = { records, tutorial: raw.journey.tutorial === true, conductivity: [0.09, 0.3, 0.8].includes(raw.journey.conductivity)
       ? raw.journey.conductivity : undefined };
   } else delete progress.journey;
   return progress;

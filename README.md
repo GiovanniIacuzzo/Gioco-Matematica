@@ -6,7 +6,7 @@ Un’avventura di matematica per la scuola superiore. Devia l’acqua con i tron
 
 Dopo la pubblicazione, il gioco si apre dal browser su [GitHub Pages](https://giovanniiacuzzo.github.io/Gioco-Matematica/). Gli studenti possono usare il sito statico senza installare nulla. I progressi sono salvati nel browser usato per giocare.
 
-- Seleziona **Gioca** e apri il primo livello sul sentiero. La mappa parte asciutta. Con **Sonda** scegli un’area e scopri per cinque secondi la direzione e la profondità approssimative. I sondaggi sono limitati.
+- Apri **Strumenti → Archivio dei mulini** e scegli un livello. La mappa parte asciutta. Con **Sonda** scegli un’area e scopri per cinque secondi la direzione e la profondità approssimative. I sondaggi sono limitati.
 - Tocca o clicca per posare un tronco. Trascinalo per spostarlo. Usa maniglia, rotellina, due dita sul tronco o **Q/E** per ruotarlo. Nel livello degli angoli scrivi invece l’inclinazione calcolata.
 - Trascina un punto vuoto per spostare la mappa. Allarga o stringi due dita fuori dai tronchi per lo zoom. I pulsanti sotto la scena fanno la stessa cosa. Con la tastiera, le frecce muovono il cursore, **Invio** posa o seleziona e **Alt + frecce** sposta il tronco.
 - Prima della prova scrivi la previsione del gruppo. Alla fine puoi confrontare valore previsto e misurato e vedere errore assoluto e relativo. I tre riconoscimenti premiano il traguardo, il punteggio alto e la previsione precisa. Se il valore misurato è zero, si usa il margine minimo indicato e l’errore relativo non è definito per una previsione diversa da zero.
@@ -17,7 +17,7 @@ Dopo la pubblicazione, il gioco si apre dal browser su [GitHub Pages](https://gi
 
 ### Modalità Classe
 
-Dal sentiero apri **Classe**. Genera o inserisci un codice, scrivi i nomi delle squadre e prepara la classe. Ogni squadra riceve la stessa rete e le stesse condizioni ma ha giornate e sondaggi propri. Il codice si può ricopiare su altri dispositivi. La classifica è locale sul dispositivo e ordina traguardo, punteggio ed errore assoluto. Confronta i grafici dei tentativi e delle previsioni quando le squadre hanno consegnato i turni.
+Apri **Strumenti → Apri classe**. Genera o inserisci un codice, scrivi i nomi delle squadre e prepara la classe. Ogni squadra riceve la stessa rete e le stesse condizioni ma ha giornate e sondaggi propri. Il codice si può ricopiare su altri dispositivi. La classifica è locale sul dispositivo e ordina traguardo, punteggio ed errore assoluto. Confronta i grafici dei tentativi e delle previsioni quando le squadre hanno consegnato i turni.
 
 ## Sviluppo locale
 
@@ -30,7 +30,7 @@ npm run difficulty
 npm start
 ```
 
-Apri [http://localhost:8000](http://localhost:8000). Se la porta è occupata, usa `npm start -- 8001`.
+Il comando stampa l’indirizzo locale e apre il browser da un terminale interattivo. Se la porta richiesta è occupata, ne seleziona una libera. Usa `RUSCELLO_NO_OPEN=1 npm start` per il solo server.
 
 I test riproducono l’intero percorso, le tre stelle di ogni livello, la ripetibilità dei seed, il bilancio, gli incidenti, il codice condiviso e la formattazione. Il [rapporto di difficoltà](DIFFICULTY.md) contiene i risultati per ogni livello. Per il collaudo visivo facoltativo, usa `node tools/browser-check.mjs` mentre il server è avviato con Playwright e Chromium disponibili. Se Playwright è installato fuori dal progetto, imposta `PLAYWRIGHT_MODULE` al percorso del modulo `playwright/index.mjs`. Gli screenshot vanno in `/tmp/ruscello-screenshots` o nella cartella indicata da `RUSCELLO_SCREENSHOTS`.
 
@@ -50,7 +50,7 @@ Vedi [ROADMAP.md](ROADMAP.md) per i collaudi, [DECISIONS.md](DECISIONS.md) per l
 
 ## Pannello insegnante
 
-Dal sentiero apri **Pannello insegnante**. Il PIN iniziale è **2468** e può essere cambiato con un PIN di 4–8 cifre. Il PIN protegge l’accesso dall’uso accidentale sul dispositivo condiviso. I dati sono locali al browser e non richiedono un account.
+Apri **Strumenti → Pannello insegnante**. Il PIN iniziale è **2468** e può essere cambiato con un PIN di 4–8 cifre. Il PIN protegge l’accesso dall’uso accidentale sul dispositivo condiviso. I dati sono locali al browser e non richiedono un account.
 
 Il pannello modifica giornate, durata del timer, aiuti, livello di approfondimento, domanda e tolleranza. Puoi indicare una risposta di riferimento. Il risultato la distingue dalla misura prodotta dal modello. Puoi anche assegnare stelle, aprire un livello già bloccato, modificare una scheda e ripristinare separatamente dati e punteggi. I ripristini e le importazioni di configurazione richiedono conferma.
 
@@ -60,12 +60,12 @@ La modalità lezione è separata dai progressi degli studenti. Durante la dimost
 
 ## Laboratorio numerico
 
-Dal sentiero apri **Laboratorio**. Puoi cambiare il passo del bacino di Eulero, il numero di celle della diffusione, provare un passo fuori soglia, controllare il lago a riposo e confrontare tre discretizzazioni davanti a un tronco obliquo. **Verifiche** ricalcola gli ordini di convergenza con quattro raffinamenti. Il [rapporto numerico](docs/laboratorio-numerico.md) documenta ipotesi e limiti. I livelli precedenti mantengono le proprie regole e il modello usato per calibrarli.
+Apri **Strumenti → Apri il Laboratorio**. Puoi cambiare il passo del bacino di Eulero, il numero di celle della diffusione, provare un passo fuori soglia, controllare il lago a riposo e confrontare tre discretizzazioni davanti a un tronco obliquo. **Verifiche** ricalcola gli ordini di convergenza con quattro raffinamenti. Il [rapporto numerico](docs/laboratorio-numerico.md) documenta ipotesi e limiti. I livelli precedenti mantengono le proprie regole e il modello usato per calibrarli.
 
 ## Il viaggio del modellista
 
-L’ingresso principale apre 22 tappe in sei capitoli, dalle ipotesi alla difesa del villaggio. Il ciclo della modellistica resta in alto e indica l’operazione che stai svolgendo. Ogni tappa dispone di tentativi limitati e fino a tre aiuti. Le risposte verificate entrano nel Quaderno. Le Sfide dei mulini e la Classe restano accessibili dal pulsante secondario.
+**Gioca** apre la mappa 3D con 22 tappe in sei capitoli, dalle ipotesi alla difesa del villaggio. Il ciclo della modellistica resta in alto e indica l’operazione che stai svolgendo. Ogni tappa dispone di tentativi limitati e fino a tre aiuti. Le risposte verificate entrano nel Quaderno. Il menu **Strumenti** raccoglie Laboratorio, Classe, Pannello insegnante e Archivio dei mulini.
 
-Nel finale, usa il parametro K scelto con le misure di calibrazione, sposta il tronco e annota il volume che il modello semplice prevede nel villaggio. La verifica usa il modello di Saint-Venant. Per vincere devono tornare sia il progetto (volume entro il limite) sia la previsione (entro il margine). La [guida per l’insegnante](docs/guida-insegnante.md) raccoglie prerequisiti, domande, soluzioni e condizioni di sconfitta.
+Nel finale, usa il parametro K scelto con le misure di calibrazione, sposta il tronco e moltiplica l’area del riquadro per la profondità media del modello semplice e inserisci la tua previsione in m³. La verifica usa il modello di Saint-Venant. Per vincere devono tornare sia il progetto (volume entro il limite) sia la previsione (entro il margine). La [guida per l’insegnante](docs/guida-insegnante.md) raccoglie prerequisiti, domande, soluzioni e condizioni di sconfitta.
 
 Il titolo e il progetto finale includono un **diorama 3D**. Trascina il plastico o usa le frecce per inclinarlo. Attiva la **Lente del modellista** e tocca una cella, oppure premi Invio, per leggere profondità, quota della superficie e velocità. Su dispositivi senza WebGL resta la planimetria. [Guida di stile](docs/stile.md)

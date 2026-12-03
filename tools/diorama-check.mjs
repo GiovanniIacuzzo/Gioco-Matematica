@@ -24,6 +24,7 @@ try {
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "Gioca" }).click();
+  await page.locator("#tools-menu summary").click();
   await page.locator("#master-button").click();
   await page.locator("#master-pin").fill("2468");
   await page.getByRole("button", { name: "Entra" }).click();
@@ -44,7 +45,7 @@ try {
   });
   await fallback.goto(base);
   await fallback.locator("#journey-start").click();
-  await fallback.getByRole("button", { name: "Cosa tenere" }).click();
+  await fallback.getByRole("button", { name: "Cosa tenere", exact: true }).click();
   await fallback.getByRole("heading", { name: "Cosa tenere", exact: true }).waitFor();
   assert.deepEqual(errors, []);
 } finally {

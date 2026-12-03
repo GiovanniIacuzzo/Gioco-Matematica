@@ -58,3 +58,11 @@
 - Il viaggio e il titolo adottano un plastico tridimensionale e una nuova palette ardesia, turchese e carta chiara. Le sfide precedenti conservano la mappa 2D per compatibilità.
 - La superficie del plastico viene interpolata da z+h del simulatore, con ingrandimento verticale dichiarato. Le animazioni dello shader sono luminose e non cambiano la geometria o i dati numerici.
 - Three.js, KaTeX e i caratteri sono fissati e inclusi nei file statici. La Lente visualizza griglia, flusso e condizione e legge una cella dal plastico. Se manca WebGL resta la planimetria.
+
+## Unificazione del percorso
+
+- Il titolo ha un solo invito a giocare. Gli strumenti per insegnanti e l’archivio dei mulini restano accessibili dal menu durante la migrazione delle missioni. La mappa seleziona il primo capitolo con una tappa da completare e offre un ingresso diretto a quella tappa.
+- Il plastico della mappa riusa il campo calcolato con Saint-Venant e mostra sei indicatori numerati. I pulsanti associati hanno etichette leggibili da tastiera e riportano stato e progressi. Nilo introduce camera, lente e percorso con tre suggerimenti.
+- Ogni errore consuma un tentativo. Il successo lo conserva. Il progetto finale mostra area e profondità media del modello semplificato, così lo studente ricava il volume. Nel caso instabile di Eulero i due grafici usano scale separate per conservare la leggibilità.
+- Il server parte dalla porta richiesta e affida al sistema la scelta di una porta libera se è occupata. Da un terminale interattivo apre il browser, con una variabile esplicita per i collaudi automatici.
+- In Laboratorio, le prove di parete e lago usano lo stesso plastico misurabile del percorso e mantengono le proiezioni numeriche per confrontare i campi e usare il sito senza WebGL.

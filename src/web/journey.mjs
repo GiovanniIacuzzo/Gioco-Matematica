@@ -1,4 +1,4 @@
-import { chapterArt } from "./model-icons.mjs";
+import { renderWorld } from "./world-route.mjs";
 import { journeyEquations, math, sampleText } from "./math-display.mjs";
 import { placementError } from "../core/geometry.mjs";
 import { number } from "../core/learning.mjs";
@@ -27,11 +27,12 @@ export function answerMatches(response, answer, overrideTolerance) {
     Math.abs(answer - response.answer) <= (overrideTolerance ?? response.tolerance) + 1e-10;
 }
 
-export function createJourney({ $, progress, save, openScreen, leave, cue }) {
+export function createJourney({ $, progress, save, openScreen, cue }) {
   let worker, pending, sequence = 0;
   let active, record, task, settings, latest, response, hints = 0, busy = false, practice = false;
   let volatile, clock;
   let diorama, dioramaModel, dioramaToken = 0, lens = false;
+  let disposeWorld;
   const state = () => progress.journey ??= {};
   const records = () => state().records ??= {};
   const visible = () => journey.filter((card) => card.depth <= levelSettings(progress.master.levels[card.id]).depth);
@@ -85,13 +86,14 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
       $("journey-observation").textContent = "";
       if (data.error || !data.result) {
         $("journey-observation").textContent = data.error ?? "Calcolo non disponibile.";
-        if (data.kind === "project") { busy = false; record.used -= 1; persist(); updateDays(); }
+        if (data.kind === "project") { busy = false; updateDays(); }
         return;
       }
       latest = data.result;
       if (data.kind === "calibration") setCalibration(latest);
-      if (data.kind === "estimate") $("journey-observation").textContent =
-        `Stima del modello semplice: ${f(latest.estimate, 3)} m³ · limite ${f(latest.limit, 3)} m³.`;
+      if (data.kind === "estimate") {
+        $("journey-observation").textContent = `Area del riquadro ${f(latest.villageArea, 3)} m² · profondità media nel modello ${f(latest.meanDepth, 3)} m · limite ${f(latest.limit, 3)} m³.`;
+      }
       if (data.kind === "chain") $("journey-observation").textContent =
         `Errore contro la gaussiana ${exp(latest.error)}. La griglia usa ${latest.cells} celle.`;
       if (data.kind === "project") {
@@ -173,7 +175,7 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
     let plot = task.plot;
     const experiment = task.experiment;
     const secondary = $("journey-secondary");
-    secondary.hidden = experiment !== "fundamental" || !(record.won || record.used >= settings.days);
+    secondary.hidden = experiment !== "stability" && (experiment !== "fundamental" || !(record.won || record.used >= settings.days));
     if (experiment === "secant") {
       const x = points(4);
       const h = (t) => 0.8 + 0.6 * t - 0.08 * t ** 2 + 0.015 * (t - 2) ** 3;
@@ -197,8 +199,10 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
       const q = stable ? 0 : initial + 0.4;
       const k = stable ? 2 : 1;
       const x = Array.from({ length: 9 }, (_, i) => i * value);
-      plot = graph(x, { Eulero: x.map((_, i) => q / k + (initial - q / k) * (1 - k * value) ** i),
-        Esatta: x.map((t) => q / k + (initial - q / k) * Math.exp(-k * t)) });
+      const numerical = x.map((_, i) => q / k + (initial - q / k) * (1 - k * value) ** i);
+      const exact = x.map((t) => q / k + (initial - q / k) * Math.exp(-k * t));
+      plot = graph(x, stable ? { Eulero: numerical } : { Eulero: numerical, Esatta: exact });
+      if (stable) linePlot(secondary, graph(x, { "Soluzione esatta · scala propria": exact }));
       $("journey-observation").textContent = `Fattore di aggiornamento ${f(1 - k * value, 3)}.`;
     } else if (experiment === "cascade") {
       const x = points(4);
@@ -212,7 +216,7 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
       plot = graph(latest.x, { "Celle": latest.values, Gaussiana: latest.reference }, "Posizione (m)");
     } else if (experiment === "boundary" && latest) {
       projectPlot(canvas, latest.log, latest, false);
-      $("journey-observation").textContent = "Parete attiva: u·n = 0 sulle frazioni chiuse.";
+      $("journey-observation").textContent = record.won ? "Parete attiva: u·n = 0 sulle frazioni chiuse." : "Ruota il tronco e osserva le frecce vicino alla parete.";
       return;
     } else if (experiment === "mesh" && latest) { meshPlot(canvas, latest); return; }
     else if (experiment === "project") {
@@ -244,12 +248,14 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
 
   function finish(ok, details = "") {
     busy = false;
+    if (!ok) record.used += 1;
     record.awaiting = !ok;
-    const message = ok ? `Previsione verificata. ${details}`.trim()
+    const success = task.experiment === "project" ? "Previsione verificata." : "Risposta corretta.";
+    const message = ok ? `${success} ${details}`.trim()
       : `${record.used >= settings.days ? "Tentativi esauriti." : "Risposta da rivedere."} ${details}`.trim();
     const reference = settings.answer === null ? "" : ` Riferimento assegnato dal docente: ${f(settings.answer, 4)}.`;
     const explanation = task.solution + reference;
-    record.feedback = { message, explanation };
+    record.feedback = { message, explanation, tone: ok ? "correct" : "incorrect" };
     delete record.deadline;
     if (ok) {
       record.won = true;
@@ -258,8 +264,10 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
       if (task.experiment === "calibration" && latest?.best && !practice) state().conductivity = latest.best.conductivity;
     }
     if (!ok) cue?.("loss");
+    if (active.id === "mod-neumann") $("journey-equation").hidden = false;
     $("journey-solution").textContent = explanation;
     $("journey-solution").hidden = false;
+    $("journey-feedback").dataset.tone = record.feedback.tone;
     $("journey-feedback").textContent = message;
     persist();
     updateDays();
@@ -281,7 +289,6 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
       const seconds = Math.max(0, Math.ceil((record.deadline - Date.now()) / 1000));
       $("journey-clock").textContent = `${seconds} s per rispondere`;
       if (seconds === 0) {
-        record.used += 1;
         finish(false, "Tempo scaduto.");
       }
     };
@@ -296,33 +303,27 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
     sequence += 1;
     clearTimeout(pending);
     active = null;
-    $("journey-title").textContent = "Indice del viaggio";
+    $("journey-title").textContent = "Mappa del viaggio";
     $("journey-room").hidden = true;
     $("journey-route").hidden = false;
-    $("journey-cycle").replaceChildren(...modelCycle.map((name) => {
-      const li = document.createElement("li"); li.textContent = name; return li;
-    }));
+    $("journey-cycle").hidden = true;
+    $("journey-route-button").hidden = true;
     const all = visible();
-    $("journey-route").replaceChildren(...journeyChapters.map((chapter, i) => {
-      const section = document.createElement("section");
-      const heading = document.createElement("h2");
-      heading.textContent = `${i + 1}. ${chapter}`;
-      section.append(chapterArt(i), heading);
-      for (const card of all.filter(({ chapter }) => chapter === i)) {
-        const index = all.indexOf(card);
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = `${records()[card.id]?.won ? "✓ " : ""}${card.name}`;
-        button.disabled = !progress.master.all && !records()[card.id]?.won && index > 0 && !records()[all[index - 1].id]?.won;
-        button.addEventListener("click", () => open(card));
-        section.append(button);
-      }
-      return section;
-    }));
+    const unlocked = (card) => {
+      const index = all.indexOf(card);
+      return progress.master.all || records()[card.id]?.won || index === 0 || records()[all[index - 1].id]?.won;
+    };
+    disposeWorld?.();
+    disposeWorld = renderWorld($("journey-route"), journeyChapters, all, records(), unlocked, open,
+      !state().tutorial, () => { state().tutorial = true; save(); });
     $("journey-title").focus();
   }
 
   function open(card, demonstration = false) {
+    disposeWorld?.();
+    disposeWorld = null;
+    $("journey-cycle").hidden = false;
+    $("journey-route-button").hidden = false;
     discardDiorama();
     sequence += 1;
     clearTimeout(pending);
@@ -351,6 +352,7 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
     $("journey-data").textContent = task.data;
     $("journey-question").textContent = task.question;
     $("journey-number").value = "";
+    $("journey-feedback").dataset.tone = record.feedback?.tone ?? (record.won ? "correct" : "");
     $("journey-feedback").textContent = record.feedback?.message ?? "";
     $("journey-observation").textContent = "";
     $("journey-format").textContent = "";
@@ -368,7 +370,7 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
     $("journey-plot").hidden = false;
     $("journey-project-controls").hidden = task.experiment !== "project";
     const equation = journeyEquations[task.experiment] ?? journeyEquations[card.id];
-    $("journey-equation").hidden = !equation;
+    $("journey-equation").hidden = !equation || (active.id === "mod-neumann" && !record.feedback);
     if (equation) math($("journey-equation"), equation);
     $("journey-number-label").hidden = !task.response;
     $("journey-figure-caption").textContent = task.experiment === "project" ? "Planimetria del tratto a valle"
@@ -389,6 +391,7 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
       send("estimate", 0);
       loadDiorama();
     }
+    $("journey-verify").textContent = task.experiment === "project" ? "Verifica la previsione" : "Controlla il risultato";
     if (task.response) setResponse(task.response);
     if (["calibration", "chain", "boundary", "mesh"].includes(task.experiment)) send(task.experiment, $("journey-knob").valueAsNumber);
     updateDays();
@@ -398,7 +401,6 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
   }
 
   $("journey-route-button").addEventListener("click", route);
-  $("journey-leave").addEventListener("click", leave);
   $("journey-next").addEventListener("click", () => {
     const cards = visible();
     const next = cards[cards.indexOf(active) + 1];
@@ -470,9 +472,6 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
         return;
       }
     }
-    record.used += 1;
-    persist();
-    updateDays();
     if (task.experiment === "project") {
       busy = true;
       volatile = { answer };
@@ -493,17 +492,17 @@ export function createJourney({ $, progress, save, openScreen, leave, cue }) {
     entry() { openScreen(); setup(); route(); },
     open,
     close() {
+      disposeWorld?.();
+      disposeWorld = null;
       discardDiorama();
       stopClock();
       sequence += 1;
       clearTimeout(pending);
-      if (busy && record) { record.used -= 1; persist(); }
       busy = false;
       latest = null;
       active = null;
       worker?.terminate();
       worker = null;
-    },
-    leave
+    }
   };
 }

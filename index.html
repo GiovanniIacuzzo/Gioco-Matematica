@@ -12,8 +12,14 @@
 </head>
 <body>
   <header class="topbar">
-    <button id="trail-button" class="brand" type="button" aria-label="Apri il sentiero dei livelli"><span aria-hidden="true">≋</span> Ruscello</button>
+    <button id="trail-button" class="brand" type="button" aria-label="Apri la mappa del viaggio"><span aria-hidden="true">≋</span> Ruscello</button>
     <div class="top-actions">
+      <details id="tools-menu" class="tools-menu"><summary>Strumenti</summary><div>
+        <button id="laboratory-button" type="button">Apri il Laboratorio</button>
+        <button id="class-button" type="button">Apri classe</button>
+        <button id="master-button" type="button">Pannello insegnante</button>
+        <button id="play-button" type="button">Archivio dei mulini</button>
+      </div></details>
       <button id="notebook-button" type="button">Quaderno</button>
       <button id="audio-button" type="button" aria-pressed="false">Audio spento</button>
       <button id="fullscreen" type="button" aria-label="Schermo intero" title="Schermo intero">⛶</button>
@@ -34,8 +40,7 @@
         <h1 id="title">Ruscello</h1>
         <p>Leggi il fiume, scrivi un modello e proteggi il villaggio. Ogni previsione si verifica con un esperimento.</p>
         <div class="hero-guide"><img src="./src/web/nilo.svg" alt="" width="58" height="58"><span><strong>Nilo</strong> · Prima un’ipotesi, poi misuriamo.</span></div>
-        <div class="hero-actions"><button id="journey-start" class="primary" type="button">Il viaggio del modellista <span aria-hidden="true">→</span></button>
-        <button id="play-button" type="button">Gioca <span aria-hidden="true">· Sfide dei mulini</span></button></div>
+        <div class="hero-actions"><button id="journey-start" class="primary" type="button">Gioca <span aria-hidden="true">→</span></button></div>
       </div>
     </section>
 
@@ -46,13 +51,7 @@
         <label><input id="teacher" type="checkbox"> Modalità insegnante</label>
       </div>
       <div id="chapters"></div>
-      <div class="free-card"><div><h2>Laboratorio</h2><p>Confronta le equazioni con soluzioni note, cambia il passo e osserva le pareti.</p></div><button id="laboratory-button" type="button">Apri il Laboratorio</button></div>
-      <div class="master-link"><button id="master-button" type="button">Pannello insegnante</button></div>
       <div id="custom-levels" class="custom-levels"></div>
-      <div class="free-card">
-        <div><h2>Modalità classe</h2><p>Una mappa per tutte le squadre. Passatevi il dispositivo a fine turno.</p></div>
-        <button id="class-button" type="button">Apri classe</button>
-      </div>
       <div class="free-card">
         <div><h2>Sfida libera</h2><p id="free-note">Si apre completando il secondo capitolo.</p></div>
         <button id="free-button" type="button">Nuova sfida</button>
@@ -63,7 +62,7 @@
       <header class="journey-head">
         <p class="eyebrow">Il viaggio del modellista</p>
         <h1 id="journey-title" tabindex="-1"></h1>
-        <div class="journey-navigation"><button id="journey-route-button" type="button">Indice del viaggio</button><button id="journey-leave" type="button">Sfide e laboratorio</button></div>
+        <div class="journey-navigation"><button id="journey-route-button" type="button">Mappa del viaggio</button></div>
       </header>
       <ol id="journey-cycle" class="model-cycle" aria-label="Ciclo della modellistica"></ol>
       <div id="journey-route" hidden></div>
@@ -101,7 +100,7 @@
                 <label id="journey-number-label"><span class="sr-only">Risposta numerica</span><input id="journey-number" inputmode="decimal" autocomplete="off"><span id="journey-unit"></span></label>
                 <p id="journey-format"></p>
               </fieldset>
-              <button type="submit" class="primary">Verifica la previsione</button>
+              <button id="journey-verify" type="submit" class="primary">Controlla il risultato</button>
               <button id="journey-hint" type="button">Chiedi un aiuto</button>
               <button id="journey-teacher-solution" type="button" aria-pressed="false" hidden>Mostra soluzione in lezione</button>
             </form>
@@ -138,6 +137,13 @@
       <p class="formula" id="lab-equation"></p>
       <p id="lab-guide"></p>
       <output id="lab-measure" role="status"></output>
+      <figure id="lab-diorama-shell" class="world-stage" hidden>
+        <canvas id="lab-diorama" tabindex="0" aria-label="Plastico del campo calcolato"></canvas>
+        <div class="world-stage-tools">
+          <button id="lab-lens" type="button" aria-pressed="false">Lente del modellista</button>
+          <output id="lab-sample"></output>
+        </div>
+      </figure>
       <div id="lab-figures">
         <figure><canvas id="lab-plot" role="img"></canvas><figcaption id="lab-caption"></figcaption></figure>
         <figure id="lab-compare" hidden><canvas id="lab-plot-2" role="img"></canvas><figcaption>Differenze finite · ostacolo a scalini</figcaption></figure>
