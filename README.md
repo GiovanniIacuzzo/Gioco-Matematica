@@ -4,7 +4,7 @@ Un’avventura di matematica per la scuola superiore. Devia l’acqua con i tron
 
 ## Giocare
 
-Dopo la pubblicazione, il gioco si apre dal browser su [GitHub Pages](https://giovanniacuzzo.github.io/Gioco-Matematica/). Gli studenti possono usare il sito statico senza installare nulla. I progressi sono salvati nel browser usato per giocare.
+Dopo la pubblicazione, il gioco si apre dal browser su [GitHub Pages](https://giovanniiacuzzo.github.io/Gioco-Matematica/). Gli studenti possono usare il sito statico senza installare nulla. I progressi sono salvati nel browser usato per giocare.
 
 - Seleziona **Gioca** e apri il primo livello sul sentiero. La mappa parte asciutta. Con **Sonda** scegli un’area e scopri per cinque secondi la direzione e la profondità approssimative. I sondaggi sono limitati.
 - Tocca o clicca per posare un tronco. Trascinalo per spostarlo. Usa maniglia, rotellina, due dita sul tronco o **Q/E** per ruotarlo. Nel livello degli angoli scrivi invece l’inclinazione calcolata.
