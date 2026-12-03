@@ -14,9 +14,12 @@ export type Action =
   | { action: "field"; value: number }
   | { action: "gate" | "drain"; value?: undefined };
 
+export type PlaybackSpeed = 1 | 2 | 4;
+
 export type Request =
   | { kind: "start"; id: number; value: string }
-  | { kind: "tick" | "hero"; id: number }
+  | { kind: "tick" | "hero" | "pause"; id: number }
+  | { kind: "run"; id: number; speed: PlaybackSpeed }
   | ({ kind: "action"; id: number } & Action);
 
 export interface RenderField {
@@ -48,10 +51,11 @@ export interface Frame {
   gate: boolean;
   release: boolean;
   irrigation: number;
+  stepMs?: number;
   result: { won: boolean; reason: string; time: number } | null;
 }
 
-type GameKind = Exclude<Request["kind"], "hero">;
+type GameKind = Exclude<Request["kind"], "hero" | "run" | "pause">;
 export type Response =
   | { kind: "hero"; id: number; result: RenderField }
   | { kind: GameKind; id: number; result: Frame }

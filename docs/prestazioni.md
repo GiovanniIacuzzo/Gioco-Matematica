@@ -1,0 +1,23 @@
+# Orologio e rendering
+
+La partita consuma campioni da 0,125 s nel Worker con un accumulatore
+alimentato da `performance.now()`. Il passo CFL interno è distinto dal
+campione visualizzato. In pausa, l’orologio resta fermo. Lo stesso ciclo
+gestisce velocità ×1, ×2 e ×4. Il browser riceve al più un fotogramma per
+sveglia del Worker, anche quando il Worker recupera più campioni.
+
+La geometria dell’acqua conserva gli attributi tra stati della stessa griglia.
+Si interpolano quota e profondità. Il materiale calcola le normali visive
+senza ricalcolo lato CPU. Le frecce condividono una mesh istanziata. Le
+decorazioni fisse condividono una geometria per materiale. Il limite
+del rapporto pixel si abbassa al crescere dei fotogrammi lenti.
+
+Con `?debug=1` il gioco espone fps, picco, costo per campione da 0,125 s e
+numero di celle. `node tools/performance-check.mjs` controlla orologio,
+pausa e velocità e stampa i tempi. `RUSCELLO_REFERENCE_PERF=1` applica la
+soglia di 33 ms in una postazione di riferimento.
+
+Su Chromium locale a 1280 × 800 per il mulino, un campione di 2,52 s reali
+ha avanzato 2,50 s simulati, a 59,6 fps con picco 33,4 ms. La sonda del
+Worker mostrava 3,2 ms per campione in quel punto. Il picco supera la soglia
+richiesta e la misura su hardware scolastico resta aperta.

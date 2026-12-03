@@ -72,8 +72,11 @@ export function house(parent, x, z, size, base) {
   parent.add(group);
 }
 
+const leaves = [0x508781, 0x83a371].map((color) => new T.MeshStandardMaterial({ color, roughness: .92, flatShading: true }));
+const rockMaterial = [0xadc2ae, 0x829b91].map((color) => new T.MeshStandardMaterial({ color, roughness: 1, flatShading: true }));
+
 function tree(parent, x, y, z, scale, young) {
-  const bough = new T.MeshStandardMaterial({ color: young ? 0x83a371 : 0x508781, roughness: .92, flatShading: true });
+  const bough = leaves[Number(young)];
   const group = new T.Group();
   group.position.set(x, y, z);
   group.scale.setScalar(scale);
@@ -110,7 +113,7 @@ export function addDecoration(world, banked) {
   }
   for (let i = 0; i < 13; i += 1) {
     const stone = new T.Mesh(new T.DodecahedronGeometry(.075 + .03 * (i % 3)),
-      new T.MeshStandardMaterial({ color: i % 2 ? 0x829b91 : 0xadc2ae, roughness: 1, flatShading: true }));
+      rockMaterial[i % 2]);
     stone.position.set(-2.01 + (i % 3) * .079, .13 + (i % 2) * .07, -.76 + .115 * i);
     stone.rotation.set(.27 * i, .55 * i, .22);
     world.add(stone);
@@ -150,7 +153,7 @@ export function surfaceGeometry(state, terrain = false) {
   geo.setAttribute("flowAmount", new T.Float32BufferAttribute(flow, 1));
   if (terrain) geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
-  geo.computeVertexNormals();
+  if (terrain) geo.computeVertexNormals();
   return geo;
 }
 

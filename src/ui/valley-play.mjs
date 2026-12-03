@@ -8,10 +8,12 @@ import { drawTrace, fmt } from "./valley-trace.mjs";
 export function createPlay($, { onEnd, lesson, cue }) {
   const canvas = $("valley-scene"), fallback = $("valley-flat");
   const toolIds = ["view-camera", "view-log", "view-stake"];
-  let worker, scene, level, state, timer, replay, epoch = 0, pending = false;
-  let running = false, rapid = false, model = false, tool, angle, actions, prediction, ghost, history;
+  let worker, scene, level, state, replay, epoch = 0, pending = false;
+  let running = false, speed = 1, model = false, tool, angle, actions, prediction, ghost, history;
   let rotationTimer;
   let stakes = [], stage = 0, coarseWorker, coarseId = 0;
+  const debug = $("simulation-debug");
+  debug.hidden = !new URLSearchParams(location.search).has("debug");
   const isDrain = () => Boolean(level?.structures.drain?.openPerS);
   const isGate = () => Boolean(level?.structures.inletGate);
   const isFields = () => Boolean(level?.structures.fields);
@@ -27,11 +29,13 @@ export function createPlay($, { onEnd, lesson, cue }) {
   }
 
   function clock() {
-    clearTimeout(timer);
     $("round-play").textContent = state?.result ? "Risultato" : running ? "Pausa" : state?.reading.time ? "Riprendi" : "Avvia";
-    if (running && !pending && !model && !state?.result) {
-      timer = setTimeout(() => send("tick"), rapid ? 155 : 1400);
-    }
+  }
+
+  function run(enabled) {
+    running = enabled;
+    worker?.postMessage({ id: epoch, kind: running ? "run" : "pause", speed });
+    clock();
   }
 
   function send(kind, action, value) {
@@ -91,7 +95,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
     if (!state || state.result || level.chapter !== 2) return;
     model = force;
     if (model) {
-      running = false;
+      run(false);
       useTool("view-camera");
       narrate(level.cue);
       const time = $("model-time");
@@ -145,6 +149,10 @@ export function createPlay($, { onEnd, lesson, cue }) {
     if (data.kind === "tick") pending = false;
     if (data.error) { running = false; narrate("La valle si è fermata. Riapri il luogo."); clock(); return; }
     state = data.result;
+    if (!debug.hidden && state.stepMs != null) {
+      const stats = scene?.stats();
+      debug.textContent = `${fmt(stats?.fps ?? 0,1)} fps · ${fmt(stats?.maxFrameMs ?? 0,1)} ms picco · ${fmt(state.stepMs,2)} ms/campione · ${state.field.cols * state.field.rows} celle`;
+    }
     if (data.kind === "start" || data.kind === "tick") history.push(state);
     render(state);
     if (model) updateProjection();
@@ -240,16 +248,20 @@ export function createPlay($, { onEnd, lesson, cue }) {
   $("round-play").addEventListener("click", () => {
     if (!state) return;
     if (state.result) { if (!$("round-result").open) $("round-result").showModal(); return; }
-    toggleModel(false); running = !running; clock();
+    toggleModel(false); run(!running);
   });
-  $("round-step").addEventListener("click", () => { if (!pending) { toggleModel(false); running = false; clock(); send("tick"); } });
+  $("round-step").addEventListener("click", () => { if (!pending) { toggleModel(false); run(false); send("tick"); } });
   $("round-fast").addEventListener("click", () => {
-    rapid = !rapid; $("round-fast").setAttribute("aria-pressed", String(rapid)); clock();
+    speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+    $("round-fast").textContent = `×${speed}`;
+    $("round-fast").setAttribute("aria-label", `Velocità ${speed} per uno. Premi per cambiare`);
+    $("round-fast").setAttribute("aria-pressed", String(speed > 1));
+    if (running) run(true);
   });
 
   function close() {
     epoch += 1;
-    clearTimeout(timer); clearTimeout(rotationTimer); rotationTimer = null; stopProjection(); clearInterval(replay);
+    clearTimeout(rotationTimer); rotationTimer = null; stopProjection(); clearInterval(replay);
     worker?.terminate(); worker = null;
     scene?.destroy(); scene = null;
     state = null; running = false;
@@ -259,7 +271,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
     async open(next) {
       close();
       const opening = epoch;
-      level = next; pending = rapid = model = false; stage = actions = 0; angle = Math.PI / 2; stakes = [];
+      level = next; pending = model = false; speed = 1; stage = actions = 0; angle = Math.PI / 2; stakes = [];
       prediction = null; history = [];
       $("game-title").textContent = level.name;
       $("game-chapter").textContent = level.chapter === 1 ? "01 · Guardare l’acqua" : "02 · La pendenza";
@@ -271,9 +283,12 @@ export function createPlay($, { onEnd, lesson, cue }) {
       $("model-window").value = 8; $("model-horizon").value = 12;
       $("lens-action").textContent = "◈ Modello";
       $("lens-action").setAttribute("aria-pressed", "false");
+      $("round-fast").textContent = "×1";
+      $("round-fast").setAttribute("aria-label", "Velocità normale. Premi per cambiare");
       $("round-fast").setAttribute("aria-pressed", "false");
       $("valley-goals").replaceChildren();
       $("round-clock").textContent = "0 s";
+      $("round-clock").dataset.time = "0";
       math($("model-equation"), String.raw`\eta_\text{futuro}\approx\eta_\text{ora}+\text{salita}\cdot\Delta t`);
       showControls();
       const { createDiorama } = await import("../render/diorama.mjs");

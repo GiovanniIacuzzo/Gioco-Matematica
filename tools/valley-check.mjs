@@ -33,6 +33,7 @@ async function trial(level, win, size = viewport) {
       await page.locator(".world-resume").click();
     } else {
       await teacher(page);
+      if (win && solutions[level.id].at > 0) await id("master-lesson").check();
       await id("master-level").selectOption(level.id);
       await id("master-play").click();
     }
@@ -48,10 +49,11 @@ async function trial(level, win, size = viewport) {
       await scene.click({ position: { x: bounds.width * .61, y: bounds.height * .53 } });
       await clickAction();
     }
-    await id("round-fast").click();
-    await id("round-play").click();
     if (win && witness.at > 0) {
-      await page.waitForFunction((at) => Number(document.querySelector("#round-clock").textContent.replace(",", ".").split(" ")[0]) >= at - .03, witness.at);
+      for (let tick = 1; tick <= Math.round(witness.at / .125); tick += 1) {
+        await id("round-step").click();
+        await page.waitForFunction(time => Number(document.querySelector("#round-clock").dataset.time) >= time, tick * .125);
+      }
       if (level.chapter === 2) {
         await id("lens-action").click();
         await id("ghost-play").click();
@@ -59,7 +61,6 @@ async function trial(level, win, size = viewport) {
         if (level.teaching.forecast === "recent") {
           const time = await id("round-clock").textContent();
           await id("model-gate").click();
-          await page.getByText(/griglia grossa…|28×14 celle/).first().waitFor();
           await page.getByText(/28×14 celle/).waitFor();
           assert.equal(await id("round-clock").textContent(), time);
           await id("ghost-play").click();
@@ -67,10 +68,12 @@ async function trial(level, win, size = viewport) {
         }
         await page.screenshot({path: `${output}/${level.id}-modello.png`});
         await id("lens-action").click();
-        await clickAction();
-        await id("round-play").click();
-      } else await clickAction();
+      }
+      await clickAction();
     }
+    await id("round-fast").click();
+    await id("round-fast").click();
+    await id("round-play").click();
     await id("round-result").waitFor({ timeout: 35000 });
     assert.equal(await id("round-result").getAttribute("data-won"), String(win),
       `${name}: ${await id("result-reason").textContent()}`);

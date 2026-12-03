@@ -41,6 +41,7 @@ jobs:
           npm run check
           node tools/laboratory-check.mjs
           node tools/screenshots.mjs
+          node tools/performance-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

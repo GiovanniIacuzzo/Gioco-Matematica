@@ -145,7 +145,7 @@ export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning 
 
   return {
     setObstacles,
-    until(target, { cfl = 0.40, fixedStep } = {}) {
+    until(target, { cfl = 0.40, fixedStep, borrowed = false } = {}) {
       if (!Number.isFinite(target) || target < time || !Number.isFinite(cfl) || cfl <= 0 ||
           fixedStep !== undefined && (!Number.isFinite(fixedStep) || fixedStep <= 0)) {
         throw new RangeError("Tempo o passo non valido.");
@@ -156,13 +156,15 @@ export function shallowWater({ cols, rows, dx, dy = dx, gravity = 9.81, manning 
         advance(dt);
         cflPeak = Math.max(cflPeak, dt * rate);
       }
-      return this.snapshot();
+      return this.snapshot(borrowed);
     },
-    snapshot() {
+    snapshot(borrowed = false) {
       const mass = volume();
+      // The Worker can synchronously pack borrowed arrays before advancing again.
+      const copy = (array) => borrowed ? array : array?.slice();
       return { cols, rows, time, steps, cflPeak, mass, added, massError: mass - initial - added,
-        exchanged: exchanged?.slice(), depth: h.slice(), momentumX: mx.slice(), momentumY: my.slice(), bed: z.slice(),
-        east: east.slice(), south: south.slice() };
+        exchanged: copy(exchanged), depth: copy(h), momentumX: copy(mx), momentumY: copy(my), bed: copy(z),
+        east: copy(east), south: copy(south) };
     }
   };
 }

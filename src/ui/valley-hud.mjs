@@ -25,6 +25,7 @@ export function renderHUD($, level, frame, prediction, model) {
     if (level.flour) labels.push(badge("⚙ Ruota e farina", r.water[0], level.flour, r.water[0] >= level.flour ? "Sacco pieno" : "In carica"));
     if (level.reserve) labels.push(badge("◫ Riserva", r.reserve, level.reserve, r.reserve >= level.reserve ? "Riserva pronta" : "In carica"));
     $("valley-goals").replaceChildren(...labels);
+    $("round-clock").dataset.time = String(r.time);
     $("round-clock").textContent = `${fmt(r.time,1)} s`;
     $("gate-action").textContent = frame.gate ? "Chiudi la paratoia" : "Apri la paratoia";
     $("drain-action").textContent = frame.release ? "Chiudi lo scarico" : "Apri lo scarico";

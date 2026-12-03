@@ -18,8 +18,10 @@ visivo, commit e push su main.
 - [x] Documentazione matematica e grafico della convergenza.
 
 ## 3. Prestazioni
-- [ ] Accumulatore in tempo reale, campioni trasferibili e interpolazione.
-- [ ] Buffer permanenti, frecce istanziate, qualità adattiva, debug e test dei fotogrammi.
+- [x] Accumulatore nel Worker a ×1, ×2 e ×4, campioni trasferibili e interpolazione.
+- [x] Buffer dell’acqua persistenti, frecce istanziate, decorazioni raggruppate e risoluzione adattiva.
+- [x] Debug nascosto e misura in Chromium con prova automatica dell’orologio.
+- [ ] Rispettare e ripetere il limite di 33 ms su una postazione fissata.
 
 ## 4. Gioco e chiarezza
 - [ ] Ritardi, costi e strategie automatiche su ogni livello.

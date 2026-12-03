@@ -8,7 +8,7 @@ export const interval = .125;
 export { projectReading };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export function makeValley(level) {
+export function makeValley(level, { borrowed = false } = {}) {
   const grid = heightmap(level.map);
   const { cols, rows, dx, bed } = grid;
   const { log: canLog, stakes: canMeasure, inletGate, fields, drain: outlet } = level.structures;
@@ -27,12 +27,12 @@ export function makeValley(level) {
       stakes: stakes.map((at) => state.depth[point(at)]), water: [...water], flow,
       reserve: inlet.reduce((sum, i) => sum + state.exchanged[i], 0) };
   }
-  let state = model.snapshot();
+  let state = model.snapshot(borrowed);
   history.push(measure(state));
   function step() {
     if (result) return view();
     const before = state.time;
-    state = model.until(Math.min(level.duration, before + interval));
+    state = model.until(Math.min(level.duration, before + interval), { borrowed });
     water = outlets.map((cells) => cells.reduce((sum, i) => sum - state.exchanged[i], 0));
     flow = (water[0] - previous[0]) / (state.time - before);
     previous = water;

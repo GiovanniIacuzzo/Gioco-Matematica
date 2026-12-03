@@ -83,3 +83,5 @@
 - Pages riusa la build prodotta dalla verifica. L’installazione delle dipendenze riguarda sviluppo e CI, mentre il gioco pubblicato resta statico.
 - La lente distingue il piano della proiezione locale da una simulazione spaziale esplicita. Il piano usa lo stesso valore della retta. La griglia grossa usa il riferimento della partita in un Worker separato e applica soltanto lì la chiusura ipotetica.
 - Il porting C++ include griglia, flussi, SSP-RK2, contorni e benchmark. Si mantiene il riferimento JavaScript nelle partite finché il backend WASM e la taratura della valle non superano un collaudo congiunto.
+- Il tempo di gioco avanza nel Worker a ×1, ×2 o ×4. Le registrazioni dei test usano il passo singolo per riprodurre le mosse a istanti esatti e un collaudo distinto verifica le tre velocità reali.
+- La geometria live conserva attributi e indici finché non cambia la griglia. Il software di riferimento per i limiti FPS deve essere misurato in una postazione fissata. I runner condivisi registrano i tempi e verificano l’orologio.
