@@ -221,3 +221,19 @@ dialog::backdrop { background: #071712b0; }
 .team-forecast span { height: 3px; border-radius: 2px; }
 .team-forecast .predicted { background: #e9c380; }
 .team-forecast .actual { background: #b0e3c3; }
+
+.master-link { margin: 0 0 .75rem; }
+.master-link button { min-height: 36px; font-size: .85rem; }
+.custom-levels { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .75rem; }
+#master fieldset { display: grid; gap: .45rem; margin: .65rem 0; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+#master label { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+#master input:not([type="checkbox"]), #master select, #master textarea { min-width: 0; max-width: 100%; padding: 5px; background: var(--shadow); color: var(--ink); border: 1px solid var(--line); }
+#master textarea { width: min(100%, 32ch); }
+#master input[type="number"] { width: 8ch; }
+#master-status { display: block; color: var(--gold); }
+#editor-box { display: grid; gap: .4rem; }
+#editor-map { display: block; width: 100%; background: var(--shadow); touch-action: none; }
+#master { width: min(760px, calc(100% - 24px)); }
+.master-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
+#master-rules fieldset { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; }
+#master-rules fieldset label:has(textarea) { grid-column: 1 / -1; }

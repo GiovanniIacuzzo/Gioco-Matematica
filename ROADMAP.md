@@ -7,9 +7,9 @@
 - [x] Collaudare campagna, Quaderno, cambi di schermata, ridimensionamento e touch. Documentare esito e limiti in `docs/bug-risolti.md`.
 
 ## 2. Pannello insegnante master
-- [ ] PIN locale, ripristini selettivi con conferma, livelli e stelle, configurazione didattica e domande.
-- [ ] Editor di mappe persistente, gestione del Quaderno, importazione ed esportazione JSON.
-- [ ] Modalità LIM con pausa, passo singolo, rallentamento, riavvolgimento e soluzione.
+- [x] PIN locale, ripristini selettivi con conferma, livelli e stelle, configurazione didattica e domande.
+- [x] Editor di mappe persistente, gestione del Quaderno, importazione ed esportazione JSON.
+- [x] Modalità LIM con pausa, passo singolo, rallentamento, riavvolgimento e soluzione.
 
 ## 3. Motore e Laboratorio
 - [ ] Bacino 0D con ODE; diffusione 1D con differenze finite e volumi finiti; problema stazionario 2D con elementi finiti P1.

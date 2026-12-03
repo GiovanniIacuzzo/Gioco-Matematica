@@ -14,6 +14,14 @@ try {
       hasTouch: ["telefono", "ipad"].includes(label) });
     await page.goto(base);
     await page.getByRole("button", { name: "Gioca" }).click();
+    if (process.argv.includes("--master")) {
+      await page.getByRole("button", { name: "Pannello insegnante" }).click();
+      await page.locator("#master-pin").fill("2468");
+      await page.getByRole("button", { name: "Entra" }).click();
+      await page.locator("#master-body").waitFor();
+      await page.screenshot({ path: `${output}/${label}-insegnante.png` });
+      await page.locator("#master-close").click();
+    }
     await page.getByRole("button", { name: /Un punto sul fiume/ }).click();
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.screenshot({ path: `${output}/${label}.png` });

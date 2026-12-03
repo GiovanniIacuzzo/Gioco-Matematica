@@ -27,3 +27,10 @@
 - Il nome e il rilievo della sorgente vengono disegnati come riferimenti permanenti sopra gli ostacoli. Il sondaggio controlla la visibilità dell’acqua simulata, senza poter cancellare il riferimento geografico.
 - Lo schema 3 mantiene la chiave di archiviazione già usata. Migra singoli record, protegge i dati validi dagli errori vicini e lascia intatto un salvataggio scritto da una versione futura.
 - Playwright è uno strumento di collaudo installato fuori dal gioco. Gli screenshot di ogni fase usano gli stessi quattro formati e la riduzione del movimento per rendere il confronto ripetibile.
+
+## Il viaggio del modellista · Fase 2
+
+- Il pannello usa un PIN locale modificabile. L’apertura in modalità lezione crea una sessione dimostrativa separata, che non spende le giornate degli studenti e non assegna loro stelle.
+- I testi e le risposte personalizzati sono dati, mai codice HTML. Un riferimento del docente compare accanto al risultato idraulico effettivo, senza sostituire i volumi o il punteggio del motore.
+- L’editor parte da una copia dichiarativa. Lo spostamento di una sorgente o di un’uscita aggiorna i raccordi con la stessa coordinata. Il motore valida la mappa prima del salvataggio.
+- Le soluzioni visibili in lezione derivano da disposizioni già provate nel simulatore. Una mappa personale può essere aperta anche senza una soluzione didattica predefinita.

@@ -47,3 +47,13 @@ Il modello usa una rete di celle, con uno o due ingressi e prelievi a capacità 
 Il punteggio somma i volumi pesati, con i coefficienti dichiarati nel livello. La mappa introduttiva usa 1 per il vicino, 3 per il lontano e −1 per la presa. La quota percentuale didattica usa come denominatore l’acqua consegnata ai due mulini. La fase di calibrazione di Sfida libera prova più disposizioni in un Web Worker, confronta i risultati entro il budget e conserva un seed di riserva.
 
 Vedi [ROADMAP.md](ROADMAP.md) per i collaudi, [DECISIONS.md](DECISIONS.md) per le scelte di prodotto e [CREDITS.md](CREDITS.md) per gli asset.
+
+## Pannello insegnante
+
+Dal sentiero apri **Pannello insegnante**. Il PIN iniziale è **2468** e può essere cambiato con un PIN di 4–8 cifre. Il PIN protegge l’accesso dall’uso accidentale sul dispositivo condiviso. I dati sono locali al browser e non richiedono un account.
+
+Il pannello modifica giornate, durata del timer, aiuti, livello di approfondimento, domanda e tolleranza. Puoi indicare una risposta di riferimento. Il risultato la distingue dalla misura prodotta dal modello. Puoi anche assegnare stelle, aprire un livello già bloccato, modificare una scheda e ripristinare separatamente dati e punteggi. I ripristini e le importazioni di configurazione richiedono conferma.
+
+In **Editor mappa** scegli una mappa, seleziona la sorgente o un’uscita e spostala col puntatore o con le coordinate. I raccordi del letto seguono il punto spostato. Salva la mappa con un nome per trovarla sul sentiero dopo aver ricaricato la pagina. **Esporta JSON** conserva sul file configurazione, mappe, Quaderno e progressi.
+
+La modalità lezione è separata dai progressi degli studenti. Durante la dimostrazione consente pausa, un passo del simulatore, velocità ridotta e riavvolgimento all’inizio della stessa prova. Nei livelli della campagna può sovrapporre una disposizione verificata. Per mostrare una mappa personale senza una soluzione automatica basta aprirla dal pannello.

@@ -1,3 +1,5 @@
+import { masterSettings } from "../core/master.mjs";
+
 export const progressKey = "ruscello-percorso-v1";
 export const progressVersion = 3;
 
@@ -15,7 +17,7 @@ function cleanRecord(record, keepPredictionStar) {
   if (object(record.season)) {
     const { used, probes, variant, deadline, help } = record.season;
     if ([used, probes, variant].every((n) => Number.isSafeInteger(n) && n >= 0)) {
-      next.season = { used: Math.min(3, used), probes: Math.min(6, probes), variant,
+      next.season = { used: Math.min(10, used), probes: Math.min(6, probes), variant,
         deadline: finite(deadline) && deadline > 0 ? deadline : 0, help: help === true };
     } else delete next.season;
   } else delete next.season;
@@ -32,13 +34,13 @@ function cleanRecord(record, keepPredictionStar) {
 }
 
 export function migrateProgress(raw) {
-  const empty = { schemaVersion: progressVersion, levels: {}, teacher: false };
+  const empty = { schemaVersion: progressVersion, levels: {}, teacher: false, master: masterSettings(null) };
   if (!object(raw) || (raw.schemaVersion ?? 0) > progressVersion) return empty;
   const keepPredictionStar = raw.rules === 2 || (raw.schemaVersion ?? 0) >= 3;
   const levels = object(raw.levels) ? Object.fromEntries(Object.entries(raw.levels)
     .filter(([id]) => /^[a-z][a-z0-9-]*$/.test(id))
     .map(([id, record]) => [id, cleanRecord(record, keepPredictionStar)])) : {};
-  const progress = { ...raw, ...empty, levels, teacher: raw.teacher === true };
+  const progress = { ...raw, ...empty, levels, teacher: raw.teacher === true, master: masterSettings(raw.master) };
   delete progress.rules;
   const classroom = raw.classroom;
   if (object(classroom) && typeof classroom.code === "string" && object(classroom.config) &&

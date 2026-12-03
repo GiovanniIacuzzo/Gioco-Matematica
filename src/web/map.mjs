@@ -296,6 +296,11 @@ export function createMap(canvas, level, chapter = 0, labels = true) {
       const { log, invalid } = scene.candidate;
       drawLog(pixels, log, invalid ? "#ff8e76" : "#c8fe9a", invalid);
     }
+    for (const log of scene.tools?.solution ?? []) {
+      pixels.globalAlpha = 0.65;
+      drawLog(pixels, log, "#d4fca6", false);
+      pixels.globalAlpha = 1;
+    }
     paintLandmarks(pixels, fixtures, labels);
     if (scene.state.events?.some(({ kind }) => kind === "surge")) {
       pixels.fillStyle = "#273c6b37";

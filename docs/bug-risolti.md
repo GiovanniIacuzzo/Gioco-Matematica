@@ -19,3 +19,7 @@ Campagna completa, rotazione con maniglia e con calcolo, attivazione della sonda
 L’editor delle mappe è previsto nella fase 2. Il suo flusso di salvataggio e ricaricamento farà parte dei test di quella fase.
 
 Screenshot a quattro risoluzioni in [prima](screenshots/fase-1/prima/) e [dopo](screenshots/fase-1/dopo/).
+
+## Regressione dell’editor introdotto nella fase 2
+
+Il collaudo Playwright del pannello crea una copia, sposta la sorgente a (92; 250), salva e verifica che la nuova posizione sia nella definizione persistente. Apre poi la mappa risultante dal sentiero. Lo stesso collaudo copre PIN errato e modificato, configurazione, assegnazione stelle, editor, esportazione, conferma di ripristino, modalità lezione e passo singolo dopo il riavvolgimento.

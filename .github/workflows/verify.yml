@@ -30,6 +30,8 @@ jobs:
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
           RUSCELLO_SCREENSHOTS="$RUNNER_TEMP/ruscello-screenshots" \
             node tools/browser-check.mjs
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs" \
+            node tools/master-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

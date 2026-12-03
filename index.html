@@ -36,6 +36,8 @@
         <label><input id="teacher" type="checkbox"> Modalità insegnante</label>
       </div>
       <div id="chapters"></div>
+      <div class="master-link"><button id="master-button" type="button">Pannello insegnante</button></div>
+      <div id="custom-levels" class="custom-levels"></div>
       <div class="free-card">
         <div><h2>Modalità classe</h2><p>Una mappa per tutte le squadre. Passatevi il dispositivo a fine turno.</p></div>
         <button id="class-button" type="button">Apri classe</button>
@@ -99,6 +101,13 @@
             <button id="zoom-in" type="button" aria-label="Aumenta lo zoom">+</button>
             <button id="zoom-fit" type="button">Mappa intera</button>
           </div>
+          <div id="lesson-tools" class="tools" hidden aria-label="Controlli della lezione">
+            <button type="button" id="lesson-pause">Pausa</button>
+            <button type="button" id="lesson-step">Un passo</button>
+            <button type="button" id="lesson-slow" aria-pressed="false">¼ velocità</button>
+            <button type="button" id="lesson-rewind">Riavvolgi</button>
+            <button type="button" id="lesson-solution" aria-pressed="false">Mostra soluzione</button>
+          </div>
           <progress id="timer" max="12" value="0" aria-label="Tempo trascorso" hidden></progress>
         </div>
       </div>
@@ -125,6 +134,91 @@
       </details>
     </section>
   </main>
+
+  <dialog id="master" aria-labelledby="master-title">
+    <div class="panel">
+      <div class="book-top"><h2 id="master-title">Pannello insegnante</h2><button id="master-close" type="button">Chiudi</button></div>
+      <form id="master-login">
+        <label>PIN <input id="master-pin" type="password" inputmode="numeric" autocomplete="off" required></label>
+        <button type="submit">Entra</button>
+      </form>
+      <output id="master-status" role="status"></output>
+      <div id="master-body" hidden>
+        <fieldset><legend>Accesso e livelli</legend>
+          <label><input id="master-all" type="checkbox"> Sblocca tutto sul sentiero</label>
+          <form id="master-pin-form"><label>Nuovo PIN <input id="master-new-pin" type="password" inputmode="numeric" autocomplete="new-password" required></label><button type="submit">Cambia PIN</button></form>
+          <label>Livello <select id="master-level"></select></label>
+          <button id="master-play" type="button">Apri in modalità lezione</button>
+        </fieldset>
+        <nav class="master-tabs" aria-label="Sezioni insegnante">
+          <button type="button" id="master-tab-rules" aria-controls="master-rules-pane" aria-pressed="true">Regole</button>
+          <button type="button" id="master-tab-data" aria-controls="master-data-pane" aria-pressed="false">Dati</button>
+          <button type="button" id="master-tab-map" aria-controls="master-map-pane" aria-pressed="false">Editor</button>
+        </nav>
+        <div id="master-rules-pane">
+        <form id="master-rules"><fieldset><legend>Regole e domanda del livello</legend>
+          <label>Giornate <input id="master-days" type="number" min="1" max="10" required></label>
+          <label><input id="master-timer" type="checkbox"> Avvia il timer automaticamente</label>
+          <label>Durata (s) <input id="master-seconds" type="number" min="10" max="600" required></label>
+          <label><input id="master-aids" type="checkbox"> Consenti sondaggi e aiuti</label>
+          <label>Tolleranza (%) <input id="master-tolerance" type="number" min="0" max="100" step="any" required></label>
+          <label>Approfondimento <select id="master-depth"><option value="3">3ª</option><option value="4">4ª</option><option value="5">5ª</option></select></label>
+          <label>Domanda personalizzata <textarea id="master-question" maxlength="280" rows="2"></textarea></label>
+          <label>Risposta di riferimento facoltativa <input id="master-answer" type="number" step="any"></label>
+          <button type="submit">Salva regole</button>
+        </fieldset></form>
+        </div>
+        <div id="master-data-pane" hidden>
+        <form id="master-stars-form"><fieldset><legend>Stelle</legend>
+          <label><input id="master-star-0" type="checkbox"> Traguardo</label>
+          <label><input id="master-star-1" type="checkbox"> Oro</label>
+          <label><input id="master-star-2" type="checkbox"> Previsione</label>
+          <button type="submit">Salva stelle</button>
+        </fieldset></form>
+        <form id="master-book-form"><fieldset><legend>Quaderno del livello</legend>
+          <label>Formula <input id="master-book-formula"></label>
+          <label>Testo <textarea id="master-book-text" rows="3"></textarea></label>
+          <button type="submit">Salva scheda</button>
+        </fieldset></form>
+        <fieldset><legend>Ripristino con conferma</legend>
+          <label>Dati <select id="master-reset-kind"><option value="all">Tutto</option><option value="progress">Progressi</option><option value="book">Quaderno</option><option value="level">Livello selezionato</option><option value="class">Punteggi delle squadre</option></select></label>
+          <button id="master-reset" type="button">Ripristina dati</button>
+        </fieldset>
+        <fieldset><legend>Trasferisci la configurazione</legend>
+          <button id="master-export" type="button">Esporta JSON</button>
+          <label>Importa JSON <input id="master-import" type="file" accept=".json,application/json"></label>
+        </fieldset>
+        </div>
+        <div id="master-map-pane" hidden>
+        <fieldset><legend>Editor mappa</legend>
+          <button id="editor-open" type="button">Modifica una copia o la mappa selezionata</button>
+          <form id="editor-form">
+            <div id="editor-box" hidden>
+              <canvas id="editor-map" width="540" height="280" aria-label="Anteprima della mappa personalizzata"></canvas>
+              <label>Elemento <select id="editor-fixture"></select></label>
+              <label>X <input id="editor-x" type="number" step="any"></label>
+              <label>Y <input id="editor-y" type="number" step="any"></label>
+              <button id="editor-place" type="button">Sposta alle coordinate</button>
+              <label>Tratto <select id="editor-reach"></select></label>
+              <label>Raggio del letto <input id="editor-radius" type="number" min="5" max="90" step="any"></label>
+              <button id="editor-resize" type="button">Aggiorna larghezza</button>
+              <label>Nome <input id="editor-name" maxlength="65" required></label>
+              <label>Obiettivo (punti) <input id="editor-target" type="number" step="any" required></label>
+              <button type="submit">Salva mappa</button>
+            </div>
+          </form>
+        </fieldset>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="master-confirm" aria-labelledby="master-confirm-title">
+    <div class="panel"><h2 id="master-confirm-title">Conferma la modifica</h2>
+      <p id="master-confirm-text"></p>
+      <button id="master-confirm-no" type="button">Annulla</button>
+      <button id="master-confirm-yes" type="button">Conferma</button>
+    </div>
+  </dialog>
 
   <dialog id="angle-dialog" aria-labelledby="angle-title">
     <form id="angle-form" class="panel">

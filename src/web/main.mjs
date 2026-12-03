@@ -1,3 +1,6 @@
+import { createMaster } from "./master.mjs";
+import { levelSettings } from "../core/master.mjs";
+import { teacherSolutions } from "../levels/teacher-solutions.mjs";
 import { compileLevel } from "../core/level.mjs";
 import { contains, placementError } from "../core/geometry.mjs";
 import { createSimulation } from "../core/simulation.mjs";
@@ -40,8 +43,9 @@ const inputState = { selected: -1, point: null, candidate: null, keyboard: false
 let grid = false, vectors = false, tutorial = 0, chartMode = "flow";
 let survey, surveyPoint, surveyEnd = 0, surveyPending = false, surveyArmed = false;
 let season, prediction, forecast, groupTask, deadline = 0, lastSecond = null;
-const maxDays = 3;
-const remaining = () => maxDays - season.used;
+let rules = levelSettings();
+let lessonMode = false, lessonPaused = false, lessonSlow = false, showSolution = false;
+const remaining = () => Math.max(0, rules.days - season.used);
 let phase = "planning", simulationTime = 0, lastFrame = 0, speed = 1, seenEvents = 0;
 let generator, toastTimer, runner;
 const warnedLogs = new Set();
@@ -63,7 +67,7 @@ function announce(text) {
 }
 
 function winOf(id) { return Boolean(progress.levels[id]?.stars?.[0]); }
-function unlocked(index) { return index === 0 || winOf(campaign[index - 1].id); }
+function unlocked(index) { return progress.master.all || index === 0 || winOf(campaign[index - 1].id); }
 function freeUnlocked() { return winOf(campaign[5].id); }
 function starText(stars = []) { return [0, 1, 2].map((i) => stars[i] ? "★" : "☆").join(""); }
 function starCount(stars = []) { return stars.filter(Boolean).length; }
@@ -71,6 +75,14 @@ function starCount(stars = []) { return stars.filter(Boolean).length; }
 const classroom = createClassroom({
   $, progress, save: () => saveProgress(progress),
   play: (config, team) => freeMap(config.seed, config.difficulty, team)
+});
+
+createMaster({
+  $, progress, campaign, save: () => saveProgress(progress), change: () => {
+    $("teacher").checked = progress.teacher;
+    if (screen === "trail") openTrail();
+  },
+  play: (item) => install(item, null, false, true)
 });
 
 function openClass() {
@@ -91,6 +103,13 @@ function openTrail() {
   show("trail");
   $("trail-title").focus();
   renderTrail({ $, progress, play: install, winOf, unlocked, freeUnlocked, starText, starCount });
+  $("custom-levels").replaceChildren(...progress.master.custom.map((item) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = item.name;
+    button.addEventListener("click", () => install(item));
+    return button;
+  }));
 }
 
 function abandonPreview() {
@@ -102,7 +121,7 @@ function abandonPreview() {
 
 function requestSurvey() {
   surveyArmed = false;
-  if (phase !== "planning" || surveyPending || !season.probes || !inputState.point || noDays()) return;
+  if (!rules.aids || phase !== "planning" || surveyPending || !season.probes || !inputState.point || noDays()) return;
   surveyPoint = { ...inputState.point };
   if (!survey?.request(game.placement(), surveyPoint)) {
     $("status").textContent = "Sonda non disponibile.";
@@ -115,7 +134,7 @@ function requestSurvey() {
   $("status").textContent = "Misurazione in corso…";
 }
 
-function noDays() { return season && remaining() <= 0; }
+function noDays() { return !lessonMode && season && remaining() <= 0; }
 function planningExpired() { return deadline > 0 && Date.now() >= deadline; }
 
 function bulletin(item) {
@@ -140,21 +159,29 @@ function goalText(item) {
   return mills.length ? `Minimi: ${mills.map(({ label, minimumVolume }) => `${label} ${minimumVolume} u`).join(" · ")}.` : "";
 }
 
-function install(item, _initial, fresh = false) {
+function install(item, _initial, fresh = false, teaching = false) {
   stopRunner();
   cancelGeneration();
   clearGesture();
   map?.destroy();
   baseCard = item;
-  const record = item.team?.record ?? (item.free ? {} : (progress.levels[item.id] ??= {}));
+  lessonMode = teaching;
+  lessonPaused = false;
+  lessonSlow = false;
+  showSolution = false;
+  rules = levelSettings(item.free ? null : progress.master.levels[item.id]);
+  const record = lessonMode ? {} : item.team?.record ?? (item.free ? {} : (progress.levels[item.id] ??= {}));
   const probes = item.chapter === 0 ? 5 : item.chapter === 1 ? 4 : 3;
   if (fresh || !record.season) {
     record.season = { used: 0, probes, variant: fresh ? (season?.variant ?? 0) + 1 : 0 };
   }
   season = record.season;
+  season.used = Math.min(season.used, rules.days);
   card = variantFor(item, season.variant);
   item = card;
-  forecast = forecastFor(card.id);
+  forecast = { ...forecastFor(card.id), tolerance: rules.tolerance };
+  if (rules.question) forecast.question = rules.question;
+  if (rules.timer && !season.deadline && !lessonMode) season.deadline = Date.now() + rules.seconds * 1000;
   deadline = season.deadline ?? 0;
   surveyArmed = false;
   lastSecond = null;
@@ -245,7 +272,8 @@ function renderMap() {
   const visibleLogs = logs.map((log, index) => displayed.broken?.includes(index) ? null : log);
   map.draw(displayed, visibleLogs, inputState.selected, inputState.candidate, { grid, vectors, point: inputState.point, keyboard: inputState.keyboard, marker,
     survey: phase === "planning" && surveyEnd ? surveyPoint : null,
-    wrecks: (displayed.broken ?? []).map((index) => logs[index]).filter(Boolean) });
+    wrecks: (displayed.broken ?? []).map((index) => logs[index]).filter(Boolean),
+    solution: showSolution ? (teacherSolutions[card.id] ?? []).map(([x, y, angle]) => ({ ...level.log, x, y, angle })) : [] });
   syncHandle(log);
   $("hint").hidden = !marker;
   if (marker) {
@@ -267,13 +295,22 @@ function renderControls() {
   const used = game.placement().length;
   const running = phase === "running";
   $("budget").textContent = `Tronchi rimasti ${level.maxLogs - used} di ${level.maxLogs}`;
-  $("days").textContent = `Giornate ${"◆".repeat(remaining())}${"◇".repeat(season.used)} · ${remaining()} rimaste`;
+  $("days").textContent = lessonMode ? "Modalità lezione" : `Giornate ${"◆".repeat(remaining())}${"◇".repeat(season.used)} · ${remaining()} rimaste`;
+  $("lesson-tools").hidden = !lessonMode;
+  $("lesson-pause").disabled = !running;
+  $("lesson-step").disabled = !running;
+  $("lesson-rewind").disabled = !running && phase !== "finished";
+  $("lesson-solution").disabled = !teacherSolutions[card.id];
+  $("lesson-pause").textContent = lessonPaused ? "Riprendi" : "Pausa";
+  $("lesson-slow").setAttribute("aria-pressed", String(lessonSlow));
+  $("lesson-solution").setAttribute("aria-pressed", String(showSolution));
+  $("lesson-solution").textContent = showSolution ? "Nascondi soluzione" : "Mostra soluzione";
   $("survey").textContent = surveyArmed ? "Annulla sonda" : `Sonda · ${season.probes}`;
   $("survey").setAttribute("aria-pressed", String(surveyArmed));
-  $("survey").disabled = running || surveyPending || !season.probes || noDays();
-  if (!deadline) $("plan-clock").textContent = "Sfida 60 s";
+  $("survey").disabled = !rules.aids || running || surveyPending || !season.probes || noDays();
+  if (!deadline) $("plan-clock").textContent = `Sfida ${rules.seconds} s`;
   $("plan-clock").disabled = running || Boolean(deadline) || noDays();
-  $("plan-clock").hidden = running;
+  $("plan-clock").hidden = running || lessonMode;
   $("start").textContent = noDays() && !running ? (card.team ? "Consegna turno" : "Nuova variante") : "Avvia prova";
   $("grid").setAttribute("aria-pressed", String(grid));
   $("vectors").setAttribute("aria-pressed", String(vectors));
@@ -303,8 +340,8 @@ function renderLesson() {
   } : lesson(card, displayed, { point: inputState.point, log, attempts, last: samples });
   $("formula").textContent = sheet.formula;
   $("overlay-formula").textContent = sheet.formula;
-  $("explanation").textContent = sheet.text;
-  $("teacher-note").hidden = !progress.teacher;
+  $("explanation").textContent = rules.depth === 3 ? sheet.text.split(/(?<=\.)\s/)[0] : sheet.text;
+  $("teacher-note").hidden = rules.depth < 5 || (!progress.teacher && !lessonMode);
   $("teacher-note").textContent = `${card.programme} Domanda per la classe: ${card.question}`;
   $("live-score").textContent = planning ? "" : `Punti ${number(displayed.score, 1)}`;
 }
@@ -454,13 +491,20 @@ function sample(state) {
 
 function startRound() {
   if (noDays() || phase === "running") return;
-  season.used += 1;
+  if (!lessonMode) season.used += 1;
   season.deadline = 0;
   saveProgress(progress);
   deadline = 0;
   surveyArmed = false;
   abandonPreview();
   clearGesture();
+  lessonPaused = false;
+  restartSimulation();
+}
+
+function restartSimulation() {
+  stopRunner();
+  game.reset();
   game.start();
   phase = "running";
   simulationTime = 0;
@@ -501,7 +545,7 @@ $("survey").addEventListener("click", () => {
   if (surveyArmed) canvas.focus({ preventScroll: true });
 });
 $("plan-clock").addEventListener("click", () => {
-  deadline = Date.now() + 60000;
+  deadline = Date.now() + rules.seconds * 1000;
   season.deadline = deadline;
   saveProgress(progress);
   renderControls();
@@ -516,6 +560,33 @@ $("start").addEventListener("click", () => {
 });
 $("speed").addEventListener("click", () => { speed = speed === 1 ? 2 : 1; renderControls(); });
 
+$("lesson-pause").addEventListener("click", () => {
+  if (phase !== "running" || !lessonMode) return;
+  lessonPaused = !lessonPaused;
+  renderControls();
+});
+$("lesson-step").addEventListener("click", () => {
+  if (phase !== "running" || !lessonMode) return;
+  lessonPaused = true;
+  simulationTime = (samples.length - 1 + 1.01) * level.step * 1000;
+  renderControls();
+});
+$("lesson-slow").addEventListener("click", () => {
+  lessonSlow = !lessonSlow;
+  renderControls();
+});
+$("lesson-rewind").addEventListener("click", () => {
+  if (!lessonMode || !["running", "finished"].includes(phase)) return;
+  lessonPaused = true;
+  restartSimulation();
+});
+$("lesson-solution").addEventListener("click", () => {
+  if (!lessonMode) return;
+  showSolution = !showSolution;
+  renderControls();
+  renderMap();
+});
+
 function finishRound() {
   stopRunner();
   phase = "finished";
@@ -523,7 +594,8 @@ function finishRound() {
   const original = baseCard;
   const logs = game.placement();
   const measured = actualForecast(forecast.kind, state, samples);
-  const error = compareForecast(forecast, prediction, measured);
+  const reference = rules.answer ?? measured;
+  const error = compareForecast(forecast, prediction, reference);
   const stars = award(card, state, logs, error?.good);
   const won = stars[0];
   const current = measures(state);
@@ -536,7 +608,7 @@ function finishRound() {
   const sheet = lesson(card, state, {
     point: logs[0] ?? inputState.point, log: logs[inputState.selected] ?? logs[0], attempts, last: samples
   });
-  if (!card.free) {
+  if (!card.free && !lessonMode) {
     const record = progress.levels[card.id] ?? {};
     const previousStars = record.stars ?? [];
     record.stars = stars.map((star, i) => star || Boolean(previousStars[i]));
@@ -553,7 +625,7 @@ function finishRound() {
   }
   $("status").textContent = won ? "Obiettivo raggiunto" : "Prova conclusa";
   $("result-kicker").textContent = card.name;
-  $("result-title").textContent = won ? "Ce l’hai fatta!" : defeat ? "Tre giornate esaurite" : "Giornata persa";
+  $("result-title").textContent = won ? "Ce l’hai fatta!" : defeat ? (rules.days === 3 ? "Tre giornate esaurite" : "Giornate esaurite") : "Giornata persa";
   $("result-stars").textContent = starText(stars);
   $("result-stars").setAttribute("aria-label", `${starCount(stars)} stelle su 3`);
   $("result-score").textContent = `${number(state.score)} / ${number(card.target)} punti`;
@@ -562,7 +634,8 @@ function finishRound() {
     : `Il mulino lontano ha ricevuto il ${number(share)}% dell’acqua consegnata ai mulini.`;
   const goalHint = !won && state.score >= card.target ? ` Ricontrolla il traguardo: ${goalText(card)}` : "";
   $("result-summary").textContent = `${clause}${goalHint} Stella d’oro a ${number(card.high)} punti.`;
-  $("forecast-result").textContent = explainForecast(forecast, prediction, measured, error);
+  $("forecast-result").textContent = rules.answer === null ? explainForecast(forecast, prediction, measured, error)
+    : `Misurato dal modello: ${number(measured, 2)} ${forecast.unit}. Riferimento del docente: ${number(reference, 2)}. ${explainForecast(forecast, prediction, reference, error).replace("misurato", "riferimento")}`;
   const incident = state.failure ?? state.events.find(({ kind }) => kind === "break");
   const reason = incident ? eventText(incident) : won ? "" :
     `Esito deciso a ${number(state.time, 2)} s. ${state.score < card.target ? `Scarto dall’obiettivo: ${number(card.target - state.score)} punti.` : "Punteggio raggiunto, manca il vincolo della missione."} ${card.question}`;
@@ -570,7 +643,7 @@ function finishRound() {
   $("incident-chart").hidden = won && !incident;
   $("retry").hidden = Boolean(card.team && noDays());
   $("retry").textContent = noDays() ? "Nuova variante" : "Giornata successiva";
-  groupTask = progress.teacher && !noDays() && !season.help ? groupProblem(state) : null;
+  groupTask = rules.aids && (progress.teacher || lessonMode) && !noDays() && !season.help ? groupProblem(state) : null;
   $("group-help").hidden = !groupTask;
   $("group-question").textContent = groupTask?.text ?? "";
   $("group-answer").value = "";
@@ -580,7 +653,7 @@ function finishRound() {
   $("result-formula").textContent = sheet.formula;
   $("result-book").hidden = card.free || !progress.levels[card.id]?.sheet;
   $("next").hidden = !won && !card.team;
-  $("next").textContent = card.team ? "Consegna turno" : campaign.at(-1) === original ? "Torna al sentiero" : card.free ? "Nuova sfida" : "Prossimo livello →";
+  $("next").textContent = card.custom ? "Torna al sentiero" : card.team ? "Consegna turno" : campaign.at(-1) === original ? "Torna al sentiero" : card.free ? "Nuova sfida" : "Prossimo livello →";
   renderControls();
   renderLesson();
   renderChart();
@@ -636,7 +709,7 @@ function frame(now) {
   if (screen === "home") titleMap?.animate(now);
   if (screen === "play") {
     if (phase === "running") {
-      simulationTime += Math.max(0, Math.min(120, now - lastFrame)) * speed;
+      if (!lessonPaused) simulationTime += Math.max(0, Math.min(120, now - lastFrame)) * speed * (lessonSlow ? 0.25 : 1);
       const expected = Math.min(level.steps, Math.floor(simulationTime / (level.step * 1000)));
       if (runner) runner.advance(expected);
       else {
@@ -672,7 +745,11 @@ function retry() {
   game.reset();
   phase = "planning";
   $("status").textContent = noDays() ? "Giornate esaurite. Inizia una nuova variante." : "Pianifica la giornata successiva.";
-  $("plan-clock").textContent = "Sfida 60 s";
+  if (rules.timer && !lessonMode && !noDays()) {
+    deadline = Date.now() + rules.seconds * 1000;
+    season.deadline = deadline;
+    saveProgress(progress);
+  }
   renderControls();
   abandonPreview();
   renderMap();
@@ -690,7 +767,7 @@ $("next").addEventListener("click", () => {
   const index = campaign.indexOf(baseCard);
   if (card.team) { card.team.done = true; saveProgress(progress); openClass(); }
   else if (card.free) freeMap(undefined, card.difficulty);
-  else if (index + 1 < campaign.length) install(campaign[index + 1]);
+  else if (!card.custom && index + 1 < campaign.length) install(campaign[index + 1], null, false, lessonMode);
   else openTrail();
 });
 
@@ -741,9 +818,9 @@ function freeMap(seed, difficulty = "media", team) {
 $("play-button").addEventListener("click", openTrail);
 $("trail-button").addEventListener("click", openTrail);
 $("class-button").addEventListener("click", openClass);
-$("notebook-button").addEventListener("click", () => openBook($, progress, campaign));
+$("notebook-button").addEventListener("click", () => openBook($, progress, [...campaign, ...progress.master.custom]));
 $("close-book").addEventListener("click", () => $("book").close());
-$("result-book").addEventListener("click", () => { $("result-dialog").close(); openBook($, progress, campaign); });
+$("result-book").addEventListener("click", () => { $("result-dialog").close(); openBook($, progress, [...campaign, ...progress.master.custom]); });
 $("teacher").checked = progress.teacher;
 $("teacher").addEventListener("change", () => {
   progress.teacher = $("teacher").checked;
