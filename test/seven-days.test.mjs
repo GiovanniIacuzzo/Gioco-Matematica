@@ -29,3 +29,18 @@ test("L’onda arriva a monte, la campana lascia tempo umano e l’acqua torna",
   expect(days[0].window/60).toBeGreaterThanOrEqual(15);
   expect(Math.abs(state.massError)).toBeLessThan(1e-6);
 },40000);
+
+test.each([[false,2100,3600],[true,3000,4080]])(
+  "Il bacino ammette due chiusure distanti almeno 15 secondi reali (accelerazione %s)",
+  (storm, early, late) => {
+    expect((late-early)/60).toBeGreaterThanOrEqual(15);
+    for(const at of [early,late]){
+      const game=makeDay(2,storm);
+      for(let t=sampleSeconds;t<=days[1].end;t+=sampleSeconds){
+        if(t===at+sampleSeconds)game.action("gate");
+        game.advance(t);
+      }
+      expect(game.view().result.won).toBe(true);
+    }
+  }, 65000
+);

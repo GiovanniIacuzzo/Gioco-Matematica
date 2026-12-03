@@ -47,11 +47,13 @@ jobs:
             sleep 1
           done
           export RUSCELLO_ARTIFACTS="$RUNNER_TEMP/ruscello-playtest"
+          export RUSCELLO_URL=http://127.0.0.1:8000/archivio.html
           npm run check -- --all-sizes
           node tools/laboratory-check.mjs
           node tools/screenshots.mjs
           node tools/navigation-check.mjs
           node tools/performance-check.mjs
+          RUSCELLO_URL=http://127.0.0.1:8000/ node tools/seven-days-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

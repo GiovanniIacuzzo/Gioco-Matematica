@@ -61,7 +61,10 @@ export function makeDay(number, storm = false) {
   }
   function action(kind,value){
     if(result)return;
-    if(kind==="stake" && stakes.length<3 && value.every(Number.isFinite))stakes=[...stakes,value];
+    if(kind==="stake" && stakes.length<3 && value.every(Number.isFinite)){
+      stakes=[...stakes,value];
+      series[series.length-1]=measure();
+    }
     if(kind==="alarm" && number===1 && alarmAt===null)alarmAt=state.time;
     if(kind==="gate" && number===2 && closeAt===null)closeAt=state.time;
   }

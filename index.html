@@ -2,154 +2,59 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#122b27">
-  <title>Ruscello</title>
-  <link rel="stylesheet" href="./src/ui/vendor/katex.min.css">
-  <link rel="stylesheet" href="./src/ui/style.css">
-  <link rel="stylesheet" href="./src/ui/art.css">
-  <script type="module" src="./src/ui/main.mjs"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d38">
+  <title>Ruscello · Sette giorni alla piena</title>
+  <link rel="stylesheet" href="./src/ui/seven-days.css">
+  <script type="module" src="./src/ui/seven-days.mjs"></script>
 </head>
 <body>
-  <header class="topbar">
-    <button id="trail-button" class="brand" type="button" aria-label="Mappa della valle">≋ Ruscello</button>
-    <div class="top-actions">
-      <details id="tools-menu" class="tools-menu"><summary>Strumenti</summary><div>
-        <button id="master-button" type="button">Pannello insegnante</button>
-        <button id="laboratory-button" type="button" hidden>Apri il Laboratorio</button>
-      </div></details>
-      <button id="notebook-button" type="button">Quaderno</button>
-      <button id="audio-button" type="button" aria-pressed="false">Audio spento</button>
-    </div>
-  </header>
+  <header class="seven-header"><div><p class="eyebrow">Ruscello</p><h1>Sette giorni alla piena</h1></div><strong id="countdown">Mancano 7 giorni alla piena</strong></header>
   <main>
-    <section id="home" class="home" aria-labelledby="title">
-      <figure id="hero-model" class="hero-model" hidden>
-        <canvas id="title-diorama" tabindex="0" aria-label="Plastico della valle. Trascina o usa le frecce."></canvas>
-        <div class="diorama-controls"><button id="title-lens" type="button" aria-pressed="false">Lente del modellista</button></div>
-        <figcaption id="title-equation" class="diorama-equation"></figcaption>
-        <output id="title-sample" class="diorama-sample" hidden></output>
-      </figure>
-      <div class="hero">
-        <p class="eyebrow">Una valle da salvare</p>
-        <h1 id="title">Ruscello</h1>
-        <p>Ridà vita al mulino. Impara a prevedere la piena.</p>
-        <div class="hero-guide"><img src="./src/ui/nilo.svg" alt="" width="58" height="58"><span><strong>Nilo</strong> · Mi dai una zampa?</span></div>
-        <div class="hero-actions"><button id="journey-start" class="primary" type="button">Gioca <span aria-hidden="true">→</span></button></div>
-      </div>
-    </section>
-    <section id="valley-map" class="valley-page" aria-labelledby="valley-title" hidden>
-      <h1 id="valley-title" tabindex="-1">La valle di Nilo</h1>
-      <div id="valley-route"></div>
-    </section>
-    <section id="valley-play" class="valley-page" hidden aria-labelledby="game-title">
-      <div class="mission-heading"><div><p id="game-chapter" class="eyebrow"></p><h1 id="game-title" tabindex="-1"></h1></div>
-        <span id="simulation-mode" class="mode-tag">Realtà</span></div>
-      <p class="mission-goal" id="game-goal"></p>
-      <details id="mission-brief" class="mission-brief" open>
-        <summary>Scheda missione</summary>
-        <div class="mission-specifics">
-          <div><p id="mission-condition"></p><ul id="mission-tools"></ul></div>
-          <div id="mission-threat" aria-label="Anteprima illustrata della minaccia"></div>
-        </div>
-      </details>
-      <div class="valley-board">
-        <div class="valley-plastic world-stage">
-          <canvas id="valley-scene" tabindex="0" aria-label="Valle interattiva"></canvas>
-          <canvas id="valley-flat" tabindex="0" aria-label="Valle vista dall’alto" hidden></canvas>
-          <div class="valley-goals" id="valley-goals"></div>
-          <div class="valley-toolbar">
-            <button type="button" id="view-camera" aria-pressed="true">Camera</button>
-            <button type="button" id="view-log" aria-pressed="false" hidden>Tronco</button>
-            <button type="button" id="rotate-log" hidden>Ruota ↻</button>
-            <button type="button" id="view-stake" aria-pressed="false" hidden>Asta</button>
-            <button type="button" id="field-upper" hidden>Campo alto</button>
-            <button type="button" id="field-lower" hidden>Campo basso</button>
-            <button type="button" id="gate-action" hidden>Chiudi la paratoia</button>
-            <button type="button" id="drain-action" hidden>Apri lo scarico</button>
-            <button type="button" id="lens-action" aria-pressed="false" hidden>◈ Modello</button>
+    <nav class="days" aria-label="Giorni della campagna">
+      <button id="day-1" aria-current="step">1 · Osservare</button><button id="day-2" disabled>2 · La pendenza</button>
+    </nav>
+    <div class="game-board">
+      <section class="view-panel" aria-label="Diorama">
+        <div class="seven-scene">
+          <canvas id="seven-canvas" tabindex="0" aria-label="Plastico della valle di 1,6 per 0,8 chilometri"></canvas>
+          <div class="seven-labels">
+            <span data-place="bridge">↓ Ponte a monte</span><span data-place="mill">Mulino</span>
+            <span data-place="village">↓ Villaggio</span><span data-place="basin">Bacino</span>
+            <span data-place="gate">Paratoia</span>
+            <span data-stake="0" hidden></span><span data-stake="1" hidden></span><span data-stake="2" hidden></span>
           </div>
-          <output id="cell-reading" hidden></output>
+          <span class="scale-label">Valle di 1,6 × 0,8 km</span>
         </div>
-        <aside class="valley-panel">
-          <div class="nilo-line"><img src="./src/ui/nilo.svg" width="50" height="50" alt="Nilo"><p id="nilo-cue" aria-live="polite"></p></div>
-          <div id="model-controls" hidden>
-            <label>Istante osservato <input id="model-time" type="range" min="1" max="1" value="1"></label>
-            <label id="window-box">Distanza fra le misure <input id="model-window" type="range" min="1" max="14" value="8"></label>
-            <label>Orizzonte <input id="model-horizon" type="range" min="4" max="24" value="12"></label>
-            <button type="button" id="model-gate" hidden>Prova la chiusura su griglia grossa</button>
-            <button type="button" id="ghost-play">Riproduci l’acqua fantasma</button>
-            <p id="model-equation" class="formula"></p>
-          </div>
-          <div id="trace-box" hidden><div id="trace"></div><p id="trace-info"></p></div>
-          <div class="race-controls">
-            <button class="primary" type="button" id="round-play">Avvia</button>
-            <button type="button" id="round-fast" aria-pressed="false">×1</button>
-            <button type="button" id="round-step" hidden>Un passo</button>
-            <output id="round-clock">0 s</output>
-          </div>
-          <output id="simulation-debug" hidden></output>
-        </aside>
-      </div>
-    </section>
-    <section id="laboratory" class="laboratory" hidden aria-labelledby="laboratory-title">
-      <header class="lab-intro">
-        <p class="eyebrow">Verificare il modello</p>
-        <h1 id="laboratory-title" tabindex="-1">Laboratorio</h1>
-        <p>Un calcolo ha valore se sappiamo dove è preciso e dove smette di esserlo.</p>
-      </header>
-      <div class="lab-controls">
-        <label>Esperimento <select id="lab-kind">
-          <option value="tank">0D · Il bacino</option><option value="diffusion">1D · Diffusione</option>
-          <option value="dam">Saint-Venant · Rottura di diga</option><option value="lake">Saint-Venant · Lago a riposo</option>
-          <option value="wall">Saint-Venant · Tronco impermeabile</option><option value="fem">2D stazionario · Mesh adattata</option>
-          <option value="verification">Verifiche · Ordine di convergenza</option>
-        </select></label>
-        <label id="lab-slider-label"><span id="lab-variable"></span> <input id="lab-slider" type="range"><output id="lab-value"></output></label>
-        <label id="lab-method-label" hidden>Metodo <select id="lab-method"><option value="fv">Volumi finiti</option><option value="fd">Differenze finite</option></select></label>
-        <label id="lab-unsafe-label" hidden><input id="lab-unsafe" type="checkbox"> Usa un passo oltre la soglia</label>
-        <label id="lab-wall-label" hidden><input id="lab-wall" type="checkbox" checked> Inserisci il tronco</label>
-      </div>
-      <p class="formula" id="lab-equation"></p>
-      <p id="lab-guide"></p>
-      <output id="lab-measure" role="status"></output>
-      <figure id="lab-diorama-shell" class="world-stage" hidden>
-        <canvas id="lab-diorama" tabindex="0" aria-label="Plastico del campo calcolato"></canvas>
-        <div class="world-stage-tools">
-          <button id="lab-lens" type="button" aria-pressed="false">Lente del modellista</button>
-          <output id="lab-sample"></output>
+        <div class="camera-controls" aria-label="Sposta la camera">
+          <button data-camera="">Intera valle</button><button data-camera="village">Vai al villaggio</button>
+          <button data-camera="mill">Vai al mulino</button><button data-camera="basin">Vai al bacino</button>
         </div>
-      </figure>
-      <div id="lab-figures">
-        <figure><canvas id="lab-plot" role="img"></canvas><figcaption id="lab-caption"></figcaption></figure>
-        <figure id="lab-compare" hidden><canvas id="lab-plot-2" role="img"></canvas><figcaption>Differenze finite · ostacolo a scalini</figcaption></figure>
-        <figure id="lab-compare-vf" hidden><canvas id="lab-plot-3" role="img"></canvas><figcaption>Volumi finiti · apertura delle facce</figcaption></figure>
-      </div>
-      <div id="lab-orders"></div>
+      </section>
+      <section class="seven-panel" aria-labelledby="seven-title">
+        <div class="nilo"><img src="./src/ui/nilo.svg" width="50" height="50" alt="Nilo"><p id="seven-cue"></p></div>
+        <h2 id="seven-title">Giorno 1 · Osservare</h2>
+        <p id="seven-objective"></p>
+        <div class="seven-status"><strong id="seven-time">0 min</strong><span id="seven-reading"></span></div>
+        <div id="seven-chart"></div>
+        <p id="seven-prediction" hidden></p>
+        <div class="seven-controls">
+          <button class="primary" id="seven-run">Avvia</button>
+          <button id="seven-stake" aria-pressed="false">Pianta un’asta · 3</button>
+          <button id="seven-alarm">Suona la campana</button>
+          <button id="seven-tangent" aria-pressed="false" hidden>Tangente · +20 min</button>
+          <button id="seven-gate" hidden>Chiudi la paratoia</button>
+          <label>Minuti simulati al secondo <select id="seven-rate"><option value="30">0,5</option><option value="60" selected>1</option><option value="90">1,5</option></select></label>
+        </div>
+        <div id="suggested-stakes" aria-label="Posiziona le aste con la tastiera"><button data-station="bridge">Asta al ponte</button><button data-station="mill">Asta al mulino</button><button data-station="village">Asta al villaggio</button></div>
+      </section>
+    </div>
+    <section class="seven-result" id="seven-result" hidden aria-labelledby="seven-result-title">
+      <p class="eyebrow">Quaderno di Nilo</p><h2 id="seven-result-title"></h2>
+      <p id="seven-outcome"></p><h3>Cosa è successo, matematicamente</h3>
+      <div id="seven-result-chart"></div><p id="seven-explanation"></p>
+      <button id="seven-retry">Riprova il giorno</button><button class="primary" id="seven-next" hidden></button>
     </section>
   </main>
-  <dialog id="book"><h2>Quaderno di Nilo</h2><div id="book-entries"></div><form method="dialog"><button>Chiudi</button></form></dialog>
-  <dialog id="master">
-    <h2>Pannello insegnante</h2>
-    <form id="master-login"><label>PIN <input id="master-pin" type="password" inputmode="numeric" required></label> <button>Entra</button></form>
-    <div id="master-body" hidden>
-      <label><input id="master-all" type="checkbox"> Sblocca tutti i luoghi</label>
-      <label><input id="master-lesson" type="checkbox"> Modalità LIM, con passo singolo</label>
-      <label>Luogo <select id="master-level"></select></label>
-      <div class="dialog-actions"><button id="master-play" type="button">Apri il luogo</button><button id="master-reset-one" type="button">Ripristina il luogo</button><button id="master-reset-all" type="button">Ripristina tutto</button></div>
-      <form id="master-pin-form"><label>Nuovo PIN <input id="master-new-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required></label> <button>Cambia PIN</button></form>
-    </div>
-    <p id="master-status" role="status"></p><form method="dialog"><button>Chiudi</button></form>
-  </dialog>
-  <dialog id="round-result" class="valley-result">
-    <p class="eyebrow" id="result-stars"></p><h2 id="result-title"></h2>
-    <p id="result-reason"></p><p id="result-comparison"></p><p id="result-cue"></p>
-    <details id="result-math">
-      <summary>Cosa è successo, matematicamente</summary>
-      <div id="result-graph"></div><p id="result-equation"></p>
-      <p id="result-math-text"></p><p id="result-application"></p>
-    </details>
-    <div class="dialog-actions"><button type="button" id="result-replay">Rivedi il momento</button><button type="button" id="result-retry">Riprova</button><button type="button" id="result-next" class="primary">Prossimo luogo →</button></div>
-  </dialog>
 </body>
 </html>
