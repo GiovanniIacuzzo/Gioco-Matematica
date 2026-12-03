@@ -34,15 +34,14 @@ void main(){
 }`;
 export function makeWater(){
   const cols=160,rows=80,size=cols*rows;
-  const geometry=new T.BufferGeometry(), positions=new Float32Array(size*3), indices=[];
+  const geometry=new T.BufferGeometry(), positions=new Float32Array(size*3), indices=new Uint16Array((cols-1)*(rows-1)*6);
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
     const k=j*cols+i;
     positions[k*3]=worldX(i*10+5);positions[k*3+2]=worldZ(j*10+5);
-    if(i<cols-1&&j<rows-1)indices.push(k,k+cols,k+1,k+1,k+cols,k+cols+1);
   }
   geometry.setAttribute("position",new T.BufferAttribute(positions,3));
   for(const name of ["floorM","oldDepth","nextDepth"])geometry.setAttribute(name,new T.BufferAttribute(new Float32Array(size),1));
-  geometry.setAttribute("flow",new T.BufferAttribute(new Float32Array(size*2),2));geometry.setIndex(indices);
+  geometry.setAttribute("flow",new T.BufferAttribute(new Float32Array(size*2),2));geometry.setIndex(new T.BufferAttribute(indices,1).setUsage(T.DynamicDrawUsage));geometry.setDrawRange(0,0);
   const uniforms={blend:{value:1},clock:{value:0}};
   const mesh=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms,transparent:true,side:T.DoubleSide}));
   mesh.frustumCulled=false;
@@ -57,6 +56,16 @@ export function makeWater(){
       attrs.flow.array[2*i]=depth[i]>.02?momentumX[i]/depth[i]:0;
       attrs.flow.array[2*i+1]=depth[i]>.02?momentumY[i]/depth[i]:0;
     }
+    let index=0;
+    for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
+      const k=j*cols+i;
+      const a=k,b=k+cols,c=k+1,d=b+1;
+      const h=attrs.oldDepth.array;
+      if(Math.max(depth[a],depth[b],depth[c],depth[d],h[a],h[b],h[c],h[d])<.02)continue;
+      indices[index++]=a;indices[index++]=b;indices[index++]=c;
+      indices[index++]=c;indices[index++]=b;indices[index++]=d;
+    }
+    geometry.index.needsUpdate=true;geometry.setDrawRange(0,index);
     initialized=true;changed=performance.now();
     attrs.oldDepth.needsUpdate=attrs.nextDepth.needsUpdate=attrs.flow.needsUpdate=true;
   }, animate(now,smooth){

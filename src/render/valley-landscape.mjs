@@ -7,16 +7,17 @@ export const worldZ = y => (y-400)*sx;
 const ground = (x,y)=>terrainAt(x,y)*sy;
 
 export function terrainGeometry(){
-  const columns=320, rows=160, size=(columns+1)*(rows+1);
+  const columns=160, rows=80, size=(columns+1)*(rows+1);
   const position=new Float32Array(size*3), colors=position.slice(), indices=[];
   const rgb=new T.Color();
   for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
-    const x=i*5,y=j*5,k=j*(columns+1)+i,z=terrainAt(x,y);
+    const x=i*10,y=j*10,k=j*(columns+1)+i,z=terrainAt(x,y);
     position.set([worldX(x),z*sy,worldZ(y)],3*k);
     const slope=Math.hypot(terrainAt(x+2,y)-terrainAt(x-2,y),terrainAt(x,y+2)-terrainAt(x,y-2))/4;
     const field=(x>420&&x<765&&y>500&&y<630)||(x>1030&&x<1390&&y<340&&y>215);
     const bank=Math.abs(y-riverY(x));
-    rgb.set(field?(Math.floor(y/10)%2?0xa9a257:0x87964e):bank<11?0x9d8b72:bank<19?0xbba675:slope>.32?0xa29482:z>28?0x617b53:0x8ca463);
+    const millrace=x>560&&x<820&&Math.abs(y-riverY(x)-62)<12;
+    rgb.set(millrace?0x9a8b72:field?(Math.floor(y/10)%2?0xa9a257:0x87964e):bank<11?0x9d8b72:bank<19?0xbba675:slope>.32?0xa29482:z>28?0x617b53:0x8ca463);
     rgb.multiplyScalar(.91+.095*Math.sin(x*.024+y*.021)**2);
     colors.set([rgb.r,rgb.g,rgb.b],3*k);
     if(i<columns&&j<rows)indices.push(k,k+columns+1,k+1,k+1,k+columns+1,k+columns+2);

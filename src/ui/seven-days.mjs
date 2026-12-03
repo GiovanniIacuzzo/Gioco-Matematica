@@ -26,8 +26,11 @@ function finish(result){
   running=false;
   $("seven-result").hidden=false;
   $("seven-result").dataset.won=String(result.won);
-  $("seven-result-title").textContent=result.won?"Giorno completato":"Riprova la manovra";
-  $("seven-outcome").textContent=result.note;
+  $("seven-result-title").textContent=result.won?"★ Giorno completato":"Riprova la manovra";
+  const finalDepth=frame.current.basin;
+  $("seven-outcome").textContent=day===2
+    ? `${result.note} Profondità finale ${fmt(finalDepth,2)} m su ${fmt(days[1].redDepth,2)} m.`
+    : result.note;
   const next=$("seven-next");next.hidden=!result.won || (day===2&&storm);
   let caption;
   if(day===1){
@@ -70,7 +73,7 @@ function render(data){
   const forecast=tangent?estimate(data.series):null;
   scene?.project(forecast?.future??null);
   $("seven-prediction").hidden=!tangent;
-  $("seven-prediction").textContent=forecast?`Tra 20 min: ${fmt(forecast.future,2)} m · salita ${fmt(forecast.slope*100,2)} cm/min.`:"Attendi due letture per misurare la salita.";
+  $("seven-prediction").textContent=forecast?`Tra 20 min: ${fmt(forecast.future,2)} m se continua a salire di ${fmt(forecast.slope*100,2)} cm/min.`:"Attendi due letture per misurare la salita.";
   graph($("seven-chart"),data.series,{day,limit,projection:forecast,stakes:data.stakes.length,mark:data.alarmAt??data.closeAt});
   if(data.result){$("seven-run").disabled=true;$("seven-run").textContent="Giorno finito";finish(data.result);}
 }
@@ -83,6 +86,7 @@ function open(number,accelerating=false){
   $("seven-cue").textContent=day===1?"Fra sette giorni arriva la piena. Misura l’onda al ponte e al villaggio.":storm?"Ora la salita accelera. Aggiorna la tangente mentre cambia il livello.":"La paratoia impiega 20 minuti. Fai una previsione prima di manovrarla.";
   for(const id of ["seven-stake","seven-alarm","suggested-stakes"])$(id).hidden=day!==1;
   for(const id of ["seven-gate","seven-tangent"])$(id).hidden=day!==2;
+  document.querySelector('[data-place="gate"]').hidden=day===1;
   for(const id of ["seven-stake","seven-tangent"])$(id).setAttribute("aria-pressed","false");
   $("day-1").setAttribute("aria-current",day===1?"step":"false");
   $("day-2").setAttribute("aria-current",day===2?"step":"false");$("day-2").disabled=!unlocked;

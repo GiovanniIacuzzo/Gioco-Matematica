@@ -4,7 +4,7 @@ import { buildLandmarks, terrainGeometry, worldX, worldZ, sy } from "./valley-la
 import { makeWater } from "./valley-water.mjs";
 
 export function createGrandeValle(canvas, labels, onPlace){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:true});
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.04,90);
   scene.add(new T.HemisphereLight(0xfff0d7,0x767f67,2.0));
   const sun=new T.DirectionalLight(0xffdfae,2.35);sun.position.set(-6,13,6);scene.add(sun);
@@ -35,7 +35,9 @@ export function createGrandeValle(canvas, labels, onPlace){
   const matrix=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),ray=new T.Raycaster(),pointer=new T.Vector2();
   const anchors=Object.entries(places).map(([name,[x,y]])=>[labels.querySelector(`[data-place="${name}"]`),worldX(x),terrainAt(x,y)*sy+.37,worldZ(y)]);
   const look=matchMedia("(prefers-reduced-motion: reduce)");
-  let ratio=Math.min(1,devicePixelRatio), azimuth=-.17,pitch=innerWidth<600?1.32:.93;
+  const gl=renderer.getContext(), rendererInfo=gl.getExtension("WEBGL_debug_renderer_info");
+  const software=rendererInfo && /swiftshader|software|llvmpipe/i.test(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL));
+  let ratio=Math.min(software ? .76 : 1,devicePixelRatio), azimuth=-.17,pitch=innerWidth<600?1.32:.93;
   let radius=22,wantedRadius=22,request,last=0,frames=0,total=0,worst=0,fps=0,maxMs=0,flow=0,gateProgress=0,drag=null,width=1,height=1,dirty=true;
   function size(){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;

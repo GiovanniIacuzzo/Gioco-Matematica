@@ -93,3 +93,5 @@
 
 - Terreno comune in metri e orologio predefinito da 60 secondi simulati per secondo reale. La simulazione usa il riferimento Saint-Venant JavaScript. I due giorni cambiano forzante e obiettivo, mantenendo la geometria.
 - Si conserva la vecchia campagna in una pagina d’archivio fuori dalla navigazione principale. Le sedi suggerite per le aste sono scorciatoie accessibili, oltre alla posa libera nel plastico.
+- Il profilo ha separato l’orologio dal costo del disegno. Il terreno grafico usa la risoluzione della simulazione e l’acqua aggiorna l’intervallo di indici delle zone bagnate. In modalità software la risoluzione iniziale scende prima della correzione adattiva.
+- Le quattro clip documentano prove a velocità normale. La compressione accelera solo la riproduzione, conservando l’ordine delle manovre e il riepilogo finale.
