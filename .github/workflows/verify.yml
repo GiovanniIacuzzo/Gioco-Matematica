@@ -1,8 +1,8 @@
 name: Verifica Ruscello
 on:
-  push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -12,24 +12,35 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm run analyze
-      - name: Prepara Chromium
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.10
+          actions-cache-folder: emsdk-cache
+      - name: Compila e verifica WebAssembly
         run: |
-          npm install --prefix "$RUNNER_TEMP/ruscello-browser" playwright
-          "$RUNNER_TEMP/ruscello-browser/node_modules/.bin/playwright" install --with-deps chromium
+          emcmake cmake -S engine -B build/wasm -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/wasm
+          node tools/wasm-check.mjs
+      - run: npm run build
+      - name: Prepara Chromium
+        run: npx playwright install --with-deps chromium
       - name: Registra vittorie e sconfitte
         run: |
-          npm start > "$RUNNER_TEMP/ruscello.log" 2>&1 &
+          npm exec vite preview -- --host 127.0.0.1 --port 8000 --strictPort > "$RUNNER_TEMP/ruscello.log" 2>&1 &
           for n in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8000/ > /dev/null; then break; fi
             sleep 1
           done
-          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/ruscello-browser/node_modules/playwright/index.mjs"
           export RUSCELLO_ARTIFACTS="$RUNNER_TEMP/ruscello-playtest"
           npm run check
           node tools/laboratory-check.mjs
+          node tools/screenshots.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -38,3 +49,8 @@ jobs:
             ${{ runner.temp }}/ruscello-playtest/
             ${{ runner.temp }}/ruscello.log
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ruscello-build
+          path: dist/
+          if-no-files-found: error

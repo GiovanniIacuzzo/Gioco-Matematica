@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { valley } from "../src/levels/valley.mjs";
+import { valley } from "../src/content/valley.mjs";
 import { solutions } from "./valley-witnesses.mjs";
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "@playwright/test");
 const base = process.env.RUSCELLO_URL ?? "http://127.0.0.1:8000";
 const output = process.env.RUSCELLO_ARTIFACTS ?? "/tmp/ruscello-playtest";
 await mkdir(output, { recursive: true });

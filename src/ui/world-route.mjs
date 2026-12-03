@@ -1,3 +1,4 @@
+import nilo from "./nilo.svg";
 import { chapterArt } from "./model-icons.mjs";
 import { math, sampleText } from "./math-display.mjs";
 
@@ -19,7 +20,7 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
       </div>
     </div>
     <div class="world-guide">
-      <img src="./src/web/nilo.svg" alt="" width="58" height="58">
+      <img src="${nilo}" alt="" width="58" height="58">
       <div><strong>Nilo</strong><p aria-live="polite"></p></div>
       <button type="button">Avanti</button>
     </div>
@@ -101,7 +102,7 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
     else if (card) select(card.chapter - 1);
   });
   canvas.addEventListener("model-sample", ({ detail }) => { sample.textContent = sampleText(detail); });
-  import("./diorama.mjs").then(({ createDiorama }) => {
+  import("../render/diorama.mjs").then(({ createDiorama }) => {
     if (!alive) return;
     const waypoints = cards.map((card, i) => ({
       x: -1.68 + i * .55,
@@ -110,7 +111,7 @@ export function renderWorld(container, chapters, cards, records, unlocked, open,
     }));
     scene = createDiorama(canvas, { compact: true, waypoints });
     if (!scene) return;
-    worker = new Worker(new URL("./valley-worker.mjs", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
     worker.addEventListener("message", ({ data }) => {
       worker.terminate();
       if (!alive || !data.result) return;

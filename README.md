@@ -12,14 +12,29 @@ In **Strumenti → Pannello insegnante** il PIN iniziale è **2468**. Si può ca
 
 ## Per chi sviluppa
 
-Node.js 22 o successivo. Il gioco è statico. Three.js e KaTeX sono inclusi e il browser non scarica dipendenze da CDN.
+Servono Node.js 24 (o Node.js 22.15+) e CMake con un compilatore C++17.
+La versione pubblicata resta un sito statico.
 
 ```bash
+npm ci
 npm start
 npm test
 npm run analyze
+npm run build
 ```
 
-Per registrare i collaudi, installa Playwright in un percorso separato, esegui `npx playwright install chromium` e passa il percorso a `PLAYWRIGHT_MODULE`. Con il server attivo, `npm run check` scrive video e schermate in `/tmp/ruscello-playtest`. Le stesse registrazioni sono artifact del workflow di verifica.
+Per il collaudo browser installa Chromium con `npx playwright install chromium`.
+Con il server attivo, `npm run check` scrive video e schermate in
+`/tmp/ruscello-playtest`. La CI esegue il collaudo sulla build di produzione.
 
-`src/core/saint-venant.mjs` è il solutore conservativo. `src/core/valley.mjs` aggiunge terreno, eventi, controlli, misure e condizioni d’esito. `src/levels/valley.mjs` contiene le sette schede dichiarative delle partite. Il Worker invia campi e serie temporali al diorama. I modelli didattici e le verifiche di convergenza del Laboratorio restano indipendenti. [Design del gioco](docs/game-design.md) · [Verifiche numeriche](docs/laboratorio-numerico.md)
+| Cartella | Responsabilità |
+|---|---|
+| `engine` | Libreria di flusso C++17, prove native ed Embind. |
+| `src/core` | Solutore JavaScript di riferimento e verifiche del Laboratorio. |
+| `src/sim` | Worker e protocollo TypeScript strict con buffer trasferibili. |
+| `src/content` e `src/game` | Dati validati, geometria rasterizzata, regole ed esiti. |
+| `src/render` e `src/ui` | Diorama, input, HUD, salvataggi e Quaderno. |
+
+Il modulo WebAssembly si compila con `emcmake cmake -S engine -B build/wasm`
+seguito da `cmake --build build/wasm`. Per ora verifica la faccia numerica,
+mentre le sette partite usano il solutore di riferimento. [Architettura](docs/architettura.md) · [Verifiche numeriche](docs/laboratorio-numerico.md)

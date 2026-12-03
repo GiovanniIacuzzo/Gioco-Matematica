@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "@playwright/test");
 const browser = await chromium.launch();
 const base = process.env.RUSCELLO_URL ?? "http://127.0.0.1:8000";
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });

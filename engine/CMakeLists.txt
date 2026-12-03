@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.20)
+project(ruscello_engine LANGUAGES CXX)
+
+add_library(ruscello STATIC src/face.cpp)
+target_include_directories(ruscello PUBLIC include)
+target_compile_features(ruscello PUBLIC cxx_std_17)
+target_compile_options(ruscello PRIVATE -Wall -Wextra -Wpedantic)
+
+if(EMSCRIPTEN)
+  add_executable(ruscello_wasm src/bindings.cpp)
+  target_link_libraries(ruscello_wasm PRIVATE ruscello)
+  target_link_options(ruscello_wasm PRIVATE --bind -sMODULARIZE=1 -sEXPORT_ES6=1)
+  set_target_properties(ruscello_wasm PROPERTIES SUFFIX ".mjs")
+else()
+  include(CTest)
+  if(BUILD_TESTING)
+    include(FetchContent)
+    FetchContent_Declare(doctest
+      URL https://codeload.github.com/doctest/doctest/tar.gz/refs/tags/v2.4.12
+      DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    FetchContent_MakeAvailable(doctest)
+    add_executable(face_test tests/face_test.cpp)
+    target_link_libraries(face_test PRIVATE doctest::doctest ruscello)
+    add_test(NAME hydraulic_face COMMAND face_test)
+  endif()
+endif()

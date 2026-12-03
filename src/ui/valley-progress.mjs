@@ -1,4 +1,4 @@
-import { valley } from "../levels/valley.mjs";
+import { valley } from "../content/valley.mjs";
 const key = "ruscello-valle-v1";
 export const defaultPin = "2468";
 export function loadValley() {

@@ -1,7 +1,7 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { interval, makeValley, projectReading } from "../src/core/valley.mjs";
-import { valley } from "../src/levels/valley.mjs";
+import { interval, makeValley, projectReading } from "../src/game/valley.mjs";
+import { valley } from "../src/content/valley.mjs";
 import { solutions, traverse } from "../tools/valley-witnesses.mjs";
 
 for (const level of valley) test(`${level.name}: vittoria verificata, perdita e bilancio`, () => {

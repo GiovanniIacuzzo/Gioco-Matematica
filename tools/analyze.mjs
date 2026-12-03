@@ -1,5 +1,5 @@
-import { makeValley } from "../src/core/valley.mjs";
-import { valley } from "../src/levels/valley.mjs";
+import { makeValley } from "../src/game/valley.mjs";
+import { valley } from "../src/content/valley.mjs";
 import { solutions, traverse } from "./valley-witnesses.mjs";
 console.table(valley.flatMap((level) => [false,true].map((witness) => {
   const frame = traverse(makeValley, level, witness ? solutions[level.id] : null);

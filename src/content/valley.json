@@ -1,0 +1,306 @@
+[
+  {
+    "id": "mill",
+    "name": "Il mulino è fermo",
+    "chapter": 1,
+    "duration": 7,
+    "goal": "Fai girare la ruota e riempi il sacco.",
+    "cue": "L’acqua sfiora la ruota. Prova a deviarla col tronco.",
+    "hint": "Metti il tronco di traverso appena dopo la ruota.",
+    "learned": "La portata dice quanta acqua passa ogni secondo.",
+    "map": "canale",
+    "inletYM": 0.91,
+    "hydrograph": [
+      [
+        "constant",
+        0.088
+      ]
+    ],
+    "structures": {
+      "log": true,
+      "mill": {
+        "at": [
+          2.22,
+          1.45
+        ],
+        "radiusM": 0.16,
+        "ratePerS": 2.7
+      },
+      "drain": {
+        "closedPerS": 0.55
+      }
+    },
+    "objectives": [
+      {
+        "kind": "delivered",
+        "minimumM3": 0.025
+      }
+    ],
+    "teaching": {}
+  },
+  {
+    "id": "fields",
+    "name": "Leggere il ruscello",
+    "chapter": 1,
+    "duration": 5,
+    "goal": "Abbevera un campo prima che la riserva finisca.",
+    "cue": "Pianta le aste. Apri dove l’acqua arriva prima.",
+    "hint": "Il ramo alto sale prima. Osserva le due aste.",
+    "learned": "Due grafici mostrano quale ramo si riempie per primo.",
+    "map": "biforcazione",
+    "inletYM": 0.85,
+    "hydrograph": [
+      [
+        "constant",
+        0.01
+      ],
+      [
+        "pulse",
+        0.16,
+        -1,
+        2.1
+      ]
+    ],
+    "structures": {
+      "stakes": true,
+      "fields": {
+        "at": [
+          [
+            2.8,
+            0.54
+          ],
+          [
+            2.8,
+            1.46
+          ]
+        ],
+        "radiusM": 0.15,
+        "ratePerS": 3.4
+      },
+      "drain": {
+        "closedPerS": 0.55
+      }
+    },
+    "objectives": [
+      {
+        "kind": "delivered",
+        "minimumM3": 0.036
+      }
+    ],
+    "teaching": {}
+  },
+  {
+    "id": "flood",
+    "name": "La prima piena",
+    "chapter": 1,
+    "duration": 7,
+    "goal": "Tieni il villaggio all’asciutto.",
+    "cue": "La valle sembra tranquilla. Tieni d’occhio l’acqua.",
+    "hint": "Apri lo scarico appena vedi il fronte arrivare.",
+    "learned": "La misura racconta il presente. Adesso possiamo provare il futuro.",
+    "map": "bacino",
+    "inletYM": 1,
+    "hydrograph": [
+      [
+        "constant",
+        0.036
+      ],
+      [
+        "pulse",
+        0.27,
+        1.6,
+        4.9
+      ]
+    ],
+    "structures": {
+      "drain": {
+        "closedPerS": 0,
+        "openPerS": 6.1
+      }
+    },
+    "objectives": [],
+    "teaching": {
+      "alertAtS": 2,
+      "revealModel": true
+    },
+    "limit": 0.325
+  },
+  {
+    "id": "slope",
+    "name": "Quanto in fretta?",
+    "chapter": 2,
+    "duration": 7,
+    "goal": "Conserva acqua nel bacino senza superare la riva.",
+    "cue": "Apri la lente. Guarda fin dove sale l’acqua fantasma.",
+    "hint": "Aspetta la riserva verde. Chiudi prima della linea rossa.",
+    "learned": "La velocità con cui sale il livello si chiama derivata.",
+    "map": "bacino",
+    "inletYM": 1,
+    "hydrograph": [
+      [
+        "constant",
+        0.076
+      ],
+      [
+        "ramp",
+        0.12,
+        0,
+        3,
+        1
+      ]
+    ],
+    "structures": {
+      "inletGate": true
+    },
+    "objectives": [
+      {
+        "kind": "reserve",
+        "minimumM3": 0.285
+      }
+    ],
+    "teaching": {
+      "forecast": "recent"
+    },
+    "limit": 0.345
+  },
+  {
+    "id": "window",
+    "name": "Secante e tangente",
+    "chapter": 2,
+    "duration": 7,
+    "goal": "Tieni il livello fra la riserva e la riva.",
+    "cue": "Avvicina le due bandierine per misurare la salita recente.",
+    "hint": "Due misure lontane confondono salita lenta e salita rapida.",
+    "learned": "Avvicinando le misure, la secante segue meglio la tangente.",
+    "map": "bacino",
+    "inletYM": 1,
+    "hydrograph": [
+      [
+        "constant",
+        0.076
+      ],
+      [
+        "ramp",
+        0.12,
+        0,
+        3,
+        1,
+        1.7
+      ],
+      [
+        "pulse",
+        0.23,
+        1.7,
+        100
+      ]
+    ],
+    "structures": {
+      "inletGate": true
+    },
+    "objectives": [
+      {
+        "kind": "reserve",
+        "minimumM3": 0.315
+      }
+    ],
+    "teaching": {
+      "forecast": "compare"
+    },
+    "limit": 0.407
+  },
+  {
+    "id": "curve",
+    "name": "La tangente inganna",
+    "chapter": 2,
+    "duration": 8,
+    "goal": "Proteggi il villaggio dalla piena che accelera.",
+    "cue": "L’acqua cambia ritmo. Riapri la lente mentre sale.",
+    "hint": "Accorcia l’orizzonte e aggiorna la proiezione più avanti.",
+    "learned": "La tangente aiuta vicino alla misura. Lontano, la curva piega.",
+    "map": "bacino",
+    "inletYM": 1,
+    "hydrograph": [
+      [
+        "constant",
+        0.035
+      ],
+      [
+        "ramp",
+        0.41,
+        1.1,
+        3.2,
+        2
+      ]
+    ],
+    "structures": {
+      "inletGate": true
+    },
+    "objectives": [
+      {
+        "kind": "reserve",
+        "minimumM3": 0.183
+      }
+    ],
+    "teaching": {
+      "forecast": "window"
+    },
+    "limit": 0.33
+  },
+  {
+    "id": "peak",
+    "name": "Il picco",
+    "chapter": 2,
+    "duration": 8,
+    "goal": "Alimenta la ruota e svuota il bacino dopo il picco.",
+    "cue": "Cerca la svolta della curva. Poi libera lo scarico.",
+    "hint": "Aspetta che la salita si appiattisca, prima di scaricare.",
+    "learned": "Al picco la pendenza passa da positiva a negativa.",
+    "map": "bacino",
+    "inletYM": 1,
+    "hydrograph": [
+      [
+        "constant",
+        0.075
+      ],
+      [
+        "gaussian",
+        0.35,
+        2.6,
+        1.15
+      ]
+    ],
+    "structures": {
+      "drain": {
+        "closedPerS": 0,
+        "openPerS": 6.1
+      },
+      "mill": {
+        "at": [
+          1.53,
+          1.11
+        ],
+        "radiusM": 0.16,
+        "ratePerS": 0.48
+      }
+    },
+    "objectives": [
+      {
+        "kind": "finalLevel",
+        "maximumM": 0.29
+      },
+      {
+        "kind": "mill",
+        "minimumM3": 0.052
+      },
+      {
+        "kind": "timedDrain",
+        "minimumM": 0.36,
+        "maximumRiseMps": 0.075
+      }
+    ],
+    "teaching": {
+      "forecast": "window"
+    },
+    "limit": 0.46
+  }
+]

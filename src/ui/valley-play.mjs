@@ -1,5 +1,7 @@
-import { village, mill, peakMill, upper, lower, projectReading } from "../core/valley.mjs";
-import { createDiorama } from "./diorama.mjs";
+import { paintPlanimetry } from "../render/planimetry.mjs";
+import { renderHUD } from "./valley-hud.mjs";
+import { village } from "../game/structures.mjs";
+import { projectReading } from "../game/forecast.mjs";
 import { math, sampleText } from "./math-display.mjs";
 import { drawTrace, fmt } from "./valley-trace.mjs";
 
@@ -10,10 +12,10 @@ export function createPlay($, { onEnd, lesson, cue }) {
   let running = false, rapid = false, model = false, tool, angle, actions, prediction, ghost, history;
   let rotationTimer;
   let stakes = [], stage = 0, virtualGate = false;
-  const isDrain = () => ["flood", "peak"].includes(level?.id);
-  const isGate = () => level?.chapter === 2 && !isDrain();
-  const isFields = () => level?.id === "fields";
-  const isMill = () => level?.id === "mill";
+  const isDrain = () => Boolean(level?.structures.drain?.openPerS);
+  const isGate = () => Boolean(level?.structures.inletGate);
+  const isFields = () => Boolean(level?.structures.fields);
+  const isMill = () => Boolean(level?.structures.log);
   const narrate = (text) => { $("nilo-cue").textContent = text; };
 
   function showControls() {
@@ -70,7 +72,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
 
   function updateProjection() {
     if (!state || !model) return;
-    const window = level.id === "slope" ? 1 : $("model-window").valueAsNumber;
+    const window = level.teaching.forecast === "recent" ? 1 : $("model-window").valueAsNumber;
     const sample = $("model-time").valueAsNumber;
     const readings = state.history.slice(0, sample + 1);
     prediction = projectReading(readings, window, $("model-horizon").valueAsNumber * .125);
@@ -86,7 +88,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
     $("trace-info").textContent = `Salita ${fmt(prediction.slope,3)} m/s · fra ${fmt(prediction.until-prediction.time)} s: ${fmt(prediction.target,3)} m`;
     if (level.id !== "slope") $("model-window").setAttribute("aria-valuetext", `${fmt(slope * .125)} secondi`);
     drawTrace($("trace"), level, state.history, prediction,
-      level.id === "window" ? projectReading(readings,14,prediction.until-prediction.time) : null);
+      level.teaching.forecast === "compare" ? projectReading(readings,14,prediction.until-prediction.time) : null);
   }
 
   function toggleModel(force = !model) {
@@ -141,59 +143,12 @@ export function createPlay($, { onEnd, lesson, cue }) {
     scene?.use(frame.field, frame.log);
     scene?.effects({ stakes: frame.stakes.length ? frame.stakes : level.limit ? [village] : [],
       flow: frame.reading.flow, ghost: projected, limit: level.limit, gateOpen: isDrain() ? frame.release : frame.gate });
-    if (scene) return;
-    const { cols, rows, depth, bed } = frame.field;
-    const ctx = fallback.getContext("2d");
-    fallback.width = cols * 12; fallback.height = rows * 12;
-    for (let i = 0; i < bed.length; i += 1) {
-      ctx.fillStyle = depth[i] > .01 ? `hsl(${projected ? 208 : 174} 44% ${Math.max(28,66 - depth[i] * 100)}%)` : "#91a47b";
-      ctx.fillRect(i % cols * 12, Math.floor(i / cols) * 12, 12, 12);
-    }
-    if (frame.log) {
-      ctx.save();
-      ctx.translate(frame.log.x / 4 * fallback.width, frame.log.y / 2 * fallback.height);
-      ctx.rotate(frame.log.angle);
-      ctx.fillStyle = "#91482e"; ctx.fillRect(-65,-10,130,20); ctx.restore();
-    }
-  }
-
-  function badge(name, value, limit, label, style) {
-    const badge = document.createElement("div");
-    badge.className = `valley-badge ${style ?? ""}`;
-    const strong = document.createElement("strong"), meter = document.createElement("progress"), small = document.createElement("small");
-    strong.textContent = name;
-    meter.max = 1; meter.value = Math.max(0, Math.min(value / limit, 1));
-    meter.setAttribute("aria-label", name);
-    small.textContent = label;
-    badge.append(strong, meter, small);
-    return badge;
+    if (!scene) paintPlanimetry(fallback, frame.field, frame.log, projected);
   }
 
   function render(frame) {
     paintField(frame);
-    const r = frame.reading;
-    const labels = [];
-    if (isMill()) labels.push(badge("⚙ Ruota e farina", r.water[0], level.target, r.flow > .006 ? "La ruota gira" : "Ruota lenta"));
-    else if (isFields()) ["Campo alto", "Campo basso"].forEach((label, index) => {
-      labels.push(badge(`♧ ${label}`, r.water[index], level.target, frame.irrigation === index ? "Presa aperta" : "Presa chiusa"));
-    });
-    else labels.push(badge(isDrain() ? "⌂ Villaggio" : "◒ Bacino", r.height, level.limit,
-      r.height > level.limit ? "Allagato" : r.height / level.limit > .88 ? "Acqua vicino alla riva" : "Sotto la riva", r.height > level.limit ? "danger" : ""));
-    if (isMill() && r.water[0] >= level.target) labels[0].querySelector("small").textContent = "Sacco pieno";
-    if (level.flour) labels.push(badge("⚙ Ruota e farina", r.water[0], level.flour, r.water[0] >= level.flour ? "Sacco pieno" : "In carica"));
-    if (level.reserve) labels.push(badge("◫ Riserva", r.reserve, level.reserve, r.reserve >= level.reserve ? "Riserva pronta" : "In carica"));
-    $("valley-goals").replaceChildren(...labels);
-    $("round-clock").textContent = `${fmt(r.time,1)} s`;
-    $("gate-action").textContent = frame.gate ? "Chiudi la paratoia" : "Apri la paratoia";
-    $("drain-action").textContent = frame.release ? "Chiudi lo scarico" : "Apri lo scarico";
-    $("field-upper").setAttribute("aria-pressed", String(frame.irrigation === 0));
-    $("field-lower").setAttribute("aria-pressed", String(frame.irrigation === 1));
-    $("trace-box").hidden = !((isFields() && frame.stakes.length) || frame.stakes.length || level.chapter === 2 || frame.result);
-    if (!$("trace-box").hidden) {
-      drawTrace($("trace"), level, frame.history, prediction, null);
-      if (!model) $("trace-info").textContent = isFields() ? "Menta · asta 1   /   Oro · asta 2"
-        : level.limit ? `Riva a ${fmt(level.limit,3)} m` : "";
-    }
+    renderHUD($, level, frame, prediction, model);
   }
 
   function receive({ data }) {
@@ -210,7 +165,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
       finish();
       return;
     }
-    if (level.id === "flood" && state.reading.time >= 2 && stage === 0) {
+    if (level.teaching.alertAtS != null && state.reading.time >= level.teaching.alertAtS && stage === 0) {
       stage = 1;
       narrate("Guarda la schiuma! Sta arrivando una piena.");
       cue("storm");
@@ -294,8 +249,9 @@ export function createPlay($, { onEnd, lesson, cue }) {
   }
   return {
     close,
-    open(next) {
+    async open(next) {
       close();
+      const opening = epoch;
       level = next; pending = rapid = model = false; stage = actions = 0; angle = Math.PI / 2; stakes = [];
       prediction = null; history = [];
       $("game-title").textContent = level.name;
@@ -304,7 +260,7 @@ export function createPlay($, { onEnd, lesson, cue }) {
       $("simulation-mode").textContent = "Realtà";
       $("valley-play").classList.remove("model-on");
       $("model-controls").hidden = $("trace-box").hidden = $("cell-reading").hidden = true;
-      $("window-box").hidden = level.id === "slope";
+      $("window-box").hidden = level.teaching.forecast === "recent";
       $("model-window").value = 8; $("model-horizon").value = 12;
       $("lens-action").textContent = "◈ Modello";
       $("lens-action").setAttribute("aria-pressed", "false");
@@ -313,12 +269,14 @@ export function createPlay($, { onEnd, lesson, cue }) {
       $("round-clock").textContent = "0 s";
       math($("model-equation"), String.raw`\eta_\text{futuro}\approx\eta_\text{ora}+\text{salita}\cdot\Delta t`);
       showControls();
-      scene = createDiorama(canvas, { compact: true, live: true, wheelAt: isMill() ? mill : level.flour ? peakMill : null,
-        fieldPads: isFields() ? [upper, lower] : [], sluice: isDrain() ? [3.58, 1] : isGate() ? [.50,1] : null });
+      const { createDiorama } = await import("../render/diorama.mjs");
+      if (opening !== epoch) return;
+      scene = createDiorama(canvas, { compact: true, live: true, wheelAt: level.structures.mill?.at,
+        fieldPads: level.structures.fields?.at, sluice: isDrain() ? [3.58, 1] : isGate() ? [.50,1] : null });
       canvas.hidden = !scene; fallback.hidden = Boolean(scene);
       useTool(isMill() ? "view-log" : isFields() ? "view-stake" : "view-camera");
       narrate(level.cue);
-      worker = new Worker(new URL("./valley-worker.mjs", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
       worker.addEventListener("message", receive);
       worker.addEventListener("error", () => { running = false; clock(); narrate("La valle si è fermata. Riapri il luogo."); });
       send("start", null, level.id);

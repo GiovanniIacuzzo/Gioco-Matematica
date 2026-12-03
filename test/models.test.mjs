@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { diffuse, gaussian } from "../src/core/model-lessons.mjs";
 import { shallowWater } from "../src/core/saint-venant.mjs";

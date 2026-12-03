@@ -15,11 +15,11 @@ export function loadHero($, onReady) {
   }
   async function start() {
     try {
-      const { createDiorama } = await import("./diorama.mjs");
+      const { createDiorama } = await import("../render/diorama.mjs");
       if (closing) return;
       replica = createDiorama(canvas);
       if (!replica) return;
-      worker = new Worker(new URL("./valley-worker.mjs", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
       worker.addEventListener("message", ({ data }) => {
         worker?.terminate();
         worker = null;

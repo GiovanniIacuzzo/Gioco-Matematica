@@ -1,4 +1,4 @@
-import { valley } from "../levels/valley.mjs";
+import { valley } from "../content/valley.mjs";
 import { loadHero } from "./hero-diorama.mjs";
 import { createLaboratory } from "./laboratory.mjs";
 import { createSound } from "./sound.mjs";
@@ -17,7 +17,7 @@ const save = () => saveValley(data);
 const chapters = ["Guardare l’acqua", "La pendenza"];
 const unlocked = (card) => {
   const index = valley.indexOf(card);
-  return data.all || index === 0 || (card.id === "slope" && data.forecastUnlocked) || data.records[card.id]?.stars || data.records[valley[index-1].id]?.stars;
+  return data.all || index === 0 || (valley[index - 1]?.teaching.revealModel && data.forecastUnlocked) || data.records[card.id]?.stars || data.records[valley[index-1].id]?.stars;
 };
 const game = createPlay($, { onEnd, lesson: () => data.lesson && teacher, cue: sound.play });
 
@@ -47,7 +47,7 @@ function play(card, demonstration = false) {
 
 function onEnd(result) {
   const { won, stars, reason, reading, comparison, time } = result;
-  if (level.id === "flood" && !demo) {
+  if (level.teaching.revealModel && !demo) {
     data.forecastUnlocked = true;
     save();
   }
@@ -63,7 +63,7 @@ function onEnd(result) {
   $("result-stars").textContent = won ? "★".repeat(stars) + "☆".repeat(3-stars) : `Fine a ${fmt(time)} s`;
   $("result-reason").textContent = reason;
   $("result-comparison").textContent = comparison;
-  $("result-cue").textContent = level.id === "flood" ? "Ci serve un modo per vedere il futuro." : won ? level.learned : level.hint;
+  $("result-cue").textContent = level.teaching.revealModel ? "Ci serve un modo per vedere il futuro." : won ? level.learned : level.hint;
   $("result-next").hidden = !won && level.id !== "flood";
   $("round-result").dataset.won = String(won);
   $("round-result").showModal();
@@ -144,7 +144,7 @@ for (const [id, all] of [["master-reset-one", false], ["master-reset-all", true]
     else {
       const id = $("master-level").value;
       delete data.records[id];
-      if (id === "flood") data.forecastUnlocked = false;
+      if (valley.find((card) => card.id === id)?.teaching.revealModel) data.forecastUnlocked = false;
     }
     $("master-status").textContent = "Ripristino completato.";
     refresh(); save();

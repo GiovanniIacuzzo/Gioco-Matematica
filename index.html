@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#122b27">
   <title>Ruscello</title>
-  <link rel="stylesheet" href="./src/web/vendor/katex.min.css">
-  <link rel="stylesheet" href="./src/web/style.css">
-  <link rel="stylesheet" href="./src/web/art.css">
-  <script type="module" src="./src/web/main.mjs"></script>
+  <link rel="stylesheet" href="./src/ui/vendor/katex.min.css">
+  <link rel="stylesheet" href="./src/ui/style.css">
+  <link rel="stylesheet" href="./src/ui/art.css">
+  <script type="module" src="./src/ui/main.mjs"></script>
 </head>
 <body>
   <header class="topbar">
@@ -34,7 +34,7 @@
         <p class="eyebrow">Una valle da salvare</p>
         <h1 id="title">Ruscello</h1>
         <p>Ridà vita al mulino. Impara a prevedere la piena.</p>
-        <div class="hero-guide"><img src="./src/web/nilo.svg" alt="" width="58" height="58"><span><strong>Nilo</strong> · Mi dai una zampa?</span></div>
+        <div class="hero-guide"><img src="./src/ui/nilo.svg" alt="" width="58" height="58"><span><strong>Nilo</strong> · Mi dai una zampa?</span></div>
         <div class="hero-actions"><button id="journey-start" class="primary" type="button">Gioca <span aria-hidden="true">→</span></button></div>
       </div>
     </section>
@@ -65,7 +65,7 @@
           <output id="cell-reading" hidden></output>
         </div>
         <aside class="valley-panel">
-          <div class="nilo-line"><img src="./src/web/nilo.svg" width="50" height="50" alt="Nilo"><p id="nilo-cue" aria-live="polite"></p></div>
+          <div class="nilo-line"><img src="./src/ui/nilo.svg" width="50" height="50" alt="Nilo"><p id="nilo-cue" aria-live="polite"></p></div>
           <div id="model-controls" hidden>
             <label>Istante osservato <input id="model-time" type="range" min="1" max="1" value="1"></label>
             <label id="window-box">Distanza fra le misure <input id="model-window" type="range" min="1" max="14" value="8"></label>

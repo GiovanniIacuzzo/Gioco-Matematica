@@ -74,3 +74,10 @@
 - Per la Realtà si usano 56×28 volumi finiti con passo CFL. La Realtà avanza per campioni di 0,125 s simulati, rallentati per lasciare il tempo di leggere la scena. I volumi di mulino, campo e riserva provengono dal bilancio della sorgente e dei prelievi, non dal tempo dell’interfaccia.
 - Il primo Modello proietta una pendenza all’indietro su una finestra scelta. Nel caso della chiusura ipotizza che la salita duri ancora 0,75 s e poi si fermi. È un’approssimazione dichiarata. L’acqua fantasma visualizza quella variazione intorno all’asta e non è una simulazione 2D indipendente.
 - La prima piena sblocca il Modello anche se il villaggio si allaga. Le stelle danno valore al successo e all’uso misurato degli interventi. I video dettagliati restano nei risultati della CI.
+
+## Architettura e porting numerico
+
+- Le mappe sono tre heightmap in unità di 10⁻⁸ m, ricavate dalle geometrie già tarate. I livelli descrivono idrogrammi, componenti e obiettivi come dati convalidati all’avvio. Le prove automatizzate verificano che le disposizioni note continuino a riuscire.
+- Il Worker TypeScript è il primo confine strict. Trasferisce quattro buffer Float32 per la scena. La precisione Float64 del riferimento e il bilancio restano nella simulazione. La migrazione strict della UI e il riuso dei buffer rimangono in roadmap.
+- Il modulo C++ usa CMake, doctest ed Embind. Il primo modulo numerico verificato è la faccia idrostatica con HLLC. Il gioco usa ancora lo schema JavaScript a volumi finiti di primo ordine durante la validazione del porting.
+- Pages riusa la build prodotta dalla verifica. L’installazione delle dipendenze riguarda sviluppo e CI, mentre il gioco pubblicato resta statico.

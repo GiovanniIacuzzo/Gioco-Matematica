@@ -170,7 +170,7 @@ export function createLaboratory($) {
       loading = true;
       const owner = worker;
       try {
-        const { createDiorama } = await import("./diorama.mjs");
+        const { createDiorama } = await import("../render/diorama.mjs");
         if (worker === owner) replica = createDiorama($("lab-diorama"), { compact: true });
       } catch {
         // The numerical planimetry remains available.
@@ -266,7 +266,7 @@ export function createLaboratory($) {
   return {
     open() {
       if (worker) return;
-      worker = new Worker(new URL("./lab-worker.mjs", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("../sim/lab-worker.mjs", import.meta.url), { type: "module" });
       worker.addEventListener("message", ({ data }) => {
         if (data.id !== sequence) return;
         if (data.error) { $("lab-measure").textContent = data.error; return; }
