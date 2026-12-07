@@ -30,6 +30,7 @@ function reset(e: Engine) {
 }
 
 scope.onmessage = async ({ data: { id, command } }) => {
+  const received = performance.now();
   let physicsMs = 0;
   try {
     if (command.type === 'init') {
@@ -69,10 +70,10 @@ scope.onmessage = async ({ data: { id, command } }) => {
     const finished = phase === 'won' || phase === 'lost';
     const cellArea = d.widthM / d.nx * (d.heightM / d.ny);
     const snapshot: Snapshot = { ...masks, phase, collected, pond, peakPond, time: e.time(),
-      divergence: e.divergence(), physicsMs, copyMs, postedAtMs: 0,
+      divergence: e.divergence(), physicsMs, copyMs, workerMs: 0,
       markerArea: finished ? e.area([0, 0, d.widthM, d.heightM]) : Number.NaN,
       occupiedArea: finished ? masks.water.reduce((count, wet) => count + wet, 0) * cellArea : Number.NaN };
-    snapshot.postedAtMs = performance.timeOrigin + performance.now();
+    snapshot.workerMs = performance.now() - received;
     scope.postMessage({id, snapshot}, [masks.soil.buffer, masks.water.buffer]);
   } catch (error) {
     scope.postMessage({id, error: command.type === 'init'

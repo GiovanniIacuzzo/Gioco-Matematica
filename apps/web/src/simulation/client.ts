@@ -22,8 +22,11 @@ export class PhysicsClient {
         if (data.id !== id) return;
         finish();
         if ('error' in data) reject(new Error(data.error));
-        else resolve({snapshot: data.snapshot, roundTripMs: received - start,
-          deliveryMs: Math.max(0, performance.timeOrigin + received - data.snapshot.postedAtMs)});
+        else {
+          const roundTripMs = received - start;
+          resolve({snapshot: data.snapshot, roundTripMs,
+            deliveryMs: Math.max(0, roundTripMs - data.snapshot.workerMs)});
+        }
       };
       this.worker.onerror = () => {
         finish();

@@ -97,3 +97,13 @@
   integrità della cache, test su due build reali, mute, riflessi e
   animazione a moto ridotto di sistema, canvas HiDPI, ulteriore prova del
   passo nativo su ostacolo, avvisi in caso di aggiornamento incompleto.
+- Il run 47847025243 sul commit `49bda2a` ha superato anche la prova di
+  produzione in Chromium e WebKit 27.2: riapertura offline, vittoria da
+  tastiera, riavvio touch, grafo audio reale e sostituzione di due cache con
+  rifiuto di una risposta Wasm vecchia nel percorso della nuova build.
+- È disponibile `docs/development/school-demo.md` per clone separato,
+  controllo dello SHA, avvio reale e prova manuale in Safari su macOS.
+- Il run 47847490872 su `f3e4b91` ha verificato anche la scena HiDPI,
+  l'avviso di aggiornamento incompleto e il caso numerico con ostacolo.
+  Le misure di consegna basate su orologi di due contesti sono state
+  sostituite con una stima del round trip al netto del lavoro del Worker.

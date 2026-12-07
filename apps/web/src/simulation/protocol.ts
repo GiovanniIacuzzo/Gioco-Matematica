@@ -19,7 +19,7 @@ export interface Snapshot {
   occupiedArea: number;
   physicsMs: number;
   copyMs: number;
-  postedAtMs: number;
+  workerMs: number;
 }
 
 export type EngineRequest = {id: number; command: Command};
