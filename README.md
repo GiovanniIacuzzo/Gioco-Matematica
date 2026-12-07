@@ -25,6 +25,9 @@ alle misure del core nativo. Su Windows vedere [Compilazione](docs/development/b
 
 ## Gioco in locale
 
+Per clonare il ramo in una cartella separata e provare Safari e la cache,
+vedi [Provare school-demo su Mac](docs/development/school-demo.md).
+
 La versione Node 24.22.3 è fissata in `.nvmrc` e usata in CI. Da una shell
 con nvm già caricato, nella radice:
 

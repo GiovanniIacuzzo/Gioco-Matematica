@@ -73,17 +73,14 @@ function monitor(page) {
   page.on('console', message => { if (message.text().includes('Ruscello timings')) console.log(message.text()); });
   page.on('pageerror', error => console.log('Page error:', error.message));
 }
-async function trench(page) {
+async function touchTrench(page) {
   const board = page.locator('canvas');
   await board.scrollIntoViewIfNeeded();
   const box = await board.boundingBox();
-  const y = box.y + box.height * (1 - 22.5 / 36);
-  const x = n => box.x + box.width * n / 64;
-  await page.mouse.move(x(17.5), y);
-  await page.mouse.down();
-  await page.mouse.move(x(24.5), y, {steps: 8});
-  await page.mouse.up();
+  for (let x = 17; x <= 24; x++)
+    await board.tap({position: {x: box.width * (x + .5) / 64, y: box.height * (1 - 22.5 / 36)}});
 }
+
 try {
   let page = await context.newPage();
   monitor(page);
@@ -173,10 +170,12 @@ try {
   await page.reload();
   await ready(page);
   await context.setOffline(true);
-  await trench(page);
+  await page.setViewportSize({width: 390, height: 700});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await touchTrench(page);
   await page.locator('#open').click();
   await phase(page, 'ha il suo laghetto');
-  console.log('A mixed production update was rejected, then a complete update activated and won offline.');
+  console.log('A mixed production update was rejected, then a complete update activated and won offline with touch at 390 px.');
   await delay(50);
 } finally {
   await browser.close();
