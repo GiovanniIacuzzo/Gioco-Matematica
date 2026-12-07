@@ -81,5 +81,44 @@ int main() {
     CHECK(sim.area({{2,0},{8,3}}) > initial/4);
     CHECK(maxDivergence < 1e-4);
     std::cout << "Dam release: area " << initial << ", max divergence " << maxDivergence << '\n';
+    for (unsigned scale : {1u, 2u}) {
+        SimulationConfig channel{8, 3, 32*scale, 24*scale, 1.0/(120*scale)};
+        CHECK(sim.reset(channel) == Status::ok);
+        // Same physical opening (0.125 m) represented by one or two cell rows.
+        for (int y = int(scale); y < int(channel.ny); ++y)
+            CHECK(sim.setSolid(int(8*scale),y,true) == Status::ok);
+        CHECK(sim.seed(0,0,int(8*scale),int(16*scale)) == Status::ok);
+        const auto initialArea = sim.area(domain);
+        for (unsigned step = 0; step < 360*scale; ++step) {
+            CHECK(sim.advance(channel.fixed_dt_s) == Status::ok);
+            CHECK(sim.area(domain) == initialArea);
+            for (std::size_t i = 0; i < sim.markerCount(); ++i) {
+                const auto p = sim.marker(i);
+                const auto x = std::size_t(p.x / (channel.width_m/channel.nx));
+                const auto y = std::size_t(p.y / (channel.height_m/channel.ny));
+                CHECK(x < channel.nx && y < channel.ny);
+                CHECK(!sim.solids()[y*channel.nx+x]);
+            }
+        }
+        const auto received = sim.area({{2.25,0},{8,3}});
+        CHECK(received > 0);
+        const Real occupied = Real(std::count(sim.liquid().begin(),sim.liquid().end(),1))
+                              * (channel.width_m/channel.nx) * (channel.height_m/channel.ny);
+        std::cout << "Channel (" << scale << " cell rows): received " << received
+                  << " m2, weighted total " << initialArea << " m2, occupied "
+                  << occupied << " m2\n";
+    }
+
+    auto extreme = config;
+    extreme.fixed_dt_s = 0.1;
+    extreme.gravity_m_s2 = {10000,0};
+    CHECK(sim.reset(extreme) == Status::ok);
+    CHECK(sim.seed(5,5,8,8) == Status::ok);
+    const auto beforeRejectedStep = sim.marker(0);
+    CHECK(sim.advance(0.1) == Status::transport_limit);
+    CHECK(sim.diagnostics().time_s == 0);
+    CHECK(sim.diagnostics().completed_steps == 0);
+    CHECK(sim.marker(0).x == beforeRejectedStep.x && sim.marker(0).y == beforeRejectedStep.y);
+    CHECK(sim.advance(0.001) == Status::ok);
     return 0;
 }

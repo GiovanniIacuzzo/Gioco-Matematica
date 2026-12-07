@@ -32,7 +32,12 @@ export class Engine {
     check(this.wasm._ruscello_set_solid(this.handle, x, y, Number(solid)), 'Modifica del terreno');
   }
   seed(r: Rect) { check(this.wasm._ruscello_seed(this.handle, ...r), 'Riempimento della vasca'); }
-  step(dt: number) { check(this.wasm._ruscello_advance(this.handle, dt), 'Passo della simulazione'); }
+  step(dt: number) {
+    const status = this.wasm._ruscello_advance(this.handle, dt);
+    if (status === 5 || status === 6)
+      throw new Error('La corrente si è fermata. Ricomincia e prova un passaggio più ampio.');
+    check(status, 'Passo della simulazione');
+  }
   area(r: Rect) { return this.wasm._ruscello_area(this.handle, ...r); }
   time() { return this.wasm._ruscello_time_seconds(this.handle); }
   divergence() { return this.wasm._ruscello_max_divergence(this.handle); }

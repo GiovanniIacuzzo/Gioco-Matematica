@@ -1,2 +1,4 @@
-/** Offline caching must be implemented and tested before advertising PWA support. */
-export const offlineSupportImplemented = false;
+export async function registerOffline() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  await navigator.serviceWorker.register(new URL('sw.js', document.baseURI));
+}

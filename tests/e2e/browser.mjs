@@ -43,14 +43,18 @@ function send(method, params = {}) {
   });
 }
 async function evaluate(expression) {
-  const result = await send('Runtime.evaluate', {expression, returnByValue: true});
+  const result = await send('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true});
   assert.ok(!result.exceptionDetails, expression);
   return result.result.value;
 }
 async function waitFor(expression) {
   const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
-    if (await evaluate(expression)) return;
+    try {
+      if (await evaluate(expression)) return;
+    } catch (error) {
+      if (!/Cannot find context|Execution context was destroyed|target navigated/i.test(error.message)) throw error;
+    }
     await delay(50);
   }
   throw new Error(`Condition timed out: ${expression}`);
@@ -92,10 +96,30 @@ try {
   const winStatus = await evaluate("document.querySelector('#status').textContent");
   const measures = await evaluate("document.querySelector('#measurements').textContent");
   assert.match(winStatus, /ha il suo laghetto/, `${winStatus} ${measures}`);
+  assert.match(await evaluate("document.querySelector('#areas').textContent"), /marcatori/);
   assert.equal(await evaluate("document.querySelector('#objects').textContent"), 'Oggetti 3 / 3');
   assert.equal(timings.length, 2);
-  assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0));
+  assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0));
   console.log({timings});
+  if (process.env.RUSCELLO_OFFLINE === '1') {
+    await waitFor("(async () => !!(await navigator.serviceWorker.getRegistration())?.active)()");
+    const oldDocument = await evaluate('performance.timeOrigin');
+    await send('Network.enable');
+    await send('Network.emulateNetworkConditions', {
+      offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+    });
+    try {
+      await send('Page.reload');
+      await waitFor(`performance.timeOrigin !== ${oldDocument} && ${planning}`);
+      assert.ok(await evaluate(hidden));
+      assert.ok(await evaluate('Boolean(navigator.serviceWorker.controller)'));
+      console.log('Offline navigation initialized the real WebAssembly engine.');
+    } finally {
+      await send('Network.emulateNetworkConditions', {
+        offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+      });
+    }
+  }
 } finally {
   ws.close();
   await fetch(`${devtools}/json/close/${target.id}`).catch(() => undefined);

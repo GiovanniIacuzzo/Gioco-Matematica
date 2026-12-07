@@ -4,7 +4,7 @@ export class PhysicsClient {
   private worker = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' });
   private id = 0;
 
-  request(command: Command): Promise<{snapshot: Snapshot; roundTripMs: number}> {
+  request(command: Command): Promise<{snapshot: Snapshot; roundTripMs: number; deliveryMs: number}> {
     return new Promise((resolve, reject) => {
       const id = ++this.id;
       const start = performance.now();
@@ -18,10 +18,12 @@ export class PhysicsClient {
         reject(new Error('Il motore non ha risposto.'));
       }, 15000);
       this.worker.onmessage = ({ data }: MessageEvent<EngineResponse>) => {
+        const received = performance.now();
         if (data.id !== id) return;
         finish();
         if ('error' in data) reject(new Error(data.error));
-        else resolve({snapshot: data.snapshot, roundTripMs: performance.now() - start});
+        else resolve({snapshot: data.snapshot, roundTripMs: received - start,
+          deliveryMs: Math.max(0, performance.timeOrigin + received - data.snapshot.postedAtMs)});
       };
       this.worker.onerror = () => {
         finish();
