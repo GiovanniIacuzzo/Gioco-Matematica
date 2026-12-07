@@ -1,6 +1,10 @@
 # Strategia dei controlli
 
-Test attuali: configurazioni non valide, errori dell'API C, gestione della memoria,
-impossibilità di avanzare un solutore assente, formato dei contenuti draft e build web.
-Test futuri: operatori, convergenza, bilanci, stabilità e riproducibilità dei livelli.
-Le prove di compilazione non dimostrano correttezza fisica né fluidità di esecuzione.
+- `core-contract` e `c-api-contract` verificano ciclo di vita, argomenti, maschere,
+  accesso ai buffer e monotonia del tempo. Il preset native-asan aggiunge ASan/UBSan.
+- `core-numerical` separa operatori, proiezione, equilibrio e rilascio.
+- `npm test` controlla il contenuto v2 e le transizioni delle regole TypeScript.
+- `tests/integration/level.mjs` applica le stesse regole su misure regionali
+  prodotte dal core nativo passo per passo. Con `--wasm` confronta le due build.
+- `tests/e2e/browser.mjs` richiede il binario Wasm e Chrome. Verifica
+  l'interazione e misura calcolo, copie, round trip e disegno separatamente.

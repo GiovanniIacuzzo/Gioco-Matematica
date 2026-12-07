@@ -1,6 +1,30 @@
 #pragma once
-// Planned internal module: Pressione al centro delle celle, velocità sulle facce; indicizzazione da verificare.
-// Define the mathematical contract before adding algorithms (docs/mathematics).
-namespace ruscello::detail::grid {
-// Implementation intentionally pending. This header exports no fake numerical result.
+#include "ruscello/config.hpp"
+#include <cstddef>
+#include <vector>
+
+namespace ruscello::detail {
+struct Faces {
+    int width, height;
+    Real offsetX, offsetY;
+    std::vector<Real> value, previous, weight;
+    std::vector<unsigned char> blocked, active;
+
+    Faces(int width, int height, Real offsetX, Real offsetY);
+    std::size_t index(int x, int y) const { return std::size_t(y * width + x); }
+};
+
+struct MacGrid {
+    int nx, ny;
+    Real hx, hy;
+    Faces u, v;
+    std::vector<unsigned char> solid, wet;
+    std::vector<Real> pressure, residual, direction, product;
+
+    explicit MacGrid(const SimulationConfig& config);
+    int cell(int x, int y) const;
+    bool wall(int x, int y) const;
+    bool liquid(int x, int y) const;
+    void classifyFaces();
+};
 }

@@ -1,14 +1,35 @@
-import type { EngineRequest, EngineResponse } from './protocol';
-export function inspectInWorker(moduleUrl: string): Promise<EngineResponse> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' });
-    const timer = setTimeout(() => { worker.terminate(); reject(new Error('Caricamento scaduto.')); }, 15000);
-    const cleanup = () => { clearTimeout(timer); worker.terminate(); };
-    worker.onmessage = (event: MessageEvent<EngineResponse>) => {
-      if (event.data.id !== 1) return;
-      cleanup(); resolve(event.data);
-    };
-    worker.onerror = () => { cleanup(); reject(new Error('Avvio del Worker non riuscito.')); };
-    worker.postMessage({ type: 'inspect', id: 1, moduleUrl } satisfies EngineRequest);
-  });
+import type { Command, EngineRequest, EngineResponse, Snapshot } from './protocol';
+
+export class PhysicsClient {
+  private worker = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' });
+  private id = 0;
+
+  request(command: Command): Promise<{snapshot: Snapshot; roundTripMs: number}> {
+    return new Promise((resolve, reject) => {
+      const id = ++this.id;
+      const start = performance.now();
+      const finish = () => {
+        clearTimeout(timeout);
+        this.worker.onmessage = null;
+        this.worker.onerror = null;
+      };
+      const timeout = setTimeout(() => {
+        finish();
+        reject(new Error('Il motore non ha risposto.'));
+      }, 15000);
+      this.worker.onmessage = ({ data }: MessageEvent<EngineResponse>) => {
+        if (data.id !== id) return;
+        finish();
+        if ('error' in data) reject(new Error(data.error));
+        else resolve({snapshot: data.snapshot, roundTripMs: performance.now() - start});
+      };
+      this.worker.onerror = () => {
+        finish();
+        reject(new Error('Avvio della simulazione non riuscito.'));
+      };
+      this.worker.postMessage({id, command} satisfies EngineRequest);
+    });
+  }
+
+  dispose() { this.worker.terminate(); }
 }

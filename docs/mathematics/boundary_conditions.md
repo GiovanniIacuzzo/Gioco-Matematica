@@ -1,10 +1,9 @@
-# Condizioni al contorno — specifica da completare
+# Condizioni al contorno
 
-Pareti ferme: impermeabilità u·n=0; scegliere e motivare slip/no-slip per la componente
-tangenziale in accordo con viscosità e discretizzazione. La superficie libera richiede
-condizione cinematica e bilancio di trazione coerente con aria a pressione atmosferica.
-La sola p=0 relativa è una semplificazione da giustificare nel regime adottato.
-
-La prima diga verrà aperta prima dell'evoluzione del liquido, senza corpo rigido mobile.
-Definire le condizioni di uscita prima di permettere perdita d'acqua dal dominio.
-Componenti con sole condizioni di Neumann: compatibilità e gauge della pressione.
+Pareti ferme a gradini e bordi del dominio impermeabili, con scorrimento
+tangenziale libero. Si annulla la velocità normale sulle facce bloccate.
+La superficie mobile segue i marcatori. Si assume pressione atmosferica uniforme,
+quindi q=0 relativa nell'aria, senza trazioni viscose o salto capillare.
+La frontiera discreta usa il centro della prima cella d'aria, con risoluzione di
+una cella. Nessuna uscita dal dominio. L'apertura rimuove celle solide prima del
+primo passo, senza impulso di una diga mobile.

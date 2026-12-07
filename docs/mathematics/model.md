@@ -1,18 +1,13 @@
-# Modello candidato — da completare prima di S02
+# Modello della prima versione
 
-Fluido newtoniano incomprimibile 2D, densità costante, gravità; aria non risolta.
+Si usa il modello di Eulero incomprimibile 2D a densità costante:
+`Dₜu = −∇q + g`, `∇·u = 0`, `q = p/ρ`.
+Origine in basso a sinistra, metri, secondi, densità di riferimento 1000 kg/m³,
+pressione cinematica in m²/s², gravità (0, −9,81) m/s². Il liquido inizia fermo
+in un rettangolo di celle con quattro campioni uniformemente distribuiti per cella.
+Il gioco congela lo stato prima dell'apertura, dopo la quale il dominio è fisso.
 
-\[\nabla\cdot u=0,\qquad
-\partial_t u+(u\cdot\nabla)u=-\rho^{-1}\nabla p+\nu\Delta u+g.\]
-
-La superficie del liquido è materiale. Nel modello iniziale si intende trascurare
-tensione superficiale ed erosione. Lo scavo cambia il dominio solido.
-Non viene ancora risolta alcuna di queste equazioni nel codice.
-
-Convenzioni: metri, secondi, chilogrammi; origine in basso a sinistra; y verso l'alto.
-In 2D la misura primaria del liquido è l'area. Un eventuale volume equivalente richiede
-uno spessore esplicito, non un fattore grafico implicito.
-
-Decisioni aperte: condizioni viscose alle pareti/superficie, eventuale limite inviscido,
-scala fisica e regime, rappresentazione geometrica vicino ai bordi e gestione delle uscite.
-Non chiamare Navier–Stokes un'implementazione che ometta viscosità senza dichiararlo.
+Si adotta il limite inviscido come prima approssimazione per il moto a scala
+macroscopica. Viscosità, strato limite, capillarità e aria dinamica sono omessi.
+La diffusione PIC è numerica e non rappresenta una viscosità calibrata.
+Il liquido è rappresentato mediante un'area in m². Non si presume uno spessore.

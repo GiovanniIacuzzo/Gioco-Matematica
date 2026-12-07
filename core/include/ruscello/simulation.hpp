@@ -1,21 +1,34 @@
 #pragma once
 #include "ruscello/config.hpp"
-#include <cstdint>
+#include <memory>
+#include <span>
+
 namespace ruscello {
 struct Diagnostics {
     Real time_s{0.0};
     std::uint64_t completed_steps{0};
     bool solver_available{false};
-    // Future physical metrics must carry availability flags, never invented zeros.
+    Real max_divergence_s_inv{0.0};
 };
+
 class Simulation final {
 public:
+    Simulation() noexcept;
+    ~Simulation();
     [[nodiscard]] Status reset(const SimulationConfig& config) noexcept;
+    [[nodiscard]] Status setSolid(int col, int row, bool solid) noexcept;
+    [[nodiscard]] Status seed(int left, int bottom, int right, int top) noexcept;
     [[nodiscard]] Status advance(Real requested_dt_s) noexcept;
     [[nodiscard]] const Diagnostics& diagnostics() const noexcept { return diagnostics_; }
+    [[nodiscard]] std::span<const unsigned char> solids() const noexcept;
+    [[nodiscard]] std::span<const unsigned char> liquid() const noexcept;
+    [[nodiscard]] Real area(Bounds2 bounds) const noexcept;
+    [[nodiscard]] Vec2 marker(std::size_t i) const noexcept;
+    [[nodiscard]] std::size_t markerCount() const noexcept;
+
 private:
-    SimulationConfig config_{};
+    struct State;
+    std::unique_ptr<State> state_;
     Diagnostics diagnostics_{};
-    bool initialized_{false};
 };
 }

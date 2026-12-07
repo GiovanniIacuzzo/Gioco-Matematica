@@ -1,0 +1,40 @@
+# Avanzamento
+
+- Origine locale pulita su main, commit 8ddb5c9. Il workspace assegnato era vuoto. Copia di lavoro creata con git clone locale senza hardlink perché l'originale sul Desktop è fuori dal workspace scrivibile.
+- Letti AGENTS, README, stato, roadmap, consegna, architettura e specifiche matematiche. Confermati i segnaposto numerici e l'assenza del solutore.
+- Prossimo passo: riprodurre le build e verificare la disponibilità di Emscripten.
+
+- Build nativa iniziale con AppleClang 21 riuscita, CTest 2/2. I moduli vuoti generano avvisi ranlib coerenti con lo scaffold.
+- DNS del sandbox indisponibile per registry.npmjs.org e github.com. Emscripten assente dal PATH.
+- Specifica inviscida MAC/PIC-FLIP completata prima dell'implementazione. Prossimo passo: griglia, geometria e proiezione.
+
+- Core C++20 e API C v2 implementati. Profilo native-release, CTest 3/3: proiezione chiusa 1,97e−7 s⁻¹, equilibrio entro soglie per 60 passi, rilascio 300 passi con area 4 m² e divergenza massima 8,86e−8 s⁻¹.
+- Il lockfile originale non è disponibile nella cache npm. Si tenta un ambiente di verifica isolato. Prossimo passo: livello e collegamento Wasm.
+
+- Livello v2, Worker, grafica Canvas provvisoria e rivelazione post-partita
+  implementati. La CLI in modalità trace alimenta la prova delle regole TypeScript.
+- `node --experimental-strip-types tests/integration/level.mjs`: a terra intatta
+  sconfitta al passo 720. Con scavo a quota 22 di griglia, vittoria a 519 con
+  tre oggetti e 1,1015625 m² nel laghetto.
+- `npm test` 4/4, validazione schema v2 riuscita. Bundle verificato con i pacchetti
+  offline Vite 7.3.8 e TypeScript 5.9.3. Versioni fissate dal lockfile indisponibili
+  senza rete.
+- Blocco: `emcmake` assente, rete del sandbox negata, Chrome headless esce con 134,
+  collegamento DevTools locale negato con EPERM. Nessuna prova browser conclusa.
+- Ripresa da una shell locale con rete e Chrome funzionante. Eseguire
+  `brew install emscripten` e `npm ci`, poi il comando
+  `emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release -DRUSCELLO_BUILD_TESTS=OFF`.
+  Eseguire `cmake --build build/wasm` e `python3 tools/build/copy_wasm.py`.
+  Quindi eseguire `node --experimental-strip-types tests/integration/level.mjs --wasm`,
+  avviare Vite e Chrome e completare `node tests/e2e/browser.mjs` come da
+  `bindings/wasm/README.md`. Registrare esiti, tempi web e resa visiva in DELIVERY_CHECKS.
+- Copia di lavoro locale in `/Users/giovanni02/codex-diagnosi/Gioco-Matematica`.
+  Archivio sorgenti nel workspace padre. Nessun push o pubblicazione.
+
+## Collaudo della prima versione su GitHub
+
+- Aggiunto il workflow `Verify playable level` per build nativa, lockfile npm,
+  Emscripten 4.0.10, confronto dei risultati e due tentativi in Chrome. Il runner
+  esegue tutto in locale e non distribuisce il sito.
+- La shell della sessione non risolve github.com e non può scrivere nel prefisso
+  Homebrew. Verificare su GitHub l'esito del workflow dopo il trasferimento.

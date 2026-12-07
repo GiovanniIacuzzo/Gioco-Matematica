@@ -1,15 +1,14 @@
 # Stato effettivo
 
-Versione 0.0.1-scaffold. Infrastruttura iniziale, non gioco completo.
-
 | Area | Stato |
 |---|---|
-| CMake, libreria C++, CLI e API C | Implementazione preliminare |
-| Validazione configurazione e contratti | Implementati; vedere report dei controlli |
-| Wrapper TypeScript e Worker | Predisposti; verifica della toolchain nel report |
-| Pagina web | Pannello di sviluppo, non anteprima del gioco |
-| Fisica, scavo, pressione, trasferimenti | Non implementati |
-| Livelli | Un file draft non giocabile |
-| Grafica finale e audio | Non prodotti |
-| Offline/PWA | Non implementato |
-| Accuratezza e prestazioni della fisica | Non valutabili |
+| Core e geometria | Griglia MAC, pareti a celle, marcatori PIC/FLIP, pressione CG, misure regionali |
+| Contratti e memoria | Verifiche native e sanitizzatori eseguiti |
+| Fisica | Casi di proiezione, equilibrio, trasporto e bilanci documentati |
+| Livello | Un corso con scavo, diga, tre oggetti e bacino. Due esiti verificati con dati reali del core e regole TypeScript |
+| Grafica | Illustrazione procedurale provvisoria, interfaccia e acqua dalla maschera di occupazione |
+| Wasm e browser | Collegamento implementato e frontend compilato. Binario, parità, partita in browser e misure end-to-end da verificare |
+| Didattica | Equazione e misure dopo la fine del tentativo, ripristino al riavvio |
+| Audio, PWA e offline | Da sviluppare |
+
+Dettaglio delle verifiche e dei blocchi in [DELIVERY_CHECKS.md](DELIVERY_CHECKS.md).

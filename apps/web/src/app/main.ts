@@ -1,31 +1,193 @@
 import '../ui/styles.css';
-import { inspectInWorker } from '../simulation/client';
-const root = document.querySelector<HTMLElement>('#app');
-if (!root) throw new Error('Missing application root');
+import rawLevel from '../../../../content/levels/01-first-stream.json';
+import { dt, timeLimit } from '../game/session';
+import type { Level } from '../game/session';
+import { createRenderer } from '../rendering/renderer';
+import { PhysicsClient } from '../simulation/client';
+import type { Command, Snapshot } from '../simulation/protocol';
+
+const level = rawLevel as unknown as Level;
+const root = document.querySelector<HTMLElement>('#app')!;
 root.innerHTML = `
-  <header><a class="brand" href="./">ruscello<span>un piccolo mondo da far scorrere</span></a><span class="tag">BASE DI SVILUPPO · 0.0.1</span></header>
-  <section class="intro"><p class="eyebrow">PRIMA IL PROGETTO. POI L’AVVENTURA.</p>
-  <h1>Un percorso per l’acqua.<br>Una casa per il castoro.</h1>
-  <p class="lead">La struttura è pronta. Il mondo di Ruscello prenderà forma un modulo alla volta.</p></section>
-  <section class="cards" aria-label="Componenti del progetto">
-    <article><span class="number">01 / SCIENZA</span><h2>Il movimento</h2><p>Nucleo C++ autonomo. Modello, discretizzazione e verifiche raccolti nello stesso progetto.</p><span class="pill">Solutore da implementare</span></article>
-    <article><span class="number">02 / MONDO</span><h2>Il paesaggio</h2><p>Terreno, acqua e personaggi avranno una grafica 2D dedicata, separata dai calcoli.</p><span class="pill">Asset da realizzare</span></article>
-    <article><span class="number">03 / GIOCO</span><h2>Il percorso</h2><p>Scava, apri la diga e accompagna l’acqua al laghetto. Regole e livelli sono predisposti.</p><span class="pill">Gameplay da implementare</span></article>
-  </section>
-  <section class="engine"><div><h2>Collegamento al nucleo C++</h2><p>Questo controllo verifica l’infrastruttura, senza avviare una simulazione.</p></div>
-  <button id="inspect" type="button">Verifica collegamento C++ <span aria-hidden="true">↗</span></button>
-  <p id="status" role="status" aria-live="polite">Repository preliminare: nessuna fisica o partita è attiva.</p></section>
-  <footer>RUSCELLO <span>Matematica indipendente. Grafica libera di crescere.</span></footer>`;
-const button = document.querySelector<HTMLButtonElement>('#inspect')!;
-const status = document.querySelector<HTMLElement>('#status')!;
-button.addEventListener('click', async () => {
-  button.disabled = true;
-  status.textContent = 'Verifica del modulo WebAssembly…';
+  <header><span class="brand">ruscello<span class="brand-dot">.</span></span><button id="restart" class="quiet" disabled>Ricomincia</button></header>
+  <main>
+    <h1>${level.presentation.title}</h1>
+    <div class="scene">
+      <canvas tabindex="0" aria-label="Terreno scavabile. Usa le frecce per muovere il cursore e spazio per scavare."></canvas>
+      <div class="hud"><span id="objects">Oggetti 0 / 3</span><label>Laghetto <progress id="pond" value="0" max="1"></progress></label></div>
+    </div>
+    <div class="controls"><div><p id="status" role="status">Sto preparando il ruscello…</p>
+    <p id="hint">Scava nella terra chiara per aprire un passaggio lungo la discesa.</p></div>
+    <button id="open" disabled>Apri la diga <span aria-hidden="true">→</span></button></div>
+    <section id="reveal" hidden aria-labelledby="reveal-title">
+      <h2 id="reveal-title">La matematica della corrente</h2>
+      <p>Ad ogni passo la gravità accelera l’acqua. Il calcolo della pressione corregge i flussi in entrata e in uscita dalle celle. I marcatori seguono la velocità corretta e segnano dove c’è acqua.</p>
+      <p class="equation"><var>u</var> = <var>u</var>* − Δ<var>t</var> ∇<var>q</var> &nbsp;·&nbsp; ∇·<var>u</var> ≈ 0</p>
+      <p><var>u</var>* è la velocità dopo la gravità. <var>q</var> è la pressione divisa per la densità.</p>
+      <p id="measurements"></p>
+    </section>
+  </main>`;
+
+const canvas = root.querySelector('canvas')!;
+const scene = createRenderer(canvas, level);
+const status = root.querySelector<HTMLElement>('#status')!;
+const hint = root.querySelector<HTMLElement>('#hint')!;
+const restart = root.querySelector<HTMLButtonElement>('#restart')!;
+const open = root.querySelector<HTMLButtonElement>('#open')!;
+const objects = root.querySelector<HTMLElement>('#objects')!;
+const pond = root.querySelector<HTMLProgressElement>('#pond')!;
+const reveal = root.querySelector<HTMLElement>('#reveal')!;
+const measurements = root.querySelector<HTMLElement>('#measurements')!;
+const client = new PhysicsClient();
+const moduleUrl = new URL('wasm/ruscello.js', document.baseURI).href;
+let snapshot: Snapshot | undefined;
+let cursor: [number, number] = [level.diggable[0], level.diggable[1] + 2];
+let pending: [number, number][] = [];
+let lastPoint: [number, number] | undefined;
+let inFlight = false;
+let action: 'open' | 'reset' | undefined;
+let failed = false;
+let ready = false;
+let start = 0;
+let physics = 0, copies = 0, rendered = 0, trips = 0, ticks = 0;
+const format = new Intl.NumberFormat('it', {maximumFractionDigits: 3});
+
+function redraw() {
+  const before = performance.now();
+  scene(snapshot, cursor);
+  rendered += performance.now() - before;
+}
+
+function syncControls() {
+  open.disabled = failed || snapshot?.phase !== 'planning' || action !== undefined;
+  restart.disabled = !ready || action === 'reset';
+}
+
+async function request(command: Command) {
+  inFlight = true;
+  if (command.type === 'reset' || command.type === 'init') {
+    pending = [];
+    cursor = [level.diggable[0], level.diggable[1] + 2];
+    lastPoint = undefined;
+    reveal.hidden = true;
+    physics = copies = rendered = trips = ticks = 0;
+  }
   try {
-    const url = new URL('wasm/ruscello.js', document.baseURI).href;
-    const result = await inspectInWorker(url);
-    status.textContent = result.type === 'error' ? result.message :
-      `API C++ v${result.apiVersion} collegata. Solutore fisico: ${result.solverAvailable ? 'disponibile' : 'ancora da implementare'}.`;
-  } catch (error) { status.textContent = error instanceof Error ? error.message : 'Errore di caricamento.'; }
-  finally { button.disabled = false; }
+    const result = await client.request(command);
+    snapshot = result.snapshot;
+    ready = true;
+    failed = false;
+    const { phase, collected, pond: area } = snapshot;
+    if (command.type === 'open') {
+      start = performance.now();
+      rendered = 0;
+    }
+    if (command.type === 'tick') {
+      physics += snapshot.physicsMs;
+      copies += snapshot.copyMs;
+      trips += result.roundTripMs;
+      ticks++;
+    }
+    const count = collected.filter(Boolean).length;
+    objects.textContent = `Oggetti ${count} / 3`;
+    pond.value = Math.min(1, area / level.target.areaM2);
+    const message = {
+      planning: 'Prepara la strada per l’acqua.',
+      running: 'L’acqua ha preso il via.',
+      won: 'Il castoro ha il suo laghetto!',
+      lost: 'Il laghetto o la raccolta sono incompleti.',
+    }[phase];
+    if (status.textContent !== message) status.textContent = message;
+    const instruction = {
+      planning: 'Scava nella terra chiara per aprire un passaggio lungo la discesa.',
+      running: 'Osserva la corrente e i tre oggetti lungo il percorso.',
+      won: 'Hai raccolto la ghianda, la foglia e la pigna.',
+      lost: 'Ricomincia e prova a scavare un passaggio più vicino al fondo della vasca.',
+    }[phase];
+    if (hint.textContent !== instruction) hint.textContent = instruction;
+    const ended = phase === 'won' || phase === 'lost';
+    reveal.hidden = !ended;
+    redraw();
+    if (ended) {
+      measurements.textContent = `In ${format.format(snapshot.time)} s il laghetto ha raggiunto ${format.format(snapshot.peakPond)} m² d’acqua. La divergenza massima nelle celle liquide all’ultimo passo è ${snapshot.divergence.toExponential(2)} s⁻¹.`;
+      console.info('Ruscello timings (ms)', { physics, copies, rendering: rendered, roundTrips: trips, ticks });
+    }
+  } catch (error) {
+    failed = true;
+    status.textContent = error instanceof Error ? error.message : 'Impossibile continuare la partita.';
+    hint.textContent = '';
+  } finally {
+    inFlight = false;
+    if (command.type === action || failed) action = undefined;
+    syncControls();
+  }
+}
+
+function queuePoint(point: [number, number]) {
+  const from = lastPoint ?? point;
+  const steps = Math.max(1, Math.abs(point[0] - from[0]), Math.abs(point[1] - from[1]));
+  for (let i = 1; i <= steps; i++) pending.push([
+    Math.round(from[0] + (point[0] - from[0]) * i / steps),
+    Math.round(from[1] + (point[1] - from[1]) * i / steps),
+  ]);
+  lastPoint = cursor = point;
+}
+
+function pointer(event: PointerEvent): [number, number] {
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((event.clientX - rect.left) * level.domain.nx / rect.width);
+  const y = Math.floor((rect.bottom - event.clientY) * level.domain.ny / rect.height);
+  return [Math.max(0, Math.min(level.domain.nx - 1, x)), Math.max(0, Math.min(level.domain.ny - 1, y))];
+}
+
+canvas.addEventListener('pointerdown', event => {
+  if (snapshot?.phase !== 'planning' || failed || action !== undefined) return;
+  canvas.setPointerCapture(event.pointerId);
+  lastPoint = undefined;
+  queuePoint(pointer(event));
 });
+canvas.addEventListener('pointermove', event => {
+  if (snapshot?.phase !== 'planning' || failed || action !== undefined) return;
+  cursor = pointer(event);
+  if (canvas.hasPointerCapture(event.pointerId)) queuePoint(cursor);
+  else redraw();
+});
+canvas.addEventListener('keydown', event => {
+  if (snapshot?.phase !== 'planning' || failed || action !== undefined) return;
+  const moves: Record<string, [number, number]> = {ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    ArrowUp: [0, 1], ArrowDown: [0, -1]};
+  const move = moves[event.key];
+  if (move) {
+    event.preventDefault();
+    cursor = [Math.max(0, Math.min(level.domain.nx - 1, cursor[0] + move[0])),
+      Math.max(0, Math.min(level.domain.ny - 1, cursor[1] + move[1]))];
+    redraw();
+  }
+  if (event.code === 'Space') {
+    event.preventDefault();
+    lastPoint = undefined;
+    queuePoint(cursor);
+  }
+});
+
+open.addEventListener('click', () => { action = 'open'; syncControls(); });
+restart.addEventListener('click', () => { action = 'reset'; syncControls(); });
+window.addEventListener('pagehide', event => { if (!event.persisted) client.dispose(); });
+
+function frame(now: number) {
+  if (!inFlight && action === 'reset') void request({type: 'reset'});
+  else if (!inFlight && !failed && snapshot) {
+    if (snapshot.phase === 'planning' && pending.length)
+      void request({type: 'dig', points: pending.splice(0)});
+    else if (action === 'open') void request({type: 'open'});
+    else if (snapshot.phase === 'running') {
+      const due = Math.floor((Math.min(timeLimit, (now - start) / 1000) - snapshot.time) / dt + 1e-8);
+      if (due > 0) void request({type: 'tick', steps: Math.min(due, 6)});
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+scene();
+void request({type: 'init', moduleUrl, level});
+requestAnimationFrame(frame);

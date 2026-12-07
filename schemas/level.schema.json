@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Ruscello level scaffold",
+  "title": "Ruscello level v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -9,6 +9,8 @@
     "status",
     "domain",
     "terrain",
+    "diggable",
+    "dam",
     "initialWater",
     "collectibles",
     "target",
@@ -16,21 +18,23 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9-]+$"
     },
     "status": {
-      "const": "draft"
+      "const": "playable"
     },
     "domain": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "widthM",
-        "heightM"
+        "heightM",
+        "nx",
+        "ny"
       ],
       "properties": {
         "widthM": {
@@ -40,38 +44,100 @@
         "heightM": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "nx": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4096
+        },
+        "ny": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4096
         }
       }
     },
     "terrain": {
       "type": "array",
-      "maxItems": 0
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/region"
+      }
+    },
+    "diggable": {
+      "$ref": "#/$defs/region"
+    },
+    "dam": {
+      "$ref": "#/$defs/region"
     },
     "initialWater": {
-      "type": "array",
-      "maxItems": 0
+      "$ref": "#/$defs/region"
     },
     "collectibles": {
       "type": "array",
-      "maxItems": 0
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "region"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "region": {
+            "$ref": "#/$defs/region"
+          }
+        }
+      }
     },
     "target": {
-      "type": "null"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region",
+        "areaM2"
+      ],
+      "properties": {
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "areaM2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
     },
     "presentation": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "titleKey",
+        "title",
         "theme"
       ],
       "properties": {
-        "titleKey": {
-          "type": "string"
+        "title": {
+          "type": "string",
+          "minLength": 1
         },
         "theme": {
-          "type": "string"
+          "const": "woodland"
         }
+      }
+    }
+  },
+  "$defs": {
+    "region": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 0
       }
     }
   }

@@ -1,7 +1,10 @@
 # Integrazione temporale
 
-Da specificare: ordine di trasferimenti, forze, diffusione, proiezione e advezione.
-Un tick di gioco può contenere sottopassi fisici. Il dt deve rispettare i vincoli del
-metodo scelto; CFL, forze e termini espliciti vanno considerati insieme.
-Non aumentare dt per inseguire fotogrammi persi. Prevedere limite del lavoro e stato
-esplicito di sovraccarico. Nessuna integrazione è attiva nello scaffold.
+Per sottopasso: ricostruire occupazione, trasferire velocità, applicare gravità,
+proiettare, aggiornare i marcatori e advettare con la velocità PIC proiettata.
+Advezione sequenziale per asse con collisione sulla prima parete incontrata.
+Il passo richiesto deve essere positivo e al massimo quello configurato.
+Si rifiuta un passo se lo spostamento proiettato supera 0,9 celle su un asse,
+usando il massimo assoluto delle velocità delle facce come limite
+dell'interpolazione. Questo vincolo limita il trasporto, senza dimostrare
+stabilità o convergenza del metodo nel suo insieme.

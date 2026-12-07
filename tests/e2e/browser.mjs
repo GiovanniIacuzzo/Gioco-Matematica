@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const devtools = process.env.RUSCELLO_CDP ?? 'http://localhost:9222';
+const url = process.env.RUSCELLO_URL ?? 'http://localhost:5173';
+const response = await fetch(`${devtools}/json/new?about:blank`, {method: 'PUT'});
+assert.ok(response.ok, 'Chrome DevTools HTTP endpoint unavailable');
+const target = await response.json();
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => {
+  ws.addEventListener('open', resolve, {once: true});
+  ws.addEventListener('error', reject, {once: true});
+});
+let sequence = 0;
+const pending = new Map();
+const timings = [];
+ws.addEventListener('message', ({data}) => {
+  const message = JSON.parse(data);
+  if (message.method === 'Runtime.consoleAPICalled') {
+    const [label, metrics] = message.params.args;
+    if (label?.value === 'Ruscello timings (ms)') timings.push(Object.fromEntries(
+      metrics.preview.properties.map(item => [item.name, Number(item.value)])));
+  }
+  const callback = pending.get(message.id);
+  if (callback) {
+    pending.delete(message.id);
+    callback(message);
+  }
+});
+function send(method, params = {}) {
+  const id = ++sequence;
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`DevTools timeout: ${method}`));
+    }, 5000);
+    pending.set(id, message => {
+      clearTimeout(timeout);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    });
+    ws.send(JSON.stringify({id, method, params}));
+  });
+}
+async function evaluate(expression) {
+  const result = await send('Runtime.evaluate', {expression, returnByValue: true});
+  assert.ok(!result.exceptionDetails, expression);
+  return result.result.value;
+}
+async function waitFor(expression) {
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    if (await evaluate(expression)) return;
+    await delay(50);
+  }
+  throw new Error(`Condition timed out: ${expression}`);
+}
+const planning = "document.querySelector('#open')?.disabled === false";
+const hidden = "document.querySelector('#reveal')?.hidden === true";
+const revealed = "document.querySelector('#reveal')?.hidden === false";
+
+try {
+  await send('Runtime.enable');
+  await send('Page.navigate', {url});
+  await waitFor(planning);
+  assert.ok(await evaluate(hidden));
+  await evaluate("document.querySelector('#open').click()");
+  await waitFor(revealed);
+  assert.match(await evaluate("document.querySelector('#status').textContent"), /incompleti/);
+
+  await evaluate("document.querySelector('#restart').click()");
+  await waitFor(planning);
+  assert.ok(await evaluate(hidden));
+  const rect = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
+  const y = rect.bottom - rect.height * 22.5 / 36;
+  const start = rect.left + rect.width * 17.5 / 64;
+  const end = rect.left + rect.width * 24.5 / 64;
+  await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, x: start, y});
+  await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, x: end, y});
+  await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, x: end, y});
+  await evaluate("document.querySelector('#open').click()");
+  await waitFor(revealed);
+  assert.match(await evaluate("document.querySelector('#status').textContent"), /ha il suo laghetto/);
+  assert.equal(await evaluate("document.querySelector('#objects').textContent"), 'Oggetti 3 / 3');
+  assert.equal(timings.length, 2);
+  assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0));
+  console.log({timings});
+} finally {
+  ws.close();
+  await fetch(`${devtools}/json/close/${target.id}`).catch(() => undefined);
+}

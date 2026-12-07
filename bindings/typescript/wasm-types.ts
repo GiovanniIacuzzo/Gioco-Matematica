@@ -1,6 +1,7 @@
-/** Version 1 ABI. Internal Wasm32 pointers never leave the worker. */
+/** API C v2, Wasm32. Borrowed pointers remain inside the physics worker. */
 export interface WasmModule {
   HEAPU32: Uint32Array;
+  HEAPU8: Uint8Array;
   _malloc(bytes: number): number;
   _free(ptr: number): void;
   _ruscello_api_version(): number;
@@ -9,6 +10,11 @@ export interface WasmModule {
   _ruscello_reset(handle: number, width: number, height: number, nx: number, ny: number, dt: number): number;
   _ruscello_advance(handle: number, dt: number): number;
   _ruscello_time_seconds(handle: number): number;
-  _ruscello_solver_available(handle: number): number;
+  _ruscello_set_solid(handle: number, x: number, y: number, solid: number): number;
+  _ruscello_seed(handle: number, left: number, bottom: number, right: number, top: number): number;
+  _ruscello_solids(handle: number): number;
+  _ruscello_liquid(handle: number): number;
+  _ruscello_area(handle: number, left: number, bottom: number, right: number, top: number): number;
+  _ruscello_max_divergence(handle: number): number;
 }
-export type WasmFactory = (options?: { locateFile: (name: string) => string }) => Promise<WasmModule>;
+export type WasmFactory = (options: { locateFile: (name: string) => string }) => Promise<WasmModule>;

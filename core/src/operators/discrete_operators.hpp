@@ -1,6 +1,9 @@
 #pragma once
-// Planned internal module: Gradiente, divergenza e diffusione con unità e condizioni al contorno esplicite.
-// Define the mathematical contract before adding algorithms (docs/mathematics).
-namespace ruscello::detail::operators {
-// Implementation intentionally pending. This header exports no fake numerical result.
+#include "../grid/mac_grid.hpp"
+
+namespace ruscello::detail {
+Real divergence(const MacGrid& grid, int x, int y);
+void negativeLaplacian(const MacGrid& grid, const std::vector<Real>& q,
+                       std::vector<Real>& result);
+void subtractGradient(MacGrid& grid, Real dt);
 }

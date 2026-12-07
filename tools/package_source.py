@@ -10,11 +10,12 @@ args = parser.parse_args()
 output = args.output.resolve()
 if output.is_relative_to(root):
     raise SystemExit('Choose an output path outside the repository.')
-excluded = {'node_modules', 'build', 'dist', '.git', '__pycache__', 'results'}
+excluded = {'node_modules', 'dist', '.git', '__pycache__', 'results'}
 sources = []
 for path in sorted(root.rglob('*')):
     relative = path.relative_to(root)
-    if not path.is_file() or path.is_symlink() or any(p in excluded for p in relative.parts):
+    if (not path.is_file() or path.is_symlink() or relative.parts[0] == 'build'
+            or any(p in excluded for p in relative.parts)):
         continue
     if path.suffix in {'.pyc', '.log'} or path.name in {'.DS_Store', '.env'}:
         continue

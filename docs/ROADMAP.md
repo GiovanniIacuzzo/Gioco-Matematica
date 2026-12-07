@@ -1,16 +1,16 @@
 # Roadmap
 
-| Passo | Risultato richiesto | Condizione di completamento |
-|---|---|---|
-| S00 | Struttura e contratti | Build e controlli dello scaffold |
-| S01 | Modello continuo | Unità, ipotesi e condizioni al contorno complete |
-| S02 | Geometria e griglia | Indicizzazione, scavo e coerenza dei confini verificati |
-| S03 | Operatori e pressione | Consistenza, nullspace e test di proiezione |
-| S04 | Trasporto e superficie libera | PIC/FLIP, integrazione e bilanci verificati |
-| S05 | WebAssembly | Parità numerica entro tolleranza e misura dei trasferimenti |
-| S06 | Primo livello | Acqua, scavo e obiettivi derivati dallo stato fisico |
-| S07 | Grafica e suono | Tavola artistica approvata e asset ottimizzati |
-| S08 | Didattica e distribuzione | Overlay autentici, offline verificato e profilo prestazioni |
+| Passo | Esito |
+|---|---|
+| S00 · Struttura | Build nativa iniziale riprodotta |
+| S01 · Modello | Specifica inviscida, condizioni e ipotesi documentate |
+| S02 · Geometria | Maschera autorevole del core e scavo verificato |
+| S03 · Operatori e pressione | Proiezione e test nativi |
+| S04 · Trasporto | Marcatori, occupazione, area pesata e test nativi |
+| S05 · WebAssembly | Completare build e confronto con la prova di integrazione |
+| S06 · Primo livello | Controllo nativo con regole superato. Confermare la partita completa in browser |
+| S07 · Grafica | Verificare visivamente l'illustrazione provvisoria e misurare il rendering |
+| S08 · Didattica | Verificare la rivelazione e il reset nel collaudo browser |
 
-Non ampliare a tre livelli prima di verificare il primo. Non cambiare il modello per
-ottenere una vittoria artificiale. Le dipendenze non ancora implementate restano esplicite.
+Prima di altri livelli chiudere S05–S08 per il primo corso. Audio e PWA
+rimangono sviluppi separati.

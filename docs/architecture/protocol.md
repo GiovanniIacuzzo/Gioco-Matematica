@@ -1,14 +1,22 @@
 # Contratti e protocollo
 
-API C v1: creazione, distruzione, reset, avanzamento e stato di capacità.
-Il proprietario distrugge ogni handle una sola volta. NULL è accettato da destroy.
-Un handle non è thread-safe. Nessun puntatore attraversa il confine del Worker.
+L'API C v2 espone reset, creazione di pareti, campionamento dell'acqua, passo,
+misure regionali e maschere. Un solo proprietario distrugge l'handle nativo.
+Il Worker mantiene l'handle Wasm per la durata della pagina. Il browser
+rilascia il modulo quando il Worker viene terminato. Il reset riusa l'handle.
 
-Messaggi Worker v0: inspect(id, moduleUrl), status(id, ...), error(id, message).
-Il controllo corrente crea e distrugge il modulo; non è il ciclo di simulazione futuro.
-Quando esisterà il solutore, aggiungere sessionId, sequenceNumber, backpressure,
-buffer trasferibili e scarto delle risposte appartenenti a una partita precedente.
+Le maschere C sono viste in prestito fino al reset o alla distruzione, con
+indici row-major a partire dal basso. Le viste Wasm si riacquisiscono dopo
+le chiamate che possono crescere la memoria. I buffer dei messaggi sono
+copie trasferibili, senza puntatori nel thread grafico.
 
-Il tempo fisico avanza solo dopo un passo riuscito. advance dello scaffold restituisce
-NOT_IMPLEMENTED e mantiene tempo e contatori invariati. Le misure indisponibili non
-devono essere serializzate come zeri scientifici.
+Il client mantiene una sola richiesta in corso e usa un ID crescente.
+Invia inizializzazione, reset, scavo, apertura e batch fino a sei passi.
+Il Worker ricostruisce le maschere dal core e applica le regole a ogni
+sottopasso. L'interfaccia privilegia eventuali comandi di riavvio e
+completa lo scavo in coda prima di aprire la diga.
+
+I passi rifiutati lasciano invariati marcatori e tempo. La divergenza
+dell'API C è NaN finché nessun passo è completato. La misura temporale del
+Worker comprende separatamente i passi e le copie delle maschere. La
+latenza dei messaggi comprende anche l'attesa, le misure e le regole.

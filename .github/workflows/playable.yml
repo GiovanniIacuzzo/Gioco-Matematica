@@ -1,0 +1,44 @@
+name: Verify playable level
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  playable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: |
+          npm ci
+          npm test
+          cmake --preset native-release
+          cmake --build --preset native-release --parallel
+          ctest --preset native-release
+          node --experimental-strip-types tests/integration/level.mjs
+      - name: Build WebAssembly and compare native results
+        run: |
+          git clone --depth 1 --branch 4.0.10 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.10
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.10
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release -DRUSCELLO_BUILD_TESTS=OFF
+          cmake --build build/wasm --parallel
+          python3 tools/build/copy_wasm.py
+          node --experimental-strip-types tests/integration/level.mjs --wasm
+      - name: Play a complete game in Chrome
+        env:
+          RUSCELLO_URL: http://127.0.0.1:4173/
+          RUSCELLO_CDP: http://127.0.0.1:9222
+        run: |
+          npm run build
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/ruscello-vite.log" 2>&1 &
+          google-chrome --headless --disable-dev-shm-usage --no-sandbox --no-first-run \
+            --user-data-dir="$RUNNER_TEMP/ruscello-chrome" --remote-debugging-port=9222 \
+            --window-size=1280,950 about:blank > "$RUNNER_TEMP/ruscello-chrome.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_CDP/json/version"
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_URL" > /dev/null
+          node tests/e2e/browser.mjs

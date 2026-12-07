@@ -11,7 +11,7 @@ typedef enum ruscello_status {
 } ruscello_status;
 /* Creation owns one handle. Destroy exactly once; NULL is accepted by destroy.
  * Handles are not thread-safe. Invalid non-NULL/dangling pointers are caller errors.
- * No C++ exception crosses this ABI. API version 1. */
+ * No C++ exception crosses this ABI. API version 2. */
 uint32_t ruscello_api_version(void);
 ruscello_status ruscello_create(ruscello_handle** out_handle);
 void ruscello_destroy(ruscello_handle* handle);
@@ -21,6 +21,16 @@ ruscello_status ruscello_advance(ruscello_handle* handle, double requested_dt_s)
 /* Returns NaN for NULL. Does not fabricate physics metrics. */
 double ruscello_time_seconds(const ruscello_handle* handle);
 int ruscello_solver_available(const ruscello_handle* handle);
+ruscello_status ruscello_set_solid(ruscello_handle* h, int32_t x, int32_t y, int solid);
+/* Seed a half-open rectangle of cells. A reset accepts one successful seed. */
+ruscello_status ruscello_seed(ruscello_handle* h, int32_t left, int32_t bottom,
+                             int32_t right, int32_t top);
+/* Borrowed nx*ny bytes, row-major from bottom. Valid until reset or destruction. */
+const uint8_t* ruscello_solids(const ruscello_handle* h);
+const uint8_t* ruscello_liquid(const ruscello_handle* h);
+double ruscello_area(const ruscello_handle* h, double left, double bottom,
+                     double right, double top);
+double ruscello_max_divergence(const ruscello_handle* h);
 #ifdef __cplusplus
 }
 #endif
