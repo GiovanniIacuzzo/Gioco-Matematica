@@ -19,22 +19,41 @@ ctest --preset native-release
 node --experimental-strip-types tests/integration/level.mjs
 ```
 
-L'ultimo comando richiede Node.js ≥ 22.12. Riproduce un tentativo con
+L'ultimo comando richiede Node.js 24. Riproduce un tentativo con
 terreno intatto e uno con passaggio scavato, applicando le regole del gioco
 alle misure del core nativo. Su Windows vedere [Compilazione](docs/development/build.md).
 
 ## Gioco in locale
 
-Servono Node.js ≥ 22.12, npm, Emscripten, CMake e Python 3. Attiva il tuo
-SDK Emscripten o installalo su macOS con `brew install emscripten`.
+La versione Node 24.22.3 è fissata in `.nvmrc` e usata in CI. Da una shell
+con nvm già caricato, nella radice:
 
 ```sh
+nvm install
+nvm use
 npm ci
-emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release -DRUSCELLO_BUILD_TESTS=OFF
-cmake --build build/wasm
-python3 tools/build/copy_wasm.py
-npm run dev
 ```
+
+Per una nuova installazione dell'SDK nella home su macOS:
+
+```sh
+git clone --branch 4.0.10 --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+"$HOME/emsdk/emsdk" install 4.0.10
+"$HOME/emsdk/emsdk" activate 4.0.10
+```
+
+Se la cartella esiste già, esegui `install` e `activate` dall'SDK esistente.
+Nella shell che userai per il gioco:
+
+```sh
+source "$HOME/emsdk/emsdk_env.sh"
+npm run doctor
+npm run dev:game
+```
+
+`dev:game` ricompila Wasm in modo incrementale prima di servire l'app su
+loopback. `npm run build:wasm` genera solo il motore. `npm run dev` apre
+l'anteprima dell'interfaccia con i comandi della partita disabilitati.
 
 Apri l'indirizzo stampato da Vite. Con mouse o tocco trascina lungo la base
 della terra chiara, dalla diga verso la discesa. Con la tastiera porta il

@@ -49,3 +49,21 @@
   rivelazione in Chrome. Tempi cumulativi in `DELIVERY_CHECKS.md`.
 - Prossimo collaudo facoltativo su browser o dispositivo differente:
   `npm run preview` dopo la build, poi prova manuale di mouse, tocco e tastiera.
+
+## Dimostrazione scolastica
+
+- Desktop su `8ddb5c9` con `.gitignore` modificato. Il riferimento locale
+  `origin/main` e GitHub puntano a `5e2cb44`. Il lavoro procede su
+  `school-demo` nel workspace scrivibile, creato dal riferimento remoto
+  già scaricato. La cartella Desktop è fuori dal perimetro scrivibile.
+- macOS 26.5.1 arm64, Node 24.7.0 (Homebrew), npm 11.5.1, CMake 4.5.1,
+  AppleClang 21, Python 3.12.2. nvm presente senza installazioni Node al
+  percorso predefinito. `.nvmrc` e CI fissati alla 24.22.3 già usata
+  sul runner. Emscripten 4.0.10 mantenuto come riferimento.
+- `npm audit --json` tentato: ENOTFOUND sul registro. Vite è una dipendenza
+  diretta, aggiornata da 6.4.1 a 7.3.8 con lockfile rigenerato in cache.
+  L'advisory high GHSA-p9ff-h696-f583 comprende 6.4.1. Il successivo
+  GHSA-p4f5-76q4-ffq7 è corretto da Vite 7.3.8. Verifica audit completa in CI.
+- `npm ci --offline --cache /tmp/ruscello-npm --no-audit`, 5 test, build
+  web e regressione ZIP riusciti. Doctor e build Wasm identificano SDK
+  assente. Prossimo incremento: audio, scena, service worker e casi numerici.

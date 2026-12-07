@@ -8,3 +8,13 @@
 | Compilare il medesimo core su Wasm | Stesse misure entro un marcatore e stesse regole | Superato sul runner con Emscripten 4.0.10 |
 | Collegare il primo livello | Scavo, apertura, tre raccolte, vittoria, riavvio e rivelazione in browser | Superato in nativo e in Chrome headless |
 | Misurare e consegnare | Tempi separati, limiti, verifiche e ZIP sorgente | Misure native e web registrate. Archivio pronto |
+
+## Incrementi per la dimostrazione scolastica
+
+| Incremento | Accettazione |
+|---|---|
+| Copia e avvio | Base remota verificata, modifiche del Desktop preservate, regressione ZIP, diagnostica e build fail-fast |
+| Toolchain | Node 24 e SDK dichiarati, lockfile riproducibile, esiti dell'audit documentati |
+| Livello | Impatto grafico, input accessibile, audio attivato dall'utente, rivelazione a fine tentativo |
+| Offline | Precache atomico e aggiornamento versionato comprendono Worker e Wasm |
+| Verifica | Casi numerici stretti, test offline, build e report distinguono il collaudo attuale dalla 0.1.0 |

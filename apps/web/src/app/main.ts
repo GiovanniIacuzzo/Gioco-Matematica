@@ -201,5 +201,10 @@ function frame(now: number) {
 }
 
 scene();
-void request({type: 'init', moduleUrl, level});
+if (import.meta.env.VITE_RUSCELLO_UI_ONLY === '1') {
+  status.textContent = 'Anteprima dell’interfaccia. Avvia il gioco con npm run dev:game.';
+  hint.textContent = '';
+} else {
+  void request({type: 'init', moduleUrl, level});
+}
 requestAnimationFrame(frame);
