@@ -44,3 +44,4 @@ button.quiet:hover:not(:disabled) { background: #d6e8aa; }
   header .header-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .header-actions button { padding: 7px 10px; font-size: .82rem; }
 }
+#offline-notice { margin-block: 10px; color: #3c5a51; font-size: .9rem; }

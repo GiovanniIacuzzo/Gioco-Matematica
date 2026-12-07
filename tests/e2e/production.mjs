@@ -150,6 +150,7 @@ try {
     });
   });
   assert.ok(mixedRequests > 0);
+  await page.waitForFunction(() => document.querySelector('#offline-notice')?.textContent?.includes('incompleto'));
   assert.deepEqual(await page.evaluate(() => caches.keys()), cachesBefore);
   assert.ok(await page.evaluate(async () => !(await navigator.serviceWorker.getRegistration()).waiting));
 

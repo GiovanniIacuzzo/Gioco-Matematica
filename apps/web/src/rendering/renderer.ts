@@ -8,8 +8,11 @@ const height = 576;
 export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
   const c = canvas.getContext('2d');
   if (!c) throw new Error('Canvas 2D indisponibile.');
-  canvas.width = width;
-  canvas.height = height;
+  const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  c.scale(canvas.width / width, canvas.height / height);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const background = document.createElement('canvas');
   background.width = width;
   background.height = height;
@@ -75,14 +78,20 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
         gloss.addColorStop(1, '#81f4d400');
         c.fillStyle = gloss;
         c.fillRect(start * sx, py, span, sy);
-        if (span >= sx * 2)
-          oval(c, '#c7ffec80', start * sx + span * .42, py + 7, span * .28, 1.2);
+        if (span >= sx * 2) {
+          const motion = reduceMotion.matches ? 0 : Math.sin(snapshot.time * 2.6 + y * .21);
+          const cx = start * sx + span * (.43 + motion * .13);
+          oval(c, '#c7ffec80', cx, py + 7, span * .22, 1.2);
+          oval(c, '#d7fff277', cx + span * .24, py + 11, span * .045, 1);
+        }
       }
     }
     c.restore();
 
     const [, basinFloor, basinRight] = level.target.region;
-    beaver(c, (basinRight - 1.6) * sx, (ny - basinFloor - 3) * sy);
+    const alert = phase === 'won';
+    const blink = !reduceMotion.matches && snapshot.time % 2.8 > 2.65;
+    beaver(c, (basinRight - 1.6) * sx, (ny - basinFloor - 3) * sy, blink, alert);
     level.collectibles.forEach(({region: [left, , right, top]}, i) => {
       collectible(c, i, (left + right) * sx / 2, (ny - top) * sy - 7, !!snapshot.collected[i]);
     });

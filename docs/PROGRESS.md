@@ -82,3 +82,18 @@
   Ripresa in una shell normale: `npm audit --json`, `npm run build:wasm`,
   prova `level.mjs --wasm`, poi Chrome con `RUSCELLO_OFFLINE=1` e Safari.
   Comandi completi in README e bindings/wasm/README.md.
+
+## Pubblicazione school-demo
+
+- I commit locali `b2fd0da`, `59abb6c`, `665ea08` sono stati trasferiti
+  in tre commit con alberi identici tramite GitHub. Revisione iniziale remota
+  `225bc5b35ba68e19baa7c085c2bb8d8f74d3ef5c`. Configurato upstream
+  `github/school-demo` per il ramo locale. Il fetch Git dalla sandbox è
+  ancora bloccato dal DNS locale, perciò la copia locale conserva gli SHA originali.
+- Revisione remota `2df07fb0346e951d978339f8d97466bc3fe03190`, workflow
+  47846651997 riuscito con npm ci, audit (zero advisory), typecheck,
+  contenuti, C++, WebAssembly reale, parità, Chrome e riapertura offline.
+- Incrementi successivi: percorso WebAssembly identificato dal contenuto,
+  integrità della cache, test su due build reali, mute, riflessi e
+  animazione a moto ridotto di sistema, canvas HiDPI, ulteriore prova del
+  passo nativo su ostacolo, avvisi in caso di aggiornamento incompleto.

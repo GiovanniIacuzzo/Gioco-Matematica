@@ -51,10 +51,11 @@ export function forest(c: CanvasRenderingContext2D, width: number, height: numbe
   }
 }
 
-export function beaver(c: CanvasRenderingContext2D, x: number, y: number) {
+export function beaver(c: CanvasRenderingContext2D, x: number, y: number, blink: boolean, alert: boolean) {
   c.save();
   c.translate(x, y);
-  oval(c, '#4e382f', 32, -11, 34, 11, -.22);
+  oval(c, '#253b354d', 14, -4, 45, 6);
+  oval(c, '#4e382f', 32, alert ? -16 : -11, 34, 11, alert ? -.38 : -.22);
   for (let i = 0; i < 4; i++) oval(c, '#715044', 27 + 7*i, -14, 1, 7, -.4);
   oval(c, '#643d2a', 5, -26, 33, 29, -.17);
   oval(c, '#b36e44', 4, -27, 28, 24, -.17);
@@ -63,8 +64,8 @@ export function beaver(c: CanvasRenderingContext2D, x: number, y: number) {
   oval(c, '#985837', -24, -40, 22, 21, .1);
   oval(c, '#edbc83', -33, -32, 13, 9);
   oval(c, '#302722', -43, -36, 6, 4);
-  oval(c, '#251f1b', -29, -46, 3.2, 4);
-  oval(c, '#fff3d4', -30, -47, 1, 1);
+  oval(c, '#251f1b', -29, -46, 3.2, blink ? 0.8 : 4);
+  if (!blink) oval(c, '#fff3d4', -30, -47, 1, 1);
   c.fillStyle = '#fff3d4';
   c.fillRect(-39, -28, 8, 8);
   c.fillStyle = '#aa7852';

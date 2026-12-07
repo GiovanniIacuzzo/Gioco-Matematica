@@ -110,6 +110,30 @@ int main() {
                   << occupied << " m2\n";
     }
 
+    for (unsigned subdivision : {1u, 2u}) {
+        auto obstacle = config;
+        obstacle.fixed_dt_s /= subdivision;
+        CHECK(sim.reset(obstacle) == Status::ok);
+        for (int x = 10; x < 14; ++x)
+            for (int y = 0; y < 5; ++y)
+                CHECK(sim.setSolid(x,y,true) == Status::ok);
+        CHECK(sim.seed(0,0,8,16) == Status::ok);
+        const auto initialArea = sim.area(domain);
+        for (unsigned step = 0; step < 360*subdivision; ++step) {
+            CHECK(sim.advance(obstacle.fixed_dt_s) == Status::ok);
+            CHECK(sim.area(domain) == initialArea);
+            for (std::size_t i = 0; i < sim.markerCount(); ++i) {
+                const auto p = sim.marker(i);
+                CHECK(p.x >= 0 && p.x < config.width_m && p.y >= 0 && p.y < config.height_m);
+                CHECK(!sim.solids()[std::size_t(p.y/g.hy)*config.nx + std::size_t(p.x/g.hx)]);
+            }
+        }
+        const Real passed = sim.area({{3.5,0},{8,3}});
+        CHECK(passed > 0);
+        std::cout << "Obstacle (dt / " << subdivision << "): received "
+                  << passed << " m2, weighted total " << initialArea << " m2\n";
+    }
+
     auto extreme = config;
     extreme.fixed_dt_s = 0.1;
     extreme.gravity_m_s2 = {10000,0};

@@ -24,3 +24,13 @@ l'ordine del metodo o l'errore vicino alle pareti.
 Il core segnala separatamente mancata convergenza di pressione e violazione
 del limite di trasporto. Un test con gravità artificiale esercita il
 secondo caso, controlla il mancato avanzamento e ripete con passo minore.
+
+## Ostacolo e passo a griglia fissata
+
+Con un ostacolo rettangolare ancorato al fondo e la griglia 32 × 24,
+l'acqua mantiene 4 m² di area pesata nei due test
+di tre secondi. Oltre l'ostacolo si misurano 1,59375 m² con passo
+1/120 s e 1,53125 m² con passo 1/240 s. Si verifica il passaggio e
+l'assenza di marcatori nel solido. La differenza a griglia fissata
+misura la sensibilità al passo in questo caso e non dimostra l'ordine
+di convergenza del modello.

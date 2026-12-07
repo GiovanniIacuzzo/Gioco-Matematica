@@ -21,6 +21,7 @@ root.innerHTML = `
     <div class="controls"><div><p id="status" role="status">Sto preparando il ruscello…</p>
     <p id="hint">Scava nella terra chiara per aprire un passaggio lungo la discesa.</p></div>
     <button id="open" disabled>Apri la diga <span aria-hidden="true">→</span></button></div>
+    <p id="offline-notice" role="status" hidden></p>
     <section id="reveal" hidden aria-labelledby="reveal-title">
       <h2 id="reveal-title">La matematica della corrente</h2>
       <p>Ad ogni passo la gravità accelera l’acqua. Il calcolo della pressione corregge i flussi in entrata e in uscita dalle celle. I marcatori seguono la velocità corretta e segnano dove c’è acqua.</p>
@@ -54,6 +55,11 @@ const open = root.querySelector<HTMLButtonElement>('#open')!;
 const objects = root.querySelector<HTMLElement>('#objects')!;
 const pond = root.querySelector<HTMLProgressElement>('#pond')!;
 const reveal = root.querySelector<HTMLElement>('#reveal')!;
+const offlineNotice = root.querySelector<HTMLElement>('#offline-notice')!;
+function showOfflineNotice(message: string) {
+  offlineNotice.textContent = message;
+  offlineNotice.hidden = false;
+}
 const measurements = root.querySelector<HTMLElement>('#measurements')!;
 const areas = root.querySelector<HTMLElement>('#areas')!;
 const client = new PhysicsClient();
@@ -99,7 +105,10 @@ async function request(command: Command) {
     ready = true;
     failed = false;
     const { phase, collected, pond: area } = snapshot;
-    if (command.type === 'init') void registerOffline().catch(console.warn);
+    if (command.type === 'init') {
+      void registerOffline(showOfflineNotice).catch(() =>
+        showOfflineNotice('Modalità offline non disponibile. La partita può continuare.'));
+    }
     if (phase !== 'running') audio.stop();
     if (command.type === 'open') {
       audio.start();

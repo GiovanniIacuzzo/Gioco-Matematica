@@ -76,7 +76,7 @@ scope.onmessage = async ({ data: { id, command } }) => {
     scope.postMessage({id, snapshot}, [masks.soil.buffer, masks.water.buffer]);
   } catch (error) {
     scope.postMessage({id, error: command.type === 'init'
-      ? 'Motore non disponibile. Compila WebAssembly seguendo bindings/wasm/README.md.'
+      ? 'Motore non disponibile o incompleto. Ricarica con la connessione attiva oppure avvia il gioco con npm run dev:game.'
       : error instanceof Error ? error.message : 'Errore della simulazione.'});
   }
 };
