@@ -71,16 +71,27 @@ try {
   await evaluate("document.querySelector('#restart').click()");
   await waitFor(planning);
   assert.ok(await evaluate(hidden));
+  await evaluate("document.querySelector('canvas').scrollIntoView({block:'center'})");
   const rect = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
+  const pixel = `(() => {
+    const canvas = document.querySelector('canvas');
+    const x = Math.floor(canvas.width * 22.5 / 64);
+    const y = Math.floor(canvas.height * (1 - 22.5 / 36));
+    return canvas.getContext('2d').getImageData(x, y, 1, 1).data.join(',');
+  })()`;
+  const soilColour = await evaluate(pixel);
   const y = rect.bottom - rect.height * 22.5 / 36;
   const start = rect.left + rect.width * 17.5 / 64;
   const end = rect.left + rect.width * 24.5 / 64;
   await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, x: start, y});
   await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, x: end, y});
   await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, x: end, y});
+  await waitFor(`${pixel} !== ${JSON.stringify(soilColour)}`);
   await evaluate("document.querySelector('#open').click()");
   await waitFor(revealed);
-  assert.match(await evaluate("document.querySelector('#status').textContent"), /ha il suo laghetto/);
+  const winStatus = await evaluate("document.querySelector('#status').textContent");
+  const measures = await evaluate("document.querySelector('#measurements').textContent");
+  assert.match(winStatus, /ha il suo laghetto/, `${winStatus} ${measures}`);
   assert.equal(await evaluate("document.querySelector('#objects').textContent"), 'Oggetti 3 / 3');
   assert.equal(timings.length, 2);
   assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0));

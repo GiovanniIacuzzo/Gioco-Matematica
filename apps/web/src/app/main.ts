@@ -44,6 +44,7 @@ let snapshot: Snapshot | undefined;
 let cursor: [number, number] = [level.diggable[0], level.diggable[1] + 2];
 let pending: [number, number][] = [];
 let lastPoint: [number, number] | undefined;
+let activePointer: number | undefined;
 let inFlight = false;
 let action: 'open' | 'reset' | undefined;
 let failed = false;
@@ -69,6 +70,7 @@ async function request(command: Command) {
     pending = [];
     cursor = [level.diggable[0], level.diggable[1] + 2];
     lastPoint = undefined;
+    activePointer = undefined;
     reveal.hidden = true;
     physics = copies = rendered = trips = ticks = 0;
   }
@@ -142,15 +144,25 @@ function pointer(event: PointerEvent): [number, number] {
 
 canvas.addEventListener('pointerdown', event => {
   if (snapshot?.phase !== 'planning' || failed || action !== undefined) return;
+  if (activePointer !== undefined || event.button !== 0) return;
   canvas.setPointerCapture(event.pointerId);
+  activePointer = event.pointerId;
   lastPoint = undefined;
   queuePoint(pointer(event));
 });
 canvas.addEventListener('pointermove', event => {
   if (snapshot?.phase !== 'planning' || failed || action !== undefined) return;
   cursor = pointer(event);
-  if (canvas.hasPointerCapture(event.pointerId)) queuePoint(cursor);
+  if (activePointer === event.pointerId) queuePoint(cursor);
   else redraw();
+});
+canvas.addEventListener('pointerup', event => {
+  if (activePointer !== event.pointerId) return;
+  if (snapshot?.phase === 'planning' && !failed && action === undefined) queuePoint(pointer(event));
+  activePointer = undefined;
+});
+canvas.addEventListener('lostpointercapture', event => {
+  if (activePointer === event.pointerId) activePointer = undefined;
 });
 canvas.addEventListener('keydown', event => {
   if (snapshot?.phase !== 'planning' || failed || action !== undefined) return;
