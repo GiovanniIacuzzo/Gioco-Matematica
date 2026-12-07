@@ -67,3 +67,18 @@
 - `npm ci --offline --cache /tmp/ruscello-npm --no-audit`, 5 test, build
   web e regressione ZIP riusciti. Doctor e build Wasm identificano SDK
   assente. Prossimo incremento: audio, scena, service worker e casi numerici.
+
+- Livello ritoccato, con profilo dell'acqua limitato alla maschera fisica,
+  arte originale separata, audio attivato dall'interazione e volume.
+  Implementata PWA con cache per versione, manifest e icone originali.
+- Prove del canale da 0,125 m alle due risoluzioni superate, senza marcatori
+  nei solidi. I passi respinti ora distinguono pressione e limite di trasporto.
+  Il passo rifiutato dal limite conserva tempo e marcatori.
+- Con Node 24.7.0: npm ci offline, typecheck, 7/7 test, schema e bundle
+  riusciti. Test cache simulata e fixture del bundle confermano che la
+  versione di cache dipende anche dagli artefatti Wasm.
+- La revisione scolastica non è stata trasferita a GitHub. Collo di
+  bottiglia: npm audit senza rete, emcmake assente e CDP locale negato.
+  Ripresa in una shell normale: `npm audit --json`, `npm run build:wasm`,
+  prova `level.mjs --wasm`, poi Chrome con `RUSCELLO_OFFLINE=1` e Safari.
+  Comandi completi in README e bindings/wasm/README.md.

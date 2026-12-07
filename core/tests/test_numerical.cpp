@@ -94,6 +94,7 @@ int main() {
             CHECK(sim.area(domain) == initialArea);
             for (std::size_t i = 0; i < sim.markerCount(); ++i) {
                 const auto p = sim.marker(i);
+                CHECK(p.x >= 0 && p.x < channel.width_m && p.y >= 0 && p.y < channel.height_m);
                 const auto x = std::size_t(p.x / (channel.width_m/channel.nx));
                 const auto y = std::size_t(p.y / (channel.height_m/channel.ny));
                 CHECK(x < channel.nx && y < channel.ny);

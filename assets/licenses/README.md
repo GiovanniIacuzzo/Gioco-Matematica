@@ -7,3 +7,10 @@ scalate alla finestra. Il castoro è ancorato alla sponda destra; gli oggetti
 sono centrati sopra le regioni di raccolta. Disegni statici, senza sprite
 o esportazioni esterne. I font sono i caratteri di sistema.
 Nessuna risorsa esterna incorporata. Vale la politica in `LICENSE_POLICY.md`.
+
+Per la revisione scolastica la tavola Canvas è in
+`apps/web/src/rendering/artwork.ts`, separata dal disegno delle maschere del core.
+I PNG originali del manifest a 192 e 512 px sono rigenerabili con
+`python3 assets/source/ui/stream_icon.py`. Le immagini ottimizzate sono
+in `apps/web/public/icons`. L'audio dell'acqua è sintetizzato via Web Audio
+in `apps/web/src/audio/audio.ts` e non incorpora registrazioni esterne.

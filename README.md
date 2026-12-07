@@ -60,7 +60,11 @@ della terra chiara, dalla diga verso la discesa. Con la tastiera porta il
 focus sulla scena, sposta il cursore con le frecce e scava con Spazio. Premi
 **Apri la diga** e osserva la corrente. **Ricomincia** ripristina il livello.
 
-`npm run build` crea `apps/web/dist`. `npm run preview` la serve localmente.
+Per una prova offline, genera il motore con `npm run build:wasm`, esegui
+`npm run build` e servi `apps/web/dist` con `npm run preview`. Apri il gioco
+online una volta e ricarica dopo l'installazione della cache. Le nuove
+versioni si attivano quando le schede della vecchia versione vengono chiuse.
+Vedere [Dimostrazione in classe](docs/education/reveal.md).
 Per la parità numerica e il collaudo con Chrome vedere [WebAssembly](bindings/wasm/README.md).
 
 ## Documentazione

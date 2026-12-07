@@ -72,3 +72,38 @@ misura solo il lavoro Wasm, mentre round trip include anche quel lavoro
 e non va sommato. Rendering misura il codice Canvas lato applicazione.
 La prova è headless e non comprende valutazione estetica o compatibilità
 con altri browser e dispositivi.
+
+## Revisione locale per la dimostrazione scolastica
+
+Copia Desktop su `8ddb5c9` con `.gitignore` modificato e riferimento remoto
+già scaricato a `5e2cb44`. Il ramo `school-demo` parte dall'ultimo commit
+remoto verificato. L'eseguibile `/usr/local/bin/node` restituisce 21.0.0.
+La sessione seleziona invece il Node 24.7.0 di Homebrew, senza installazioni
+globali aggiuntive.
+
+| Controllo | Esito sulla revisione |
+|---|---|
+| `npm ci --offline --cache /tmp/ruscello-npm --no-audit` | Riuscito con il lockfile aggiornato su macOS arm64 |
+| `npm audit --json` prima e dopo l'aggiornamento | Tentato, endpoint indisponibile per ENOTFOUND. Impossibile confermare l'intero albero dei soli advisory attivi |
+| `npm run typecheck`, `npm test`, `npm run validate`, `npm run build` | Riusciti, 7/7 test Node. Controllati anche ZIP e copia della coppia Wasm |
+| Release nativo e ASan/UBSan | CTest 3/3 nei due profili |
+| Prova del livello con regole TypeScript | Vittoria al passo 519 con 1,1015625 m² e tre oggetti. Sconfitta senza scavo |
+| Canale da 0,125 m dopo 3 s | 4 m² di marcatori in entrambe le griglie. A valle 1,23438 m² con una riga di celle e 1,48438 m² con due. Area occupata totale 4,15625 e 4,01562 m² |
+| Limite di trasporto | Passo troppo grande respinto, tempo e marcatore controllato invariati. Passo ridotto riuscito |
+| Cache offline | Test installazione, aggiornamento interrotto, attivazione e risposte offline con cache simulata. Due build isolate con fixture verificano inventario Worker/Wasm e cambio di revisione |
+| Doctor e avvio | L'assenza di emcmake viene segnalata e `dev:game` non avvia Vite |
+| Wasm reale e parità | Da ripetere su questa revisione. Emscripten assente in sessione |
+| Chrome e Safari/WebKit | Chrome headless termina con codice 134 e CDP locale restituisce EPERM. Rilevato Safari 26.5, prova di gioco non eseguita |
+| Audio e PWA nel browser | Implementati. Ascolto, ricarica offline col motore reale e prove su dispositivo restano da eseguire |
+
+La catena confermata per l'advisory high è `ruscello → vite@6.4.1`, dipendenza
+diretta di sviluppo. L'aggiornamento a 7.3.8 supera anche la soglia del
+successivo advisory critico relativo a Vite 7. L'ID del warning originale
+non era nel log fornito. [Advisory high](https://github.com/advisories/GHSA-p9ff-h696-f583) · [Advisory critico](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
+
+Il nuovo codice misura calcolo, copia, consegna dei buffer dal Worker al
+gestore del messaggio e disegno Canvas. La consegna include attesa e
+scheduling, e il round trip include anche calcolo e copia. Le misure Chrome
+precedenti sono della 0.1.0, non della revisione scolastica. Le prove del
+canale mostrano sensibilità a griglia e passo, senza stabilire un ordine di
+convergenza dell'interfaccia.

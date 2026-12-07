@@ -18,3 +18,9 @@
 | Livello | Impatto grafico, input accessibile, audio attivato dall'utente, rivelazione a fine tentativo |
 | Offline | Precache atomico e aggiornamento versionato comprendono Worker e Wasm |
 | Verifica | Casi numerici stretti, test offline, build e report distinguono il collaudo attuale dalla 0.1.0 |
+
+La regressione ZIP, il preflight della coppia Wasm, npm ci dalla cache, i
+test frontend e i casi nativi sono passati. La generazione della cache
+di produzione è verificata con fixture, inclusa la revisione dopo modifica.
+Rimangono il verdetto di audit remoto e il collaudo browser della revisione
+con WebAssembly reale. Vedere DELIVERY_CHECKS per i risultati distinti.
