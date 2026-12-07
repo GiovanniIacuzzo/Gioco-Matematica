@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "first-stream",
+  "status": "draft",
+  "domain": {
+    "widthM": 8,
+    "heightM": 6
+  },
+  "terrain": [],
+  "initialWater": [],
+  "collectibles": [],
+  "target": null,
+  "presentation": {
+    "titleKey": "levels.firstStream.title",
+    "theme": "woodland"
+  }
+}

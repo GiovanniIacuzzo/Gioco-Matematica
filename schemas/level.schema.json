@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ruscello level scaffold",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "status",
+    "domain",
+    "terrain",
+    "initialWater",
+    "collectibles",
+    "target",
+    "presentation"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "const": "draft"
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "widthM",
+        "heightM"
+      ],
+      "properties": {
+        "widthM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "heightM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "terrain": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "initialWater": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "collectibles": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "target": {
+      "type": "null"
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "titleKey",
+        "theme"
+      ],
+      "properties": {
+        "titleKey": {
+          "type": "string"
+        },
+        "theme": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
