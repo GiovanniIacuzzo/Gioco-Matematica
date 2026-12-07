@@ -107,3 +107,34 @@ scheduling, e il round trip include anche calcolo e copia. Le misure Chrome
 precedenti sono della 0.1.0, non della revisione scolastica. Le prove del
 canale mostrano sensibilità a griglia e passo, senza stabilire un ordine di
 convergenza dell'interfaccia.
+
+## Collaudo della revisione school-demo pubblicata
+
+La prima pubblicazione è `225bc5b35ba68e19baa7c085c2bb8d8f74d3ef5c`.
+I tre commit locali sono stati replicati via GitHub API con somme degli
+alberi identiche. Il ramo remoto `main` resta su `5e2cb44`.
+
+Con [run 47846651997](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47846651997)
+sul commit `2df07fb` si è stabilita la baseline reale. Il primo collaudo
+esteso su due browser è il
+[run 47847025243](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47847025243),
+sul commit `49bda2a`. Il
+[run 47847741403](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47847741403)
+sul commit `458e98b` ha aggiunto e superato lo scavo touch su viewport da 390 px.
+
+Ambiente CI Ubuntu 24.04 x86-64, Node 24.22.3 ed Emscripten 4.0.10. Chrome
+headless installato sul runner e Playwright 1.65.2 con Chromium e WebKit 27.2.
+Il test di produzione usa due build e un server locale che consegna
+intenzionalmente i byte Wasm della prima build sotto l'URL della seconda.
+L'integrità impedisce l'attivazione, la cache precedente resta utilizzabile
+e la versione completa si attiva dopo la chiusura della vecchia pagina.
+Il test ricarica offline e gioca con il modulo reale. I controlli audio
+osservano il grafo Web Audio reale (ripresa del contesto, avvio e stop,
+variazione del guadagno, mute e persistenza durante il riavvio del livello).
+
+La prova numerica aggiuntiva percorre un ostacolo con la stessa griglia e
+due passi temporali, mantenendo distinte area pesata e area occupata. CTest
+locale Release e ASan/UBSan superati, 3/3 in entrambi i profili.
+
+**Verifica manuale aperta:** Safari reale su macOS e ascolto da altoparlanti.
+Vedere [Prova su Mac](development/school-demo.md).

@@ -25,6 +25,7 @@ export function precache(scope, storage, revision, files, integrity = {}) {
     event.waitUntil((async () => {
       const obsolete = (await storage.keys()).filter(key => key.startsWith(prefix) && key !== name);
       await Promise.all(obsolete.map(key => storage.delete(key)));
+      await scope.clients.claim();
     })());
   });
 

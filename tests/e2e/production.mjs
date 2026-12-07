@@ -89,7 +89,11 @@ try {
   assert.ok(await page.locator('#reveal').isHidden());
   assert.equal(await page.evaluate(() => audioLog.runs), 0);
   await active(page);
-  await page.reload();
+  // A normal new navigation avoids a hard reload bypassing WebKit's controller.
+  await page.close();
+  page = await context.newPage();
+  monitor(page);
+  await page.goto(url);
   await ready(page);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.locator('#open').click();

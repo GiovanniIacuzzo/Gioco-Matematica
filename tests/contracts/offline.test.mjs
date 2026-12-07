@@ -33,7 +33,7 @@ function environment() {
 
 function lifecycle(storage, version) {
   const handlers = new Map();
-  precache({registration: {scope: root}, addEventListener: (name, handler) => handlers.set(name, handler)},
+  precache({registration: {scope: root}, clients: {claim: async () => {}}, addEventListener: (name, handler) => handlers.set(name, handler)},
     storage, version, files);
   function stage(name) {
     let promise;
