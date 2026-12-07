@@ -14,7 +14,9 @@ jobs:
           cache: npm
       - run: |
           npm ci
-          npm audit --json --audit-level=high
+          npm run typecheck
+          python3 -m pip install -r tools/requirements.txt
+          npm run validate
           npm test
           cmake --preset native-release
           cmake --build --preset native-release --parallel
@@ -43,3 +45,12 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_CDP/json/version"
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_URL" > /dev/null
           node tests/e2e/browser.mjs
+
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm audit --json --audit-level=high
