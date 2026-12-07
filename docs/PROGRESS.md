@@ -35,6 +35,17 @@
 
 - Aggiunto il workflow `Verify playable level` per build nativa, lockfile npm,
   Emscripten 4.0.10, confronto dei risultati e due tentativi in Chrome. Il runner
-  esegue tutto in locale e non distribuisce il sito.
+  usa un server locale per il collaudo.
 - La shell della sessione non risolve github.com e non può scrivere nel prefisso
   Homebrew. Verificare su GitHub l'esito del workflow dopo il trasferimento.
+
+- Trasferiti i sorgenti su GitHub tramite il connettore, perché Git HTTPS
+  dalla shell era bloccato. `main` aggiornato in fast-forward.
+- Il primo run ha verificato la parità nativo/Wasm ma evidenziato un tratto
+  di scavo incompleto con eventi ravvicinati. Corretto il completamento del
+  tratto al rilascio del puntatore e aggiunto un controllo del suolo nel test.
+- Run GitHub Actions 47840418005 riuscito sul commit `2e7b87b`. Verificati
+  lockfile, compilazione, parità Wasm/native, sconfitta, riavvio, vittoria e
+  rivelazione in Chrome. Tempi cumulativi in `DELIVERY_CHECKS.md`.
+- Prossimo collaudo facoltativo su browser o dispositivo differente:
+  `npm run preview` dopo la build, poi prova manuale di mouse, tocco e tastiera.

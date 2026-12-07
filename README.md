@@ -4,9 +4,8 @@ Puzzle 2D a un livello. Scava nella terra chiara, apri la diga e porta
 l'acqua al laghetto. La corrente raccoglie ghianda, foglia e pigna. La
 spiegazione matematica appare al termine del tentativo.
 
-La simulazione inviscida MAC/PIC-FLIP è verificata in nativo. Il
-collegamento WebAssembly e la partita in browser attendono la verifica
-descritta in [Controlli della consegna](docs/DELIVERY_CHECKS.md).
+La versione 0.1.0 è verificata in nativo, WebAssembly e Chrome.
+Gli esiti e le misure sono in [Controlli della consegna](docs/DELIVERY_CHECKS.md).
 
 ## Core nativo
 
