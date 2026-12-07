@@ -46,6 +46,18 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_URL" > /dev/null
           node tests/e2e/browser.mjs
 
+      - name: Production update, audio and offline in Chromium and WebKit
+        env:
+          RUSCELLO_PLAYWRIGHT: ${{ runner.temp }}/ruscello-browser/node_modules/playwright/index.mjs
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ruscello-browser" --no-save playwright@1.65.2
+          "$RUNNER_TEMP/ruscello-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+          cp -R apps/web/dist "$RUNNER_TEMP/ruscello-v1"
+          # Append a valid custom section to the real Wasm to exercise a distinct deployment.
+          node --input-type=module -e 'import {appendFileSync} from "node:fs"; appendFileSync("apps/web/public/wasm/ruscello.wasm", Buffer.from([0,2,1,118]))'
+          npm run build
+          node tests/e2e/production.mjs chromium "$RUNNER_TEMP/ruscello-v1" apps/web/dist
+          node tests/e2e/production.mjs webkit "$RUNNER_TEMP/ruscello-v1" apps/web/dist
   audit:
     runs-on: ubuntu-24.04
     steps:

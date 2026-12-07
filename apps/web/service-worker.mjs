@@ -1,5 +1,5 @@
 // The production build embeds this function with its content-addressed asset list.
-export function precache(scope, storage, revision, files) {
+export function precache(scope, storage, revision, files, integrity = {}) {
   const prefix = 'ruscello:' + scope.registration.scope + ':';
   const name = prefix + revision;
   const root = scope.registration.scope;
@@ -10,7 +10,9 @@ export function precache(scope, storage, revision, files) {
     event.waitUntil((async () => {
       const cache = await storage.open(name);
       try {
-        await cache.addAll([...urls].map(url => new Request(url, {cache: 'reload'})));
+        await cache.addAll(files.map(path => new Request(new URL(path, root), {
+          cache: 'reload', integrity: integrity[path],
+        })));
       } catch (error) {
         await storage.delete(name);
         throw error;

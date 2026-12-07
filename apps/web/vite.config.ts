@@ -1,29 +1,43 @@
 import { defineConfig } from 'vite';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { precache } from './service-worker.mjs';
 
-export default defineConfig({
-  root: 'apps/web',
-  base: './',
-  build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
-  plugins: [{
-    name: 'ruscello-offline',
-    apply: 'build',
-    closeBundle() {
-      const directory = resolve('apps/web/dist');
-      const wasm = ['wasm/ruscello.js', 'wasm/ruscello.wasm'];
-      if (!wasm.every(path => existsSync(resolve(directory, path)))) return;
-      const assets = readdirSync(resolve(directory, 'assets')).sort()
-        .map(name => `assets/${name}`);
-      const files = ['index.html', 'manifest.webmanifest', 'icons/stream-192.png',
-        'icons/stream-512.png', ...wasm, ...assets];
-      const hash = createHash('sha256').update(precache.toString());
-      for (const path of files) hash.update(path).update(readFileSync(resolve(directory, path)));
-      const revision = hash.digest('hex').slice(0, 20);
-      writeFileSync(resolve(directory, 'sw.js'),
-        `(${precache.toString()})(self,caches,${JSON.stringify(revision)},${JSON.stringify(files)});\n`);
-    },
-  }],
+export default defineConfig(({command}) => {
+  const wasmNames = ['ruscello.js', 'ruscello.wasm'];
+  const publicWasm = resolve('apps/web/public/wasm');
+  const productionEngine = command === 'build' && wasmNames.every(name => existsSync(resolve(publicWasm, name)));
+  const hash = createHash('sha256');
+  if (productionEngine)
+    for (const name of wasmNames) hash.update(createHash('sha256').update(readFileSync(resolve(publicWasm, name))).digest());
+  const enginePath = productionEngine ? `wasm/${hash.digest('hex').slice(0, 20)}` : 'wasm';
+  return {
+    root: 'apps/web',
+    base: './',
+    define: { __RUSCELLO_ENGINE_PATH__: JSON.stringify(enginePath) },
+    build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
+    plugins: [{
+      name: 'ruscello-offline',
+      apply: 'build',
+      closeBundle() {
+        if (!productionEngine) return;
+        const directory = resolve('apps/web/dist');
+        mkdirSync(resolve(directory, enginePath), {recursive: true});
+        for (const name of wasmNames)
+          renameSync(resolve(directory, 'wasm', name), resolve(directory, enginePath, name));
+        const assets = readdirSync(resolve(directory, 'assets')).sort()
+          .map(name => `assets/${name}`);
+        const files = ['index.html', 'manifest.webmanifest', 'icons/stream-192.png',
+          'icons/stream-512.png', ...wasmNames.map(name => `${enginePath}/${name}`), ...assets];
+        const integrity = Object.fromEntries(files.map(path => [
+          path, 'sha256-' + createHash('sha256').update(readFileSync(resolve(directory, path))).digest('base64'),
+        ]));
+        const revision = createHash('sha256').update(precache.toString())
+          .update(JSON.stringify(integrity)).digest('hex').slice(0, 20);
+        writeFileSync(resolve(directory, 'sw.js'),
+          `(${precache.toString()})(self,caches,${JSON.stringify(revision)},${JSON.stringify(files)},${JSON.stringify(integrity)});\n`);
+      },
+    }],
+  };
 });

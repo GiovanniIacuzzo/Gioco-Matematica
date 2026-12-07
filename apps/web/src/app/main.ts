@@ -11,7 +11,7 @@ import type { Command, Snapshot } from '../simulation/protocol';
 const level = rawLevel as unknown as Level;
 const root = document.querySelector<HTMLElement>('#app')!;
 root.innerHTML = `
-  <header><span class="brand">ruscello<span class="brand-dot">.</span></span><div class="header-actions"><label>Volume <input id="volume" type="range" min="0" max="100" value="25"></label><button id="restart" class="quiet" disabled>Ricomincia</button></div></header>
+  <header><span class="brand">ruscello<span class="brand-dot">.</span></span><div class="header-actions"><label>Volume <input id="volume" type="range" min="0" max="100" value="25"></label><button id="mute" class="quiet" aria-pressed="false">Silenzia</button><button id="restart" class="quiet" disabled>Ricomincia</button></div></header>
   <main>
     <h1>${level.presentation.title}</h1>
     <div class="scene">
@@ -35,7 +35,18 @@ const canvas = root.querySelector('canvas')!;
 const scene = createRenderer(canvas, level);
 const audio = new StreamAudio();
 const volume = root.querySelector<HTMLInputElement>('#volume')!;
-volume.addEventListener('input', () => audio.setVolume(volume.valueAsNumber / 100));
+const mute = root.querySelector<HTMLButtonElement>('#mute')!;
+function updateVolume() {
+  const silent = mute.getAttribute('aria-pressed') === 'true';
+  audio.setVolume(silent ? 0 : volume.valueAsNumber / 100);
+}
+volume.addEventListener('input', updateVolume);
+mute.addEventListener('click', () => {
+  const silent = mute.getAttribute('aria-pressed') !== 'true';
+  mute.setAttribute('aria-pressed', String(silent));
+  mute.textContent = silent ? 'Riattiva audio' : 'Silenzia';
+  updateVolume();
+});
 const status = root.querySelector<HTMLElement>('#status')!;
 const hint = root.querySelector<HTMLElement>('#hint')!;
 const restart = root.querySelector<HTMLButtonElement>('#restart')!;
@@ -46,7 +57,8 @@ const reveal = root.querySelector<HTMLElement>('#reveal')!;
 const measurements = root.querySelector<HTMLElement>('#measurements')!;
 const areas = root.querySelector<HTMLElement>('#areas')!;
 const client = new PhysicsClient();
-const moduleUrl = new URL('wasm/ruscello.js', document.baseURI).href;
+declare const __RUSCELLO_ENGINE_PATH__: string;
+const moduleUrl = new URL(`${__RUSCELLO_ENGINE_PATH__}/ruscello.js`, document.baseURI).href;
 let snapshot: Snapshot | undefined;
 let cursor: [number, number] = [level.diggable[0], level.diggable[1] + 2];
 let pending: [number, number][] = [];
