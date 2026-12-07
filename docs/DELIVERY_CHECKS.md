@@ -138,3 +138,28 @@ locale Release e ASan/UBSan superati, 3/3 in entrambi i profili.
 
 **Verifica manuale aperta:** Safari reale su macOS e ascolto da altoparlanti.
 Vedere [Prova su Mac](development/school-demo.md).
+
+### Revisione consigliata
+
+[Run 47849273560](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47849273560)
+su `86fd42af62f935ac772d0a7d5a7550fd70489c84`: job playable e audit riusciti.
+Sono passati npm ci, typecheck, 7 test Node, validazione, CTest 3/3,
+Wasm reale, parità con il core nativo, bundle di produzione, Chrome e le prove
+estese in Chromium e WebKit. `npm audit --json --audit-level=high` ha
+riportato 0 advisory totali. Il run 47848410177 precedente aveva rilevato
+un timeout intermittente di WebKit dopo un reload. La revisione consigliata
+prende in carico i client all'attivazione, senza forzare l'attivazione
+mentre la versione precedente è ancora in uso.
+
+Campioni cumulativi in millisecondi per la partita vinta nel run riuscito:
+
+| Browser e percorso | Fisica Wasm | Copia maschere | Messaggi e attesa | Canvas |
+|---|---:|---:|---:|---:|
+| Chrome, trascinamento | 386,2 | 4,7 | 54,4 | 134,1 |
+| Chromium Playwright, touch offline 390 px | 328,5 | 4,3 | 44,9 | 109,6 |
+| WebKit Playwright, touch offline 390 px | 389 | 6 | 870 | 255 |
+
+I messaggi e l'attesa sono stimati sottraendo dal round trip la durata del
+lavoro nel Worker. Comprendono entrambe le direzioni e lo scheduling.
+Questi campioni dipendono da browser, risoluzione dei timer e carico del
+runner. Non sono un benchmark hardware né una misura del frame rate.

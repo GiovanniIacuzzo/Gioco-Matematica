@@ -107,3 +107,10 @@
   l'avviso di aggiornamento incompleto e il caso numerico con ostacolo.
   Le misure di consegna basate su orologi di due contesti sono state
   sostituite con una stima del round trip al netto del lavoro del Worker.
+- Dopo il timeout WebKit del run 47848410177, il service worker chiama
+  `clients.claim()` dopo l'attivazione e il test usa una normale
+  riapertura. Il run 47849273560 sul commit
+  `86fd42af62f935ac772d0a7d5a7550fd70489c84` è riuscito, inclusi update
+  incompleto, partita touch offline e audit a zero advisory.
+- Prossimo collaudo manuale: avvio sul Mac dell'utente, prova in Safari reale
+  e ascolto da altoparlanti, seguendo `docs/development/school-demo.md`.
