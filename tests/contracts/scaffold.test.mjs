@@ -71,6 +71,7 @@ test('minimum shovel opens a connected path while maximum removes more soil', ()
   assert.ok(large.size > small.size);
   for (let y=11; y<48; y++) assert.ok(small.has(`28,${y}`));
   assert.equal(run(.01).size, 0);
+  assert.deepEqual(run(shovelRadiusM + Number.EPSILON), large);
 });
 
 test('asset inventory identifies external assets', () => {

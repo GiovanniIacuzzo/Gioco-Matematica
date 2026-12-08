@@ -78,7 +78,8 @@ export function inside([left, bottom, right, top]: Rect, x: number, y: number) {
 export function digStroke(level: Level, [from, to]: Stroke, visit: (x: number, y: number) => void, radius = shovelRadiusM) {
   const {widthM, heightM, nx, ny} = level.domain;
   const hx = widthM / nx, hy = heightM / ny;
-  if (!Number.isFinite(radius) || radius < minimumShovelM || radius > shovelRadiusM) return;
+  if (!Number.isFinite(radius) || radius < minimumShovelM - 1e-10 || radius > shovelRadiusM + 1e-10) return;
+  radius = Math.max(minimumShovelM, Math.min(shovelRadiusM, radius));
   const ax = from[0] * hx, ay = from[1] * hy;
   const dx = (to[0] - from[0]) * hx, dy = (to[1] - from[1]) * hy;
   const lengthSquared = dx * dx + dy * dy;

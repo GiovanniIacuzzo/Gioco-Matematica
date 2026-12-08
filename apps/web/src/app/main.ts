@@ -60,6 +60,7 @@ root.innerHTML = `
 const canvas = root.querySelector('canvas')!;
 let scene = createRenderer(canvas, level);
 const shovelSize = root.querySelector<HTMLInputElement>('#shovel-size')!;
+const selectedRadius = () => Math.round(shovelSize.valueAsNumber * 100) / 100;
 const shovelValue = root.querySelector<HTMLOutputElement>('#shovel-value')!;
 const levelName = root.querySelector<HTMLElement>('#level-name')!;
 const points = root.querySelector<HTMLElement>('#score')!;
@@ -117,7 +118,7 @@ const format = new Intl.NumberFormat('it', {maximumFractionDigits: 3});
 
 function redraw() {
   const before = performance.now();
-  scene(snapshot, cursor, previous, arrived, shovelSize.valueAsNumber);
+  scene(snapshot, cursor, previous, arrived, selectedRadius());
   rendered += performance.now() - before;
   frames++;
 }
@@ -220,7 +221,7 @@ async function request(command: Command) {
 }
 
 function queuePoint(point: [number, number]) {
-  pending.push({path: [lastPoint ?? point, point], radius: shovelSize.valueAsNumber});
+  pending.push({path: [lastPoint ?? point, point], radius: selectedRadius()});
   lastPoint = cursor = point;
 }
 

@@ -93,6 +93,8 @@ try {
     await evaluate("document.querySelector('canvas').scrollIntoView({block:'center'})");
     const box = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
     const at = ([x,y]) => ({x: box.left + box.width * x / 36, y: box.bottom - box.height * y / 64});
+    const first = at(path[0]);
+    assert.equal(await evaluate(`document.elementFromPoint(${first.x}, ${first.y})?.tagName`), 'CANVAS');
     await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...at(path[0])});
     for (const waypoint of path.slice(1, -1))
       await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, ...at(waypoint)});
