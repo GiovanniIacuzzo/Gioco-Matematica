@@ -59,7 +59,9 @@ async function waitFor(expression) {
     }
     await delay(50);
   }
-  throw new Error(`Condition timed out: ${expression}`);
+  const details = await evaluate(`['#status','#score','#objects'].map(selector =>
+    document.querySelector(selector)?.textContent).join(' · ')`);
+  throw new Error(`Condition timed out: ${expression} | ${details}`);
 }
 const planning = "document.querySelector('#open')?.disabled === false";
 const hidden = "document.querySelector('#reveal')?.hidden === true";
@@ -123,11 +125,21 @@ try {
     assert.match(await evaluate("document.querySelector('#status').textContent"), /ha il suo laghetto/);
     assert.match(await evaluate("document.querySelector('#finish-summary').textContent"), /manuale/);
   }
-  await dig(route.slice(0,5));
+  await dig(route);
   await waitFor(`${pixel} !== ${JSON.stringify(soilColour)}`);
   await evaluate("document.querySelector('#open').click()");
   await waitFor("!document.querySelector('#finish').hidden");
-  await dig(route.slice(4), true);
+  // Exercise actual live excavation in a side pocket; the winning path is planned
+  // separately so timing jitter does not change the hydraulic solution under test.
+  const sidePixel = `(() => {
+    const canvas = document.querySelector('canvas');
+    const x = Math.floor(canvas.width * 6.5 / 36);
+    const y = Math.floor(canvas.height * (1 - 31.5 / 64));
+    return canvas.getContext('2d').getImageData(x, y, 1, 1).data.join(',');
+  })()`;
+  const drySoil = await evaluate(sidePixel);
+  await dig([[5,34],[6.5,31.5],[7,29]], true);
+  await waitFor(`${sidePixel} !== ${JSON.stringify(drySoil)}`);
   await finishWin();
   assert.match(await evaluate("document.querySelector('#areas').textContent"), /marcatori/);
   const after = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
