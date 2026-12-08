@@ -283,3 +283,9 @@
   contemporaneamente visibili spiegazione del livello e totale di squadra;
   l'E2E ora verifica titolo e contenuto della curiosità finale. Da ripetere
   sul nuovo SHA: gioco completo, scrittura JSON e PWA Chromium/WebKit.
+- La seconda CI (run 48089465391) ha confermato pannello squadra e
+  spiegazione del livello 3 visibili insieme, poi ha rilevato un'attesa
+  errata del test: nello scenario vengono conclusi quattro tentativi
+  (uno perso e tre vittorie), non cinque. Corretto il numero atteso anche
+  nelle prove offline; il prodotto conserva lo storico senza creare un
+  tentativo artificiale al riavvio di una partita già terminata.

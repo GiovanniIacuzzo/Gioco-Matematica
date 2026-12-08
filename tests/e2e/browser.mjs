@@ -166,7 +166,7 @@ try {
   assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
   assert.ok(await evaluate("!document.querySelector('#player-name b')"));
   const resultsCount = "Object.keys(localStorage).filter(k => k.startsWith('ruscello:result:v1:')).length";
-  assert.equal(await evaluate(resultsCount), 5);
+  assert.equal(await evaluate(resultsCount), 4);
   assert.ok(await evaluate("document.querySelector('#previous').disabled"));
   assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0 &&
     sample.frames > 0 && sample.bytes === sample.ticks * (4800 + (sample === timings[3] ? 48 : 0))));
@@ -183,14 +183,14 @@ try {
       await waitFor(`performance.timeOrigin !== ${oldDocument} && ${planning}`);
       assert.ok(await evaluate(hidden));
       assert.ok(await evaluate('Boolean(navigator.serviceWorker.controller)'));
-      assert.equal(await evaluate(resultsCount), 5);
+      assert.equal(await evaluate(resultsCount), 4);
       assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
       await evaluate("document.querySelector('#change-player').click()");
       await waitFor("document.querySelector('#player-dialog').open");
       await evaluate("document.querySelector('#nickname').value = 'Ada'; document.querySelector('#player-form').requestSubmit()");
       await waitFor(planning);
       assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Ada');
-      assert.equal(await evaluate(resultsCount), 5);
+      assert.equal(await evaluate(resultsCount), 4);
       await evaluate("document.querySelector('#clear-results').click()");
       await waitFor(`${resultsCount} === 0`);
       console.log('Offline restored the engine, nickname, and results; player change and explicit deletion passed.');
