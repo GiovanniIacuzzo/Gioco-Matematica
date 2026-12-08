@@ -31,3 +31,10 @@ L'ordinamento dei marcatori è stabile fino al reset. La maschera
 occupata resta nel core e serve solo alla misura finale, non al disegno.
 Il renderer interpola soltanto istantanee successive in fase running,
 scartando il riferimento precedente al riavvio e ai cambi di fase.
+
+API C v4 inoltre configura una lamina a traiettoria prescritta e riporta
+la colonna attiva e le velocità RMS e massima dei marcatori. Un reset
+ricrea griglia e tentativo per il livello passato dal client. Punteggio
+e quiete aggiornano lo stato a ogni sottopasso, indipendentemente dalla
+frequenza di rendering. Il vincolo del contorno mobile è in
+`docs/mathematics/sliding-screen.md`.

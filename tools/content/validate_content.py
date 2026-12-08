@@ -15,4 +15,8 @@ for path in sorted((ROOT / 'content/levels').glob('*.json')):
     for left, bottom, right, top in regions:
         if not (0 <= left < right <= nx and 0 <= bottom < top <= ny):
             raise ValueError(f'{path.name}: rectangle outside domain or empty')
+    if 'screen' in level:
+        screen = level['screen']
+        if not (0 < screen['row'] < ny and screen['left'] + screen['width'] + screen['travel'] <= nx):
+            raise ValueError(f'{path.name}: screen outside domain')
     print(f'Valid level: {path.name}')

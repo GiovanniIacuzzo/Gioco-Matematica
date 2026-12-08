@@ -31,3 +31,10 @@ Livello 36 × 64 con geometria provata contro cinque percorsi, piantina
 visiva dal core, pala circolare e API v3 per marcatori. Accettazione:
 parità nativo/Wasm, controllo guadagni e costi del renderer su Chrome,
 scavo touch e aggiornamento PWA su produzione Chromium/WebKit.
+
+## Tre livelli e conclusione
+
+Ordine di consegna: interfaccia a tre aree, pala regolabile, punteggio e
+quiete fisica, livello con rocce, lamina scorrevole, collaudo su tre livelli
+in nativo/Wasm e browser. Per la lamina verificare prima impermeabilità
+sulla faccia e assenza di perdita dei marcatori.

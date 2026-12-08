@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 2,
+  "id": "stone-switchback",
+  "status": "playable",
+  "domain": {
+    "widthM": 4.5,
+    "heightM": 8,
+    "nx": 36,
+    "ny": 64
+  },
+  "terrain": [
+    [
+      0,
+      0,
+      36,
+      3
+    ],
+    [
+      0,
+      3,
+      2,
+      63
+    ],
+    [
+      34,
+      3,
+      36,
+      63
+    ],
+    [
+      2,
+      51,
+      8,
+      54
+    ],
+    [
+      22,
+      51,
+      34,
+      54
+    ],
+    [
+      2,
+      54,
+      8,
+      63
+    ],
+    [
+      22,
+      54,
+      24,
+      63
+    ],
+    [
+      12,
+      35,
+      20,
+      38
+    ],
+    [
+      21,
+      3,
+      23,
+      14
+    ],
+    [
+      6,
+      21,
+      13,
+      24
+    ],
+    [
+      30,
+      24,
+      34,
+      27
+    ],
+    [
+      21,
+      39,
+      24,
+      42
+    ],
+    [
+      24,
+      34,
+      31,
+      37
+    ]
+  ],
+  "diggable": [
+    2,
+    10,
+    34,
+    51
+  ],
+  "dam": [
+    8,
+    51,
+    22,
+    54
+  ],
+  "initialWater": [
+    8,
+    54,
+    22,
+    62
+  ],
+  "collectibles": [
+    {
+      "name": "Ghianda",
+      "region": [
+        20,
+        43,
+        26,
+        48
+      ]
+    },
+    {
+      "name": "Foglia",
+      "region": [
+        29,
+        29,
+        34,
+        34
+      ]
+    },
+    {
+      "name": "Pigna",
+      "region": [
+        25,
+        16,
+        29,
+        21
+      ]
+    }
+  ],
+  "target": {
+    "region": [
+      23,
+      3,
+      34,
+      13
+    ],
+    "areaM2": 1.0
+  },
+  "presentation": {
+    "title": "Tra le rocce",
+    "theme": "woodland",
+    "hint": "Scegli da quale lato aggirare le rocce."
+  }
+}

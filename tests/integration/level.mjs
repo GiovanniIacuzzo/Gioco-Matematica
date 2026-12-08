@@ -2,19 +2,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dt, digStroke, eachCell, metres, outcome, stepLimit } from '../../apps/web/src/game/session.ts';
+import { Attempt, dt, digStroke, eachCell, metres, score } from '../../apps/web/src/game/session.ts';
+import { route, alternate, wrong, touchPoints, innerDetour } from '../fixtures/vertical-routes.mjs';
 
-import { route, alternate, wrong, touchPoints } from '../fixtures/vertical-routes.mjs';
-
-const level = JSON.parse(readFileSync(new URL('../../content/levels/01-first-stream.json', import.meta.url)));
-const d = level.domain;
-const regions = [...level.collectibles.map(item => item.region), level.target.region].map(r => metres(d, r));
-regions.push([0, 0, d.widthM, d.heightM]);
 const cli = fileURLToPath(new URL('../../build/native-release/apps/sim-cli/ruscello-sim', import.meta.url));
+const steps = 720; // Observation window for tests only.
+const files = ['01-first-stream', '02-stone-switchback', '03-sliding-screen'];
+const wasm = process.argv.includes('--wasm')
+  ? await (await import('../../apps/web/public/wasm/ruscello.js')).default() : undefined;
+if (wasm) assert.equal(wasm._ruscello_api_version(), 4);
 
-function solids(path) {
+function solids(level, path) {
+  const d = level.domain;
   const result = new Map();
-  for (const rect of [...level.terrain, level.diggable])
+  for (const rect of [level.diggable, ...level.terrain])
     eachCell(rect, (x, y) => result.set(y * d.nx + x, [x, y]));
   const remove = (x, y) => result.delete(y * d.nx + x);
   if (path === 'all') {
@@ -29,82 +30,83 @@ function solids(path) {
   return [...result.values()];
 }
 
-function native(terrain) {
-  const lines = [[d.widthM, d.heightM, d.nx, d.ny, dt, terrain.length, stepLimit, regions.length],
-    ...terrain, level.initialWater, ...regions];
-  const result = spawnSync(cli, ['--trace'], {input: lines.map(line => line.join(' ')).join('\n'), encoding: 'utf8'});
-  assert.equal(result.status, 0, result.stderr || String(result.error));
-  return JSON.parse(result.stdout);
-}
-
-function evaluate(rows) {
-  const collected = level.collectibles.map(() => false);
-  let peak = 0;
-  let step = 0;
-  let phase = 'running';
-  for (const row of rows) {
-    step++;
-    for (let i = 0; i < collected.length; i++) collected[i] ||= row[i] > 0;
-    peak = Math.max(peak, row[3]);
-    phase = outcome(step, row[3], level.target.areaM2, collected);
-    if (phase !== 'running') break;
+function evaluate(level, rows) {
+  const attempt = new Attempt();
+  attempt.open();
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    attempt.observe((i+1)*dt, row[3], row.slice(0, 3).map(a => a > 0), row[5], row[6], level);
   }
-  return {phase, step, peak, collected};
+  if (level.screen) assert.equal(attempt.phase, 'running');
+  attempt.finish(level);
+  return {phase: attempt.phase, peak: attempt.peakPond, collected: attempt.collected,
+    completion: attempt.completion, score: score(attempt.peakPond, level.target.areaM2, attempt.collected).total};
 }
 
-for (const [label, path, win] of [
-  ['Intatto', [], false], ['Canale guidato', route, true], ['Variante', alternate, true], ['Tocchi', 'touch', true],
-  ['Scavo nel fondo cieco', wrong, false], ['Rimozione totale', 'all', false],
-]) {
-  const terrain = solids(path);
-  const reference = native(terrain);
-  const expected = evaluate(reference.trace);
-  assert.ok(reference.trace.every(row => row[4] === 1.75));
-  assert.equal(expected.phase, win ? 'won' : 'lost');
-  if (label === 'Rimozione totale') assert.ok(expected.peak < level.target.areaM2);
-  console.log(label, expected, { physicsMs: reference.physicsMs, maxDivergence: reference.maxDivergence,
-    peakAreas: reference.peakAreas });
-  if (process.argv.includes('--wasm')) {
-    const { default: createModule } = await import('../../apps/web/public/wasm/ruscello.js');
-    const wasm = await createModule();
-    assert.equal(wasm._ruscello_api_version(), 3);
-    const pointer = wasm._malloc(4);
-    assert.ok(pointer);
+for (const [index, file] of files.entries()) {
+  const level = JSON.parse(readFileSync(new URL(`../../content/levels/${file}.json`, import.meta.url)));
+  const d = level.domain;
+  const regions = [...level.collectibles.map(item => item.region), level.target.region].map(r => metres(d, r));
+  regions.push([0, 0, d.widthM, d.heightM]);
+  const s = level.screen;
+  const screen = s ? [s.row, s.left, s.width, s.travel, s.interval] : [0,0,0,0,0];
+  const scenarios = index === 0
+    ? [['Intatto', [], false], ['Canale', route, true], ['Variante', alternate, true],
+      ['Tocchi', 'touch', true], ['Fondo cieco', wrong, false], ['Rimozione totale', 'all', false]]
+    : index === 1
+      ? [['Deviazione', alternate, true], ['Varco interno', innerDetour, true], ['Traccia del primo livello', route, false], ['Fondo cieco', wrong, false]]
+      : [['Canale', route, true], ['Fondo cieco', wrong, false]];
+  for (const [label, path, win] of scenarios) {
+    const terrain = solids(level, path);
+    const lines = [[d.widthM,d.heightM,d.nx,d.ny,dt,terrain.length,steps,regions.length],
+      ...terrain, level.initialWater, screen, ...regions];
+    const native = spawnSync(cli, ['--campaign'], {
+      input: lines.map(line => line.join(' ')).join('\n'), encoding: 'utf8',
+    });
+    assert.equal(native.status, 0, native.stderr || String(native.error));
+    const reference = JSON.parse(native.stdout);
+    assert.ok(reference.trace.every(row => row[4] === 1.75));
+    const expected = evaluate(level, reference.trace);
+    console.log(file, label, expected, {physicsMs: reference.physicsMs, maxDivergence: reference.maxDivergence});
+    if (s && win) {
+      const control = [...lines];
+      control[terrain.length + 2] = [0,0,0,0,0];
+      const result = spawnSync(cli, ['--campaign'], {
+        input: control.map(line => line.join(' ')).join('\n'), encoding: 'utf8',
+      });
+      assert.equal(result.status, 0, result.stderr);
+      console.log('Same level without screen', {physicsMs: JSON.parse(result.stdout).physicsMs});
+    }
+    assert.equal(expected.phase, win ? 'won' : 'lost');
+    if (!wasm) continue;
+    const ptr = wasm._malloc(4);
+    assert.ok(ptr);
     let handle = 0;
     try {
-      assert.equal(wasm._ruscello_create(pointer), 0);
-      handle = wasm.HEAPU32[pointer >>> 2];
-      assert.ok(handle);
-      assert.equal(wasm._ruscello_reset(handle, d.widthM, d.heightM, d.nx, d.ny, dt), 0);
-      for (const [x, y] of terrain) assert.equal(wasm._ruscello_set_solid(handle, x, y, 1), 0);
-      assert.equal(wasm._ruscello_seed(handle, ...level.initialWater), 0);
-      const count = wasm._ruscello_marker_count(handle);
-      const positions = wasm._malloc(count * 8);
-      assert.ok(positions && count > 0);
-      assert.equal(wasm._ruscello_copy_markers(handle, positions, count * 2 - 1), 1);
+      assert.equal(wasm._ruscello_create(ptr), 0);
+      handle = wasm.HEAPU32[ptr >>> 2];
+      assert.equal(wasm._ruscello_reset(handle, d.widthM,d.heightM,d.nx,d.ny,dt), 0);
+      for (const [x,y] of terrain) assert.equal(wasm._ruscello_set_solid(handle,x,y,1), 0);
+      assert.equal(wasm._ruscello_seed(handle,...level.initialWater), 0);
+      if (s) assert.equal(wasm._ruscello_set_screen(handle, ...screen), 0);
       const trace = [];
-      for (let i = 0; i < stepLimit; i++) {
-        assert.equal(wasm._ruscello_advance(handle, dt), 0);
-        const row = regions.map(rect => wasm._ruscello_area(handle, ...rect));
+      for (let i = 0; i < steps; i++) {
+        assert.equal(wasm._ruscello_advance(handle,dt), 0);
+        const row = regions.map(rect => wasm._ruscello_area(handle,...rect));
+        row.push(wasm._ruscello_rms_speed(handle), wasm._ruscello_max_speed(handle), wasm._ruscello_screen_left(handle));
         trace.push(row);
-        // A single marker is the smallest area difference the measure can resolve.
         const quantum = (d.widthM / d.nx) * (d.heightM / d.ny) / 4;
-        for (let j = 0; j < row.length; j++)
+        for (let j = 0; j < regions.length; j++)
           assert.ok(Math.abs(row[j] - reference.trace[i][j]) <= quantum, `Step ${i} region ${j}`);
+        assert.ok(Math.abs(row[5] - reference.trace[i][5]) < 1e-8);
+        assert.ok(Math.abs(row[6] - reference.trace[i][6]) < 1e-8);
+        assert.equal(row[7], reference.trace[i][7]);
+        assert.equal(row[4], 1.75);
       }
-      assert.equal(evaluate(trace).phase, expected.phase);
-      assert.equal(wasm._ruscello_copy_markers(handle, positions, count * 2), 0);
-      const xy = wasm.HEAPF32.subarray(positions / 4, positions / 4 + count * 2);
-      const blocked = new Set(terrain.map(([x, y]) => y * d.nx + x));
-      for (let i = 0; i < xy.length; i += 2) {
-        const [x, y] = [xy[i], xy[i+1]];
-        assert.ok(x >= 0 && x < d.widthM && y >= 0 && y < d.heightM);
-        assert.ok(!blocked.has(Math.floor(y * d.ny / d.heightM) * d.nx + Math.floor(x * d.nx / d.widthM)));
-      }
-      wasm._free(positions);
+      assert.deepEqual(evaluate(level, trace), expected);
     } finally {
       if (handle) wasm._ruscello_destroy(handle);
-      wasm._free(pointer);
+      wasm._free(ptr);
     }
   }
 }

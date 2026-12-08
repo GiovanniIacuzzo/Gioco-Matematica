@@ -35,7 +35,8 @@ export function particleLayer(d: Domain) {
     return true;
   }
 
-  return (markers: Float32Array, soil: Uint8Array, previous?: Float32Array, blend = 1) => {
+  return (markers: Float32Array, soil: Uint8Array, previous?: Float32Array, blend = 1,
+      screen?: {row: number; left: number; right: number}) => {
     field.fill(0);
     for (let i = 0; i < markers.length; i += 2) {
       let x = markers[i]! * sx, y = markers[i + 1]! * sy;
@@ -58,6 +59,13 @@ export function particleLayer(d: Domain) {
           const r2 = yy + ((k + .5) / samplesPerCell - x) ** 2;
           if (r2 >= supportSquared || !visibleNeighbor(soil, nx, cx, cy,
             Math.floor(k / samplesPerCell), Math.floor(j / samplesPerCell))) continue;
+          if (screen) {
+            const gy = (j+.5)/samplesPerCell, gx = (k+.5)/samplesPerCell;
+            if ((y < screen.row) !== (gy < screen.row)) {
+              const crossing = x + (gx-x) * (screen.row-y) / (gy-y);
+              if (crossing >= screen.left && crossing < screen.right) continue;
+            }
+          }
           const index = (h - 1 - j) * w + k;
           field[index] = field[index]! + (1 - r2 / supportSquared) ** 2;
         }

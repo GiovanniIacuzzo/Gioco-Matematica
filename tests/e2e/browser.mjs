@@ -1,4 +1,4 @@
-import { route } from '../fixtures/vertical-routes.mjs';
+import { route, alternate } from '../fixtures/vertical-routes.mjs';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -68,6 +68,8 @@ try {
   await send('Page.navigate', {url});
   await waitFor(planning);
   assert.ok(await evaluate(hidden));
+  await evaluate("(() => { const s = document.querySelector('#shovel-size'); s.value='.20'; s.dispatchEvent(new Event('input')); })()");
+  assert.match(await evaluate("document.querySelector('#shovel-value').textContent"), /20 cm/);
   await evaluate("document.querySelector('#open').click()");
   await waitFor(revealed);
   assert.match(await evaluate("document.querySelector('#status').textContent"), /incompleti/);
@@ -75,6 +77,8 @@ try {
   await evaluate("document.querySelector('#restart').click()");
   await waitFor(planning);
   assert.ok(await evaluate(hidden));
+  assert.equal(await evaluate("document.querySelector('#shovel-size').valueAsNumber"), .2);
+  await evaluate("(() => { const s = document.querySelector('#shovel-size'); s.value='.32'; s.dispatchEvent(new Event('input')); })()");
   await evaluate("document.querySelector('canvas').scrollIntoView({block:'center'})");
   const rect = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
   assert.ok(Math.abs(rect.width / rect.height - 9 / 16) < .02);
@@ -85,20 +89,42 @@ try {
     return canvas.getContext('2d').getImageData(x, y, 1, 1).data.join(',');
   })()`;
   const soilColour = await evaluate(pixel);
-  const point = ([x,y]) => ({x: rect.left + rect.width * x / 36, y: rect.bottom - rect.height * y / 64});
-  await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...point(route[0])});
-  for (const waypoint of route.slice(1, -1))
-    await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, ...point(waypoint)});
-  await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, ...point(route.at(-1))});
+  async function dig(path) {
+    await evaluate("document.querySelector('canvas').scrollIntoView({block:'center'})");
+    const box = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
+    const at = ([x,y]) => ({x: box.left + box.width * x / 36, y: box.bottom - box.height * y / 64});
+    await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...at(path[0])});
+    for (const waypoint of path.slice(1, -1))
+      await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, ...at(waypoint)});
+    await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, ...at(path.at(-1))});
+  }
+  async function finishWin() {
+    await waitFor("document.querySelector('#score').textContent === '100 / 100'");
+    assert.ok(await evaluate(hidden));
+    await evaluate("document.querySelector('#finish').click()");
+    await waitFor(revealed);
+    assert.match(await evaluate("document.querySelector('#status').textContent"), /ha il suo laghetto/);
+    assert.match(await evaluate("document.querySelector('#finish-summary').textContent"), /manuale/);
+  }
+  await dig(route);
   await waitFor(`${pixel} !== ${JSON.stringify(soilColour)}`);
   await evaluate("document.querySelector('#open').click()");
-  await waitFor(revealed);
-  const winStatus = await evaluate("document.querySelector('#status').textContent");
-  const measures = await evaluate("document.querySelector('#measurements').textContent");
-  assert.match(winStatus, /ha il suo laghetto/, `${winStatus} ${measures}`);
+  await finishWin();
   assert.match(await evaluate("document.querySelector('#areas').textContent"), /marcatori/);
-  assert.equal(await evaluate("document.querySelector('#objects').textContent"), 'Oggetti 3 / 3');
-  assert.equal(timings.length, 2);
+  const after = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
+  assert.ok(Math.abs(rect.width - after.width) < 1 && Math.abs(rect.height - after.height) < 1);
+  for (const [i, path] of [alternate, route].entries()) {
+    await evaluate("document.querySelector('#next').click()");
+    await waitFor(planning);
+    assert.match(await evaluate("document.querySelector('#level-name').textContent"), new RegExp(`Livello ${i+2}`));
+    assert.equal(await evaluate("document.querySelector('#score').textContent"), '0 / 100');
+    assert.ok(await evaluate(hidden));
+    await dig(path);
+    await evaluate("document.querySelector('#open').click()");
+    await finishWin();
+  }
+  assert.ok(await evaluate("!document.querySelector('#screen-note').hidden"));
+  assert.equal(timings.length, 4);
   assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0 &&
     sample.frames > 0 && sample.bytes === sample.ticks * 5888));
   console.log({timings});

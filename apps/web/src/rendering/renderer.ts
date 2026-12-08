@@ -110,7 +110,7 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
     }
   }
 
-  return (snapshot?: Snapshot, cursor?: Point, previous?: Snapshot, arrived = 0) => {
+  return (snapshot?: Snapshot, cursor?: Point, previous?: Snapshot, arrived = 0, radius = shovelRadiusM) => {
     c.drawImage(background, 0, 0);
     if (!snapshot) return;
     const {soil, phase, markers} = snapshot;
@@ -118,10 +118,36 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
     c.drawImage(terrain, 0, 0);
     const interval = previous ? Math.min(45, Math.max(8, (snapshot.time - previous.time) * 1000)) : 0;
     const blend = interval ? Math.min(1, Math.max(0, (performance.now() - arrived) / interval)) : 1;
+    const screen = level.screen && snapshot.screenLeft >= 0
+      ? {row: level.screen.row, left: snapshot.screenLeft, right: snapshot.screenLeft + level.screen.width}
+      : undefined;
     c.save();
     c.clip(openCells);
-    c.drawImage(liquid(markers, soil, previous?.markers, blend), 0, 0, width, height);
+    c.drawImage(liquid(markers, soil, previous?.markers, blend, screen), 0, 0, width, height);
     c.restore();
+    if (screen) {
+      const y = (ny - screen.row) * sy;
+      if (phase === 'planning' && level.screen) {
+        c.save();
+        c.strokeStyle = '#f2df9e';
+        c.lineWidth = 2;
+        c.setLineDash([4, 4]);
+        c.beginPath();
+        c.moveTo(level.screen.left * sx, y);
+        c.lineTo((level.screen.left + level.screen.travel + level.screen.width) * sx, y);
+        c.stroke();
+        c.restore();
+      }
+      c.strokeStyle = '#394e48';
+      c.lineWidth = 7;
+      c.beginPath();
+      c.moveTo(screen.left * sx, y);
+      c.lineTo(screen.right * sx, y);
+      c.stroke();
+      c.strokeStyle = '#b6c1a8';
+      c.lineWidth = 2;
+      c.stroke();
+    }
 
     const [basinLeft, floor, basinRight, top] = level.target.region;
     c.save();
@@ -140,7 +166,7 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
     });
     if (cursor && phase === 'planning') {
       const x = cursor[0] * sx, y = (ny - cursor[1]) * sy;
-      const rx = shovelRadiusM * width / widthM, ry = shovelRadiusM * height / heightM;
+      const rx = radius * width / widthM, ry = radius * height / heightM;
       c.save();
       c.clip(editableSoil);
       oval(c, '#fff2b542', x, y, rx, ry);

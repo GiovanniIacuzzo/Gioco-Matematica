@@ -126,6 +126,43 @@
         },
         "theme": {
           "const": "woodland"
+        },
+        "hint": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "screen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row",
+        "left",
+        "width",
+        "travel",
+        "interval"
+      ],
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "left": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "travel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "interval": {
+          "type": "number",
+          "minimum": 0.008333333333333333
         }
       }
     }

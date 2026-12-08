@@ -124,6 +124,9 @@ try {
   await page.keyboard.press('Space');
   await touchTrench(page);
   await page.locator('#open').click();
+  await page.waitForFunction(() => document.querySelector('#score')?.textContent === '100 / 100');
+  assert.ok(await page.locator('#reveal').isHidden());
+  await page.locator('#finish').click();
   await phase(page, 'ha il suo laghetto');
   assert.equal(await page.locator('#objects').textContent(), 'Oggetti 3 / 3');
   assert.ok(await page.locator('#reveal').isVisible());
@@ -179,6 +182,9 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await touchTrench(page);
   await page.locator('#open').click();
+  await page.waitForFunction(() => document.querySelector('#score')?.textContent === '100 / 100');
+  assert.ok(await page.locator('#reveal').isHidden());
+  await page.locator('#finish').click();
   await phase(page, 'ha il suo laghetto');
   console.log('A mixed production update was rejected, then a complete update activated and won offline with touch at 390 px.');
   await delay(50);

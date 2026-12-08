@@ -5,59 +5,58 @@
   font-synthesis: none;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
-header, main { width: min(1050px, calc(100% - 32px)); margin-inline: auto; }
-header { display: flex; align-items: center; justify-content: space-between; padding-block: 15px; border-bottom: 1px solid #d6dac8; }
-.brand { font-family: Georgia, serif; font-weight: bold; font-size: 32px; letter-spacing: -.05em; }
-.brand-dot { color: #518a68; }
-h1 { margin: 20px 0 14px; font: 700 clamp(1.9rem, 5vw, 3.45rem)/1 Georgia, serif; letter-spacing: -.035em; }
-.scene { position: relative; border-radius: 20px; overflow: hidden; background: #bdddd0; box-shadow: 0 10px 24px #213b2926; }
-canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
+main {
+  display: grid;
+  grid-template-columns: minmax(225px, 1fr) max-content minmax(245px, 1fr);
+  grid-template-areas: "controls game math";
+  gap: clamp(14px, 2.5vw, 36px);
+  align-items: start;
+  max-width: 1440px;
+  margin: auto;
+  padding: clamp(12px, 2vw, 26px);
+}
+.control-panel { grid-area: controls; width: min(100%, 310px); justify-self: end; display: grid; gap: 12px; }
+.scene {
+  grid-area: game;
+  width: min(39vw, calc((100svh - 44px) * .5625), 560px);
+  justify-self: center;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #bdddd0;
+  box-shadow: 0 10px 24px #213b2926;
+}
+canvas { display: block; width: 100%; aspect-ratio: 9 / 16; touch-action: none; }
 canvas:focus-visible { outline: 3px solid #fff3c9; outline-offset: -5px; }
-.hud { position: absolute; top: 11px; left: 11px; display: flex; gap: 7px; flex-wrap: wrap; pointer-events: none; }
-.hud span, .hud label { display: flex; align-items: center; gap: 8px; background: #183c36; color: #f6f3e9; padding: 6px 11px; border-radius: 20px; font-size: .79rem; font-weight: 650; }
-progress { accent-color: #d6e8aa; width: clamp(42px, 11vw, 100px); height: 11px; }
-.controls { display: flex; gap: 14px; justify-content: space-between; align-items: center; margin: 15px 0; }
-p { line-height: 1.5; margin: 0; }
+h1 { margin: 0; font: 700 clamp(1.9rem, 3.2vw, 3.5rem)/1 Georgia, serif; }
+.level-name { font-weight: 650; color: #47665a; }
+p { line-height: 1.45; margin: 0; }
 #status { font-weight: 700; }
-#hint { font-size: .9rem; color: #3c5a51; }
-button { border: 0; border-radius: 999px; padding: 11px 16px; background: #183c36; color: #f6f3e9; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+#hint, #goal, #offline-notice { font-size: .88rem; color: #3c5a51; }
+.game-actions, .audio-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+button { border: 0; border-radius: 999px; padding: 9px 13px; background: #183c36; color: #f6f3e9; font: inherit; font-weight: 700; cursor: pointer; }
 button:hover:not(:disabled) { background: #2e644f; }
 button:disabled { opacity: .48; cursor: default; }
 button:focus-visible { outline: 3px solid #538670; outline-offset: 3px; }
 button.quiet { color: #183c36; background: #e4ead6; }
 button.quiet:hover:not(:disabled) { background: #d6e8aa; }
-#reveal { margin: 18px 0 28px; padding: 18px; border-radius: 16px; background: #e0efef; }
+.score-card { display: grid; gap: 5px; padding: 10px 13px; border-radius: 13px; background: #e6ecdb; }
+.score-card label, .shovel-control, .audio-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#score { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+progress, input[type="range"] { width: clamp(65px, 10vw, 135px); accent-color: #376851; }
+#reveal { grid-area: math; max-width: 420px; padding: 18px; border-radius: 16px; background: #e0efef; }
 #reveal h2 { font: 700 1.55rem Georgia, serif; margin: 0 0 8px; }
-#measurements { margin-top: 9px; font-weight: 650; }
-@media (max-width: 520px) {
-  .scene { border-radius: 12px; }
-  .controls { align-items: flex-start; flex-direction: column; }
-}
-
-.equation { margin-block: 9px; font-size: 1.1rem; }
-
-.header-actions { display: flex; align-items: center; gap: 12px; }
-.header-actions label { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
-.header-actions input { width: clamp(42px, 12vw, 94px); accent-color: #376851; }
-@media (max-width: 520px) {
-  header .header-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-  .header-actions button { padding: 7px 10px; font-size: .82rem; }
-}
-#offline-notice { margin-block: 10px; color: #3c5a51; font-size: .9rem; }
-
-header, main { width: min(940px, calc(100% - 24px)); }
-header { padding-block: 8px; }
-h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 3vw, 2.5rem); }
-main { display: grid; grid-template-columns: auto minmax(190px, 250px); align-items: start; justify-content: center; gap: 12px 24px; padding-top: 12px; }
-.scene { width: min(52vw, calc((100svh - 115px) * .5625), 540px); grid-column: 1; grid-row: 1 / span 3; }
-canvas { aspect-ratio: 9 / 16; }
-.controls { flex-direction: column; align-items: stretch; margin: 0; }
-#offline-notice, #reveal { grid-column: 2; }
-.hud { top: 8px; left: 8px; }
-@media (max-width: 650px) {
-  main { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 8px; }
-  .scene { width: min(100%, calc((100svh - 126px) * .5625)); min-width: min(100%, 255px); align-self: center; }
-  .controls { flex-direction: row; align-items: center; }
-  #hint { font-size: .79rem; }
+#reveal p + p { margin-top: 9px; }
+.equation { font-size: 1.1rem; }
+#finish-summary { font-weight: 650; }
+@media (max-width: 920px) {
+  main { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
+  .control-panel { width: min(100%, 430px); gap: 6px; }
+  .scene { width: min(100%, calc((100svh - 115px) * .5625)); min-width: min(100%, 258px); border-radius: 12px; }
+  .score-card { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: center; padding: 6px 9px; }
+  .score-card #goal { width: 100%; }
+  .audio-controls, .shovel-control { font-size: .87rem; }
+  button { padding: 7px 10px; font-size: .87rem; }
+  #reveal { width: min(100%, 430px); }
 }

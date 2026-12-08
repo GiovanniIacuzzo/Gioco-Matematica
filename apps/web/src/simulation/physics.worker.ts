@@ -1,6 +1,6 @@
 import { Engine } from '../../../../bindings/typescript/engine';
-import { digStroke, dt, eachCell, metres, outcome } from '../game/session';
-import type { Level, Phase } from '../game/session';
+import { Attempt, digStroke, dt, eachCell, metres } from '../game/session';
+import type { Level } from '../game/session';
 import type { EngineRequest, EngineResponse, Snapshot } from './protocol';
 
 const scope = globalThis as unknown as {
@@ -10,11 +10,7 @@ const scope = globalThis as unknown as {
 
 let engine: Engine | undefined;
 let level: Level;
-let phase: Phase = 'planning';
-let steps = 0;
-let collected: boolean[] = [];
-let pond = 0;
-let peakPond = 0;
+let attempt = new Attempt();
 
 function reset(e: Engine) {
   e.reset(level.domain, dt);
@@ -23,10 +19,8 @@ function reset(e: Engine) {
   eachCell(level.diggable, fill);
   eachCell(level.dam, fill);
   e.seed(level.initialWater);
-  phase = 'planning';
-  steps = 0;
-  collected = level.collectibles.map(() => false);
-  pond = peakPond = 0;
+  if (level.screen) e.screen(level.screen);
+  attempt = new Attempt();
 }
 
 scope.onmessage = async ({ data: { id, command } }) => {
@@ -40,37 +34,37 @@ scope.onmessage = async ({ data: { id, command } }) => {
     }
     const e = engine;
     if (!e) throw new Error('Il motore non è stato caricato.');
-    if (command.type === 'reset') reset(e);
-    if (command.type === 'dig' && phase === 'planning') {
-      for (const stroke of command.strokes)
-        digStroke(level, stroke, (x, y) => e.solid(x, y, false));
+    if (command.type === 'reset') { level = command.level; reset(e); }
+    if (command.type === 'dig' && attempt.phase === 'planning') {
+      for (const {path, radius} of command.strokes)
+        digStroke(level, path, (x, y) => e.solid(x, y, false), radius);
     }
-    if (command.type === 'open' && phase === 'planning') {
+    if (command.type === 'open' && attempt.phase === 'planning') {
       eachCell(level.dam, (x, y) => e.solid(x, y, false));
-      phase = 'running';
+      attempt.open();
     }
+    if (command.type === 'finish') attempt.finish(level);
     const d = level.domain;
     if (command.type === 'tick') {
       const zones = level.collectibles.map(item => metres(d, item.region));
       const target = metres(d, level.target.region);
-      for (let i = 0; i < command.steps && phase === 'running'; i++) {
+      for (let i = 0; i < command.steps && attempt.phase === 'running'; i++) {
         const start = performance.now();
         e.step(dt);
         physicsMs += performance.now() - start;
-        steps++;
-        collected = collected.map((got, j) => got || e.area(zones[j]!) > 0);
-        pond = e.area(target);
-        peakPond = Math.max(peakPond, pond);
-        phase = outcome(steps, pond, level.target.areaM2, collected);
+        attempt.observe(e.time(), e.area(target), zones.map(r => e.area(r) > 0),
+          e.rmsSpeed(), e.maxSpeed(), level);
       }
     }
     const start = performance.now();
     const soil = e.soil(d.nx * d.ny);
     const markers = e.markers();
     const copyMs = performance.now() - start;
+    const {phase, collected, pond, peakPond, completion} = attempt;
     const finished = phase === 'won' || phase === 'lost';
     const cellArea = d.widthM / d.nx * (d.heightM / d.ny);
     const snapshot: Snapshot = { soil, markers, phase, collected, pond, peakPond, time: e.time(),
+      completion, screenLeft: e.screenLeft(), speedRms: e.rmsSpeed(), speedMax: e.maxSpeed(),
       divergence: e.divergence(), physicsMs, copyMs, workerMs: 0,
       markerArea: finished ? e.area([0, 0, d.widthM, d.heightM]) : Number.NaN,
       occupiedArea: finished ? e.occupiedCells(d.nx * d.ny) * cellArea : Number.NaN };

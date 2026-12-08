@@ -10,3 +10,5 @@ export function touchPoints(path) {
       [ax + (bx-ax) * j/steps, ay + (by-ay) * j/steps]);
   });
 }
+
+export const innerDetour = [[15,51],[18,48],[24,44],[22,40],[22,34],[28,31],[31,28],[29,22],[27,17],[27,9]];

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { visibleNeighbor } from '../../apps/web/src/rendering/liquid.ts';
-import { digStroke, outcome, stepLimit } from '../../apps/web/src/game/session.ts';
+import { Attempt, digStroke, dt, minimumShovelM, outcome, score, shovelRadiusM } from '../../apps/web/src/game/session.ts';
 
 test('level declares one compact course and three opportunities for collection', () => {
   const level = JSON.parse(readFileSync('content/levels/01-first-stream.json', 'utf8'));
@@ -26,12 +26,51 @@ test('a circular dab excludes square corners and a rapid stroke stays connected'
   });
 });
 
-test('victory requires all items and enough water, including at the final step', () => {
-  assert.equal(outcome(1, 2, 1, [true, false, true]), 'running');
-  assert.equal(outcome(1, 0.9, 1, [true, true, true]), 'running');
-  assert.equal(outcome(stepLimit, 1, 1, [true, true, true]), 'won');
-  assert.equal(outcome(stepLimit, 1, 1, [true, false, true]), 'lost');
-  assert.equal(outcome(stepLimit, 0.9, 1, [true, true, true]), 'lost');
+const first = JSON.parse(readFileSync('content/levels/01-first-stream.json', 'utf8'));
+
+test('score counts peak retention once and ignores elapsed time', () => {
+  const attempt = new Attempt();
+  attempt.open();
+  for (const [i, water] of [.6, .2, .6, .3].entries())
+    attempt.observe(i*dt, water, [true, false, false], 1, 1, first);
+  assert.equal(attempt.peakPond, .6);
+  assert.deepEqual(score(attempt.peakPond, 1, attempt.collected), {water:42, objects:10, total:52});
+  attempt.finish(first);
+  assert.equal(attempt.phase, 'lost');
+  assert.equal(attempt.completion, 'manual');
+  assert.equal(outcome(1, 1, [true,true,true]), 'won');
+  assert.equal(outcome(1, 1, [true,true,false]), 'lost');
+});
+
+test('quiet requires persistence, detects a fast minority and excludes periodically moving screens', () => {
+  const attempt = new Attempt();
+  attempt.open();
+  for (let i=0; i<200; i++) attempt.observe(i*dt, 1, [true,true,true], 0, 0, first);
+  assert.equal(attempt.phase, 'running');
+  for (let i=0; i<240; i++) attempt.observe(2+i*dt, 1, [], .001, .2, first);
+  assert.equal(attempt.phase, 'running');
+  for (let i=0; i<151; i++) attempt.observe(4+i*dt, 1, [], .001, .02, first);
+  assert.equal(attempt.phase, 'won');
+  assert.equal(attempt.completion, 'quiet');
+  const periodic = new Attempt();
+  periodic.open();
+  const level = {...first, screen:{row:10,left:1,width:3,travel:10,interval:2}};
+  for (let i=0; i<1000; i++) periodic.observe(i*dt, 1, [true,true,true], 0, 0, level);
+  assert.equal(periodic.phase, 'running');
+  periodic.finish(level);
+  assert.equal(periodic.phase, 'won');
+});
+
+test('minimum shovel opens a connected path while maximum removes more soil', () => {
+  const run = radius => {
+    const cells = new Set();
+    digStroke(first, [[28.5, 48], [28.5, 11]], (x,y) => cells.add(`${x},${y}`), radius);
+    return cells;
+  };
+  const small = run(minimumShovelM), large = run(shovelRadiusM);
+  assert.ok(large.size > small.size);
+  for (let y=11; y<48; y++) assert.ok(small.has(`28,${y}`));
+  assert.equal(run(.01).size, 0);
 });
 
 test('asset inventory identifies external assets', () => {

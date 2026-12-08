@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "id": "sliding-screen",
+  "status": "playable",
+  "domain": {
+    "widthM": 4.5,
+    "heightM": 8,
+    "nx": 36,
+    "ny": 64
+  },
+  "terrain": [
+    [
+      0,
+      0,
+      36,
+      3
+    ],
+    [
+      0,
+      3,
+      2,
+      63
+    ],
+    [
+      34,
+      3,
+      36,
+      63
+    ],
+    [
+      2,
+      51,
+      8,
+      54
+    ],
+    [
+      22,
+      51,
+      34,
+      54
+    ],
+    [
+      2,
+      54,
+      8,
+      63
+    ],
+    [
+      22,
+      54,
+      24,
+      63
+    ],
+    [
+      12,
+      35,
+      25,
+      38
+    ],
+    [
+      21,
+      3,
+      23,
+      14
+    ],
+    [
+      6,
+      21,
+      13,
+      24
+    ],
+    [
+      30,
+      24,
+      34,
+      27
+    ]
+  ],
+  "diggable": [
+    2,
+    10,
+    34,
+    51
+  ],
+  "dam": [
+    8,
+    51,
+    22,
+    54
+  ],
+  "initialWater": [
+    8,
+    54,
+    22,
+    62
+  ],
+  "collectibles": [
+    {
+      "name": "Ghianda",
+      "region": [
+        20,
+        43,
+        26,
+        48
+      ]
+    },
+    {
+      "name": "Foglia",
+      "region": [
+        26,
+        29,
+        32,
+        34
+      ]
+    },
+    {
+      "name": "Pigna",
+      "region": [
+        25,
+        16,
+        29,
+        21
+      ]
+    }
+  ],
+  "target": {
+    "region": [
+      23,
+      3,
+      34,
+      13
+    ],
+    "areaM2": 1.0
+  },
+  "presentation": {
+    "title": "La paratia scorrevole",
+    "theme": "woodland",
+    "hint": "La paratia scorre di lato durante il flusso. Lascia libero un bordo per l’acqua."
+  },
+  "screen": {
+    "row": 25,
+    "left": 24,
+    "width": 4,
+    "travel": 5,
+    "interval": 0.15
+  }
+}

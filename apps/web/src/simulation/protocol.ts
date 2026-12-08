@@ -2,9 +2,10 @@ import type { Level, Phase, Stroke } from '../game/session';
 
 export type Command =
   | { type: 'init'; moduleUrl: string; level: Level }
-  | { type: 'reset' | 'open' }
+  | { type: 'open' | 'finish' }
+  | { type: 'reset'; level: Level }
   | { type: 'tick'; steps: number }
-  | { type: 'dig'; strokes: Stroke[] };
+  | { type: 'dig'; strokes: { path: Stroke; radius: number }[] };
 
 export interface Snapshot {
   soil: Uint8Array<ArrayBuffer>;
@@ -15,6 +16,10 @@ export interface Snapshot {
   pond: number;
   peakPond: number;
   divergence: number;
+  screenLeft: number;
+  speedRms: number;
+  speedMax: number;
+  completion?: 'quiet' | 'manual';
   markerArea: number;
   occupiedArea: number;
   physicsMs: number;
