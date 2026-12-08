@@ -132,3 +132,19 @@
   desktop, touch verticale e PWA concluse. Misure in DELIVERY_CHECKS.
 - Prossimo riscontro utile: confronto visivo manuale in Safari su Mac,
   soprattutto al bordo della roccia centrale e dopo il riavvio.
+
+## Campagna 0.2.0 su main
+
+- Layout con comandi a sinistra, scena al centro e matematica finale
+  a destra, senza indicatori sopra il terreno. Su mobile ordine verticale.
+- Pala regolabile, punteggio a massimo trattenuto, arresto manuale e
+  quiete da velocità dei marcatori. Livello 2 con due percorsi riusciti.
+  Livello 3 con lamina a spessore nullo nelle facce del core, priva di
+  arresto automatico.
+- Release, API C v4, dodici casi nativo/Wasm, typecheck, undici test
+  Node e validazione dei tre JSON riusciti in locale. Il vero collaudo
+  browser continua sul runner, dato il blocco del loopback locale.
+- Run 48023898800 su `5a9d26d97ce305c7c85c344ff25efc2611bfcf2a`
+  riuscito in Chrome e su produzione Chromium/WebKit. Registrati numeri
+  delle vittorie e prova PWA. Conservati i campioni aggregati dello
+  scavo e normalizzata la precisione dello slider ai limiti.

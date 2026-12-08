@@ -4,7 +4,8 @@ Mostra prima un tentativo aprendo la diga con il terreno intatto. Chiedi
 dove si fermerà l'acqua. Premi **Ricomincia**, scava alla base del
 terrapieno chiaro e apri la diga un'altra volta.
 
-Dopo il tentativo, mostra sul proiettore la correzione di velocità e la
+Premi **Termina gioco** quando vuoi interrompere la visione. La soglia
+del laghetto non congela il tentativo. Dopo il tentativo, mostra sul proiettore la correzione di velocità e la
 divergenza. Le posizioni dei marcatori disegnano l’acqua con una ricostruzione smussata.
 L’area pesata somma
 invece la quota assegnata a ciascun marcatore. Se due marcatori arrivano

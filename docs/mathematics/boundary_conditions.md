@@ -7,3 +7,9 @@ quindi q=0 relativa nell'aria, senza trazioni viscose o salto capillare.
 La frontiera discreta usa il centro della prima cella d'aria, con risoluzione di
 una cella. Nessuna uscita dal dominio. L'apertura rimuove celle solide prima del
 primo passo, senza impulso di una diga mobile.
+
+Nel terzo livello la [lamina scorrevole](sliding-screen.md) modifica
+quali facce orizzontali sono impermeabili. La velocità prescritta è
+tangenziale, quindi la componente normale della faccia coperta resta
+nulla. L'aria mantiene pressione relativa zero e la proiezione esclude
+le coppie di celle separate dalla lamina.

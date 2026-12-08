@@ -20,7 +20,7 @@ nella parte bassa. I percorsi di test sono in
 Le regioni dei tre oggetti sono rettangoli semiaperti. Un oggetto è
 raccolto quando entra nella sua regione almeno un marcatore.
 Si vince raccogliendoli tutti e portando almeno 1 m² di area pesata
-nel laghetto entro la conclusione del tentativo.
+nel laghetto prima della conclusione del tentativo.
 
 ## Campagna e conclusione
 

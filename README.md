@@ -1,11 +1,15 @@
 # Ruscello
 
-Puzzle 2D verticale a un livello. Scava nella terra chiara, apri la diga e porta
-l'acqua al laghetto. La corrente raccoglie ghianda, foglia e pigna. La
-spiegazione matematica appare al termine del tentativo.
+Puzzle 2D verticale in tre livelli. Scava, apri la diga e guida l'acqua
+verso il castoro passando per i tre oggetti. La pala è regolabile.
+L'acqua vale fino a 70 punti in base al massimo trattenuto nel laghetto,
+gli oggetti valgono 10 punti ciascuno. Raggiungi la soglia e raccogli
+i tre oggetti, poi premi **Termina gioco** o attendi la quiete nei
+livelli con ostacoli fissi. La matematica appare a fine tentativo.
 
-La versione 0.1.0 è verificata in nativo, WebAssembly e Chrome.
-Gli esiti e le misure sono in [Controlli della consegna](docs/DELIVERY_CHECKS.md).
+La versione 0.2.0 introduce una campagna con la lamina scorrevole e
+usa l'ABI C/Wasm v4. Vedere [Regole e livelli](docs/game/design.md)
+e [Controlli della consegna](docs/DELIVERY_CHECKS.md).
 
 ## Core nativo
 

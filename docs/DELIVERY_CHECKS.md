@@ -236,3 +236,61 @@ disegno lato applicazione. WebKit ha granularità dei timer più grossolana.
 Il costo applicativo medio di ricostruzione e rendering nel campione
 Chrome è 0,97 ms per disegno. I tempi dipendono dal runner e non
 misurano presentazione GPU o frame rate su dispositivi reali.
+
+## Campagna 0.2.0
+
+Prove locali su Apple M2 arm64 con CMake, AppleClang, Node ed Emscripten
+4.0.10. CTest Release 3/3. Le prove del core verificano proiezione con
+velocità normale zero, blocco del trasporto, apertura delle facce
+liberate e traiettoria periodica della lamina. Gli scenari completi
+controllano a ogni passo che nessun marcatore sia in una cella solida
+o fuori dal dominio e che l'area pesata sia 1,75 m².
+
+| Livello | Caso | Esito e punteggio | Picco trattenuto |
+|---|---|---|---:|
+| Il primo ruscello | Canale guidato | Vittoria 100 | 1,590 m² |
+| Il primo ruscello | Diga aperta senza scavo | Sconfitta per quiete, 0 | 0 m² |
+| Il primo ruscello | Terra rimossa ovunque | Sconfitta, 64 | 0,492 m² |
+| Tra le rocce | Via esterna / varco interno | Vittoria 100 in entrambi | 1,496 / 1,434 m² |
+| Tra le rocce | Canale del primo livello | Sconfitta per quiete, 10 | 0 m² |
+| La paratia scorrevole | Canale guidato | Vittoria manuale, 100 | 1,492 m² |
+| La paratia scorrevole | Fondo cieco | Sconfitta manuale, 0 | 0 m² |
+
+Il limite di 720 passi è l'orizzonte del test numerico. La partita non
+ha questo limite. I percorsi senza arresto automatico sono chiusi nel
+test a fine campione con le regole del comando manuale. Il confronto
+nativo/Wasm controlla dodici tentativi, aree a ogni passo entro il peso
+di un marcatore, velocità RMS e massima entro 10⁻⁸ m/s e posa della
+lamina identica. I percorsi sono riproducibili in `tests/integration/level.mjs`.
+
+Una misura locale sul livello 3 e sullo stesso percorso, per 720 passi
+nativi, ha rilevato 373,9 ms con e 350,0 ms senza lamina, circa +6,8%.
+Conta soltanto `Simulation::advance`. La differenza include il costo
+computazionale e la risposta fisica modificata dalla lamina.
+
+Il [run 48023898800](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48023898800)
+sul commit `5a9d26d97ce305c7c85c344ff25efc2611bfcf2a` è riuscito.
+Su Chrome headless sono passati sconfitta per quiete, controllo della
+pala minima e massima, persistenza al reset, scavo rapido, vittoria nei
+tre livelli, progressione con score azzerato, conclusione manuale e
+pannello finale. Prima dell'arresto con 100 punti il pannello resta
+nascosto. Il canvas mantiene le proprie dimensioni dopo la rivelazione.
+Su Chromium e WebKit automatizzati sono riusciti anche scavo touch a
+390 px, riapertura offline, riavvio e ricambio della coppia JS/Wasm.
+ASan/UBSan locale 3/3. I primi run Chrome avevano dato timeout sullo
+scavo o sul punteggio. Il test definitivo usa campioni sparsi su frame
+distinti, mentre il gioco conserva anche i campioni aggregati dal browser.
+
+Tempi cumulativi delle vittorie Chrome, in millisecondi, Ubuntu 24.04
+x86-64 su GitHub Actions. I tentativi hanno lunghezze differenti.
+
+| Livello | Fisica Wasm | Copia | Messaggistica e attesa | Rendering |
+|---|---:|---:|---:|---:|
+| 1 | 219,4 | 1,9 | 255,6 | 140,9 |
+| 2 | 316,5 | 3,6 | 344,4 | 208,9 |
+| 3 | 327,0 | 3,3 | 319,5 | 227,5 |
+
+Sono tempi di un solo run, non di una misura GPU, e i numeri relativi
+alla messaggistica comprendono attesa e scheduling. La comparazione
+misurata a percorso e numero di passi costanti è quella nativa sopra.
+Safari reale e valutazione visiva manuale non sono stati eseguiti.

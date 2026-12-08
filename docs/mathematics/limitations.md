@@ -2,6 +2,8 @@
 
 - Eulero 2D inviscido con gravità. Aria statica a pressione uniforme,
   nessuna capillarità, erosione o interazione dinamica con il castoro.
+- La lamina scorrevole è a spessore nullo con moto tangenziale prescritto.
+  La punta subcella e il lavoro di una paratia con moto normale restano fuori dal modello.
 - Pareti a gradini. Le celle con marcatori approssimano la superficie a
   risoluzione di griglia. La diffusione PIC e le collisioni per asse
   possono alterare quantità di moto ed energia.
