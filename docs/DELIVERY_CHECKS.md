@@ -437,3 +437,10 @@ riapertura offline con Wasm, input tastiera e touch, audio dopo gesto,
 volume e mute. La misura combina suite automatica, browser headless e
 server Node su runner Linux; non è una prova Safari macOS né un ascolto
 umano. In locale restano negati socket loopback e disponibilità Emscripten.
+
+### Marble Star Challenge — revisione corrente
+
+- Baseline: `ca895c4f89692b2112bb3d03002c9dff86eb8495`, tree `758d03868fa48ebd5c9a04bec4b83eb8a5f445e0`.
+- In locale: typecheck/build web, contenuti 3/3, 25 test Node passati, quattro test HTTP saltati per `EPERM`, CTest 4/4 e controlli di sintassi E2E passati.
+- Non ancora dimostrati su questa revisione: compilazione Wasm Marble, confronto nativo/Wasm, partite nei browser e scrittura del risultato da parte del servizio. Richiedono Emscripten 4.0.10 e bind loopback, assenti/negati nel sandbox corrente.
+- `npm audit --json` non ha raggiunto il registry (`ENOTFOUND registry.npmjs.org`); non è un esito senza advisory. Registrare qui SHA, run GitHub Actions e advisory dopo il push e il controllo della CI.

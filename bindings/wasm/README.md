@@ -8,14 +8,21 @@ emcc --version
 emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release -DRUSCELLO_BUILD_TESTS=OFF
 cmake --build build/wasm
 python3 tools/build/copy_wasm.py
+python3 tools/build/copy_marble_wasm.py
 node --experimental-strip-types tests/integration/level.mjs --wasm
+node --experimental-strip-types tests/integration/marble-wasm.mjs
 npm run dev
 ```
 
-Il confronto richiede anche il target nativo release. Confronta tutte le
+Il confronto dell'acqua richiede anche il target nativo release. Confronta tutte le
 aree regionali dopo ciascun passo con tolleranza pari al peso di un marcatore.
 Sul web il Worker carica il modulo ES, possiede l'handle C e trasferisce copie
 delle griglie. La build non usa pthreads o fast-math.
+
+Marble Star Challenge ha un target C++ e un modulo Wasm separati. La verifica
+integrazione confronta le tre soluzioni di livello con lo stesso core nativo;
+controlla stelle raccolte, coordinate e tempo terminali. Le curve campionate
+sono la geometria di riferimento sia per il renderer sia per le collisioni.
 
 Per la prova Chrome, lascia Vite in esecuzione e avvia Chrome con un profilo
 temporaneo e la porta di debug locale. Esempio macOS:

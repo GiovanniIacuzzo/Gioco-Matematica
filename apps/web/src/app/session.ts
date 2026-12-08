@@ -1,0 +1,26 @@
+import {gameCatalog,type CatalogGameId} from './catalog.ts';
+export interface SharedAttempt {attemptId:string;levelId:string;levelVersion:string;score:number;maximum:100;state:'concluded'|'abandoned'|'numeric-error';startedAt:string;concludedAt:string;details:Record<string,unknown>;}
+export interface Participation {status:'not-started'|'in-progress'|'completed';gameVersion:string;scoringVersion:string;levelVersions:string[];attempts:SharedAttempt[];selectedAttemptIds:(string|null)[];levelScores:(number|null)[];total:number;finalizedAt:string|null;}
+export interface SharedSession {schemaVersion:2;gameId:'collection';sessionId:string;teamName:string;codeRevision:string;state:'active'|'completed';startedAt:string;finalizedAt:string|null;revision:number;games:Record<CatalogGameId,Participation>;total:number;maximum:600;saveState:'pending'|'saved';}
+const KEY='ruscello:collection:v1';
+export function newSharedSession(teamName:string,id=crypto.randomUUID()):SharedSession{const make=(gameVersion:string,scoringVersion:string,levelVersions:string[]):Participation=>({status:'not-started',gameVersion,scoringVersion,levelVersions,attempts:[],selectedAttemptIds:[null,null,null],levelScores:[null,null,null],total:0,finalizedAt:null});return {schemaVersion:2,gameId:'collection',sessionId:id,teamName,codeRevision:import.meta.env?.VITE_RUSCELLO_REVISION??'working',state:'active',startedAt:new Date().toISOString(),finalizedAt:null,revision:1,games:{ruscello:make('0.4.0','peak-retention-v1',['1.2.0','1.2.0','1.2.0']),'marble-star-challenge':make('1.0.0','stars-proportional-v1',['1.0.0','1.0.0','1.0.0'])},total:0,maximum:600,saveState:'pending'};}
+export function readSharedSession():SharedSession|undefined{
+ try{
+  const raw=localStorage.getItem(KEY)??sessionStorage.getItem(KEY),x=JSON.parse(raw??'null');
+  if(!x||x.schemaVersion!==2||x.gameId!=='collection'||typeof x.sessionId!=='string'||typeof x.teamName!=='string'||!x.teamName.trim()||[...x.teamName].length>24||
+    !['active','completed'].includes(x.state)||!Number.isInteger(x.revision)||x.maximum!==600||!Number.isInteger(x.total)||!x.games)return undefined;
+  let total=0;
+  for(const id of ['ruscello','marble-star-challenge'] as const){const g=x.games[id];if(!g||!['not-started','in-progress','completed'].includes(g.status)||!Array.isArray(g.levelVersions)||g.levelVersions.length!==3||
+      !Array.isArray(g.attempts)||!Array.isArray(g.selectedAttemptIds)||g.selectedAttemptIds.length!==3||!Array.isArray(g.levelScores)||g.levelScores.length!==3||!Number.isInteger(g.total))return undefined;
+    const scores=g.levelScores as (number|null)[];const sum=scores.reduce<number>((n,v)=>n+(v??0),0);if(sum!==g.total)return undefined;
+    for(let i=0;i<3;i++){const selected=g.selectedAttemptIds[i],score=g.levelScores[i];if(selected===null){if(score!==null)return undefined;continue;}const a=g.attempts.find((row:SharedAttempt)=>row.attemptId===selected);if(!a||a.state!=='concluded'||a.score!==score)return undefined;}
+    total+=g.total;
+  }
+  if(total!==x.total||(x.state==='completed'&&!x.finalizedAt)||(x.state==='active'&&x.finalizedAt!==null))return undefined;return x as SharedSession;
+ }catch{return undefined;}
+}
+export function saveSharedSession(s:SharedSession){const text=JSON.stringify(s);try{localStorage.setItem(KEY,text);return true;}catch{try{sessionStorage.setItem(KEY,text);return true;}catch{return false;}}}
+export function recordSharedAttempt(s:SharedSession,gameId:CatalogGameId,levelIndex:number,attempt:SharedAttempt){if(s.state!=='active'||levelIndex<0||levelIndex>2)return false;const g=s.games[gameId],i=levelIndex;if(g.status==='completed'||g.attempts.some(a=>a.attemptId===attempt.attemptId))return false;g.attempts.push(structuredClone(attempt));g.status='in-progress';if(attempt.state==='concluded'){const old=g.attempts.find(a=>a.attemptId===g.selectedAttemptIds[i]);if(!old||attempt.score>old.score||(attempt.score===old.score&&(attempt.concludedAt<old.concludedAt||(attempt.concludedAt===old.concludedAt&&attempt.attemptId<old.attemptId)))){g.selectedAttemptIds[i]=attempt.attemptId;g.levelScores[i]=attempt.score;}}g.total=g.levelScores.reduce<number>((n,x)=>n+(x??0),0);g.status=g.levelScores.every(x=>x!==null)?'completed':'in-progress';if(g.status==='completed')g.finalizedAt=new Date().toISOString();s.total=Object.values(s.games).reduce((n,x)=>n+x.total,0);s.revision++;s.saveState='pending';return true;}
+export function finalizeSharedSession(s:SharedSession){if(s.state==='completed')return true;s.state='completed';s.finalizedAt=new Date().toISOString();s.revision++;s.saveState='pending';return true;}
+export function scoreSummary(s:SharedSession){return gameCatalog.map(game=>({game,participation:s.games[game.id]}));}
+export async function persistSharedSession(s:SharedSession){if(!saveSharedSession(s))return false;const revision=s.revision;try{const r=await fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)});if(!r.ok)return false;const x=await r.json();if(x.saved&&x.revision===revision&&s.revision===revision){s.saveState='saved';return saveSharedSession(s);}}catch{/* Offline: keep the complete session in local storage for retry. */}return false;}

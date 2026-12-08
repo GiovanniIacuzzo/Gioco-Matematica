@@ -1,4 +1,21 @@
-# Ruscello
+# Giochi di squadra
+
+Raccolta locale con sessione condivisa e due minigiochi: **Ruscello** e
+**Marble Star Challenge**. Inserisci il nome della squadra nel menu iniziale,
+scegli un gioco e torna al menu per proseguire con l'altro. Una sessione vale
+fino a 600 punti: massimo 300 per gioco e massimo 100 per livello. Ogni gioco
+seleziona il miglior tentativo valido per livello; un livello non giocato
+resta distinto da un punteggio zero.
+
+I risultati sono salvati nel browser e, quando il servizio Node è attivo,
+anche come JSON atomico in `<radice-progetto>/results/`. Solo il comando
+esplicito **Concludi sessione** rende immutabile il risultato complessivo.
+I risultati sono locali, non una classifica globale.
+
+Vedere la [specifica di Marble Star Challenge](docs/game/marble-star-challenge.md)
+per il parser, il modello fisico e i limiti.
+
+## Ruscello — gioco esistente
 
 Puzzle 2D verticale in tre livelli. Scava, apri la diga e guida l'acqua
 verso il castoro passando per i tre oggetti. La pala è regolabile.
@@ -25,6 +42,7 @@ cmake --build --preset native-release
 ctest --preset native-release
 ./build/native-release/apps/sim-cli/ruscello-sim --status
 node --experimental-strip-types tests/integration/level.mjs
+./build/native-release/games/marble/tests/marble-numerical-tests
 ```
 
 L'ultimo comando richiede Node.js 24. Riproduce un tentativo con
@@ -67,7 +85,7 @@ npm run dev:game
 loopback. `npm run build:wasm` genera solo il motore. `npm run dev` apre
 l'anteprima dell'interfaccia con i comandi della partita disabilitati.
 
-Apri l'indirizzo stampato da Vite. Con mouse o tocco scava dalla diga, passa per la ghianda, aggira a destra
+Apri l'indirizzo stampato da Vite. Nel menu scegli Ruscello o Marble Star Challenge. In Ruscello, con mouse o tocco scava dalla diga, passa per la ghianda, aggira a destra
 la roccia centrale e porta l’acqua verso il laghetto attraverso gli altri oggetti. Con la tastiera porta il
 focus sulla scena, sposta il cursore con le frecce e scava con Spazio. Premi
 **Apri la diga** e osserva la corrente. **Ricomincia** ripristina il livello.

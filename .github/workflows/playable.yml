@@ -31,6 +31,7 @@ jobs:
           npm run doctor
           npm run build:wasm
           node --experimental-strip-types tests/integration/level.mjs --wasm
+          node --experimental-strip-types tests/integration/marble-wasm.mjs
       - name: Play a complete game in Chrome
         env:
           RUSCELLO_OFFLINE: "1"
@@ -46,7 +47,8 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_CDP/json/version"
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_URL" > /dev/null
           node tests/e2e/browser.mjs
-          node --input-type=module -e 'import {readdir,readFile} from "node:fs/promises"; const p=process.env.RUNNER_TEMP+"/ruscello-results"; const f=(await readdir(p)).filter(x=>x.endsWith(".json")); const rows=await Promise.all(f.map(async n=>JSON.parse(await readFile(`${p}/${n}`)))); const done=rows.filter(r=>r.state==="completed"); if(done.length!==1||done[0].total!==300||done[0].levelScores.some(x=>x!==100)) throw Error(`bad saved team result: ${done.length} finalized files`); console.log(`Saved completed team ${done[0].sessionId} (${done[0].total}/300); ${rows.length} session files total`);'
+          node tests/e2e/marble.mjs
+          node --input-type=module -e 'import {readdir,readFile} from "node:fs/promises"; const p=process.env.RUNNER_TEMP+"/ruscello-results"; const f=(await readdir(p)).filter(x=>x.endsWith(".json")); const rows=await Promise.all(f.map(async n=>JSON.parse(await readFile(`${p}/${n}`)))); const done=rows.filter(r=>r.schemaVersion===2&&r.gameId==="collection"&&r.state==="completed"); if(done.length!==1||done[0].total!==600||done[0].games.ruscello.total!==300||done[0].games["marble-star-challenge"].total!==300) throw Error(`bad saved shared session: ${done.length} completed collection files`); console.log(`Saved shared team ${done[0].sessionId} (${done[0].total}/600); ${rows.length} session files total`);'
 
       - name: Production update, audio and offline in Chromium and WebKit
         env:

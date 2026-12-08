@@ -18,7 +18,7 @@ export function createView(root: HTMLElement, preferences: Preferences) {
   <main>
     <aside class="control-panel" aria-label="Comandi">
       <h1>Ruscello</h1>
-      <p id="player-name"></p><button id="change-player" class="quiet">Cambia giocatore</button>
+      <p id="player-name"></p><button id="change-player" class="quiet">Cambia squadra</button>
       <p class="level-name" id="level-name"></p>
       <p id="status" role="status">Sto preparando il ruscello…</p>
       <p id="hint"></p>
@@ -61,6 +61,7 @@ export function createView(root: HTMLElement, preferences: Preferences) {
       <p id="finish-summary"></p>
       <p id="screen-note" hidden>Gli ostacoli mobili sono contorni rigidi prescritti: cambia nel tempo la zona in cui vale l'impermeabilità relativa alla parete. Il modello del fluido resta Eulero 2D inviscido.</p>
       <section id="team-finale" hidden><h2>Gioco completato</h2><p id="team-summary"></p><p id="team-save-state" role="status"></p><button id="new-team">Nuova squadra</button></section>
+      <section id="participation-finale" hidden><h2>Ruscello completato</h2><p id="participation-summary"></p><button id="return-to-games">Torna ai giochi</button></section>
     </section>
   </main>`;
 

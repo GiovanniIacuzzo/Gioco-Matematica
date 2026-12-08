@@ -1,5 +1,49 @@
 # Avanzamento
 
+## Secondo minigioco — sviluppo (2026-12-08)
+
+- Conservato il riferimento iniziale: GitHub `main` a
+  `ca895c4f89692b2112bb3d03002c9dff86eb8495`; baseline del codice Ruscello
+  `55fdefcdad64c58d6f8361cf32eccec2e5bf417a`; workspace clean al commit
+  `732bc8451ef03b7bdf25237b3fca0dd5a5affc28`. Branch locale `main` ahead 49
+  rispetto all'`origin` di filesystem, che punta al Desktop: non usare quel
+  remote per la pubblicazione.
+- Implementato menu squadra con sessione v2 e partecipazioni distinte, schema
+  risultati v1/v2, service v2 con validazione di punteggi Ruscello/Marble,
+  selezione del migliore, avanzamento monotono e immutabilità dopo la
+  finalizzazione. Ruscello continua a usare lo stesso contenuto e salva il
+  risultato nella sessione comune; completare Ruscello non finalizza la
+  squadra.
+- Aggiunto `games/marble/core`: C++20 standalone, C ABI e target Emscripten
+  indipendente. Il modello è documentato in `docs/game/marble-star-challenge.md`.
+  Famiglie/formule, parser limitato, campionatore adattivo e Canvas sono in
+  `games/marble/web`; tre livelli hanno soluzioni ripetibili native e relativi
+  test di percorso.
+- Verifiche locali questa iterazione: `npm run typecheck` pass;
+  `npm run validate` pass (contenuti Ruscello 3/3);
+  `npm test` pass (25 pass, 4 skipped per `listen EPERM` loopback del
+  sandbox); `cmake --build --preset native-release --parallel` pass;
+  `ctest --preset native-release` pass (4/4). Il test Marble nativo verifica
+  caduta libera analitica, piano, retta inclinata, raggio finito, impatto
+  iniziale veloce, raccolta swept, raffinamento dt, tre percorsi con tutte le
+  stelle, percorso parziale e errore plausibile.
+- Limite locale: `emcmake` assente e browser locale non ancora usato; quindi
+  `marble.js/.wasm`, parità nativo/Wasm, gioco nel browser, produzione offline
+  e WebKit non sono ancora attribuibili a questa revisione. Workflow CI
+  aggiornato per queste verifiche e per i due moduli PWA.
+- Prossimo comando: `npm run build`, poi verificare con
+  `node --check tests/e2e/marble.mjs`, `node --check tests/e2e/production.mjs`
+  e ripassare le modifiche Git prima del commit. Dopo il push usare il nuovo
+  run CI per correggere eventuali errori Emscripten/browser.
+
+## Marble Star Challenge — avvio iterazione (2026-12-08)
+
+- Obiettivo: introdurre il secondo minigioco e la raccolta con sessione condivisa, senza modificare i contenuti o la fisica di Ruscello.
+- Baseline Git: workspace `/Users/giovanni02/codex-diagnosi/Gioco-Matematica`, branch `main`, HEAD `732bc8451ef03b7bdf25237b3fca0dd5a5affc28`; GitHub `main` di riferimento `ca895c4f89692b2112bb3d03002c9dff86eb8495`; baseline codice precedente `55fdefcdad64c58d6f8361cf32eccec2e5bf417a`. `origin` punta alla copia Desktop e mostra ahead 49: non usarlo per pubblicare. Nessuna modifica utente pendente (`git status` pulito).
+- Baseline riprodotta: `npm test` pass (19 pass, 4 skipped perché il sandbox nega bind loopback); `npm run typecheck` pass; `npm run validate` pass (3 livelli); CTest native 3/3 pass; integrazione Ruscello `node --experimental-strip-types tests/integration/level.mjs --wasm` pass (19 casi). CI precedente sul codice Ruscello completata verde, run 48098533585.
+- Struttura rilevata: una pagina Ruscello monolitica in `apps/web/src/app/main.ts`; `TeamSession`/`TeamStore` e servizio results sono Ruscello-specifici. Core C++ è in root `core/`; un nuovo target deve restare indipendente da `ruscello_core` e caricarsi soltanto alla selezione Marble.
+- Piano dettagliato in `IMPLEMENTATION_PLAN.md`. Prossimo comando: `sed -n '220,520p' apps/web/src/app/main.ts` e ispezione dei protocolli CMake/Wasm e service, quindi definire il contratto condiviso prima di integrare.
+
 ## Squadra e salvataggio file locali
 
 - Stato iniziale della sessione: branch locale `main`, workspace senza
@@ -327,3 +371,13 @@
 - Residui: nessun punteggio anti-cheat perché la simulazione è client-side;
   i giochi 2–4 hanno solo ID e schema, non codice; risultati di squadre reali
   si creano soltanto sul computer locale in `<radice-progetto>/results/`.
+
+## Secondo minigioco — ultima verifica locale
+
+- Baseline GitHub `main`: `ca895c4f89692b2112bb3d03002c9dff86eb8495`; tree iniziale locale identico `758d03868fa48ebd5c9a04bec4b83eb8a5f445e0`; nessuna modifica utente locale allo start.
+- Core Marble C++20 indipendente, C ABI/Wasm, parser senza `eval`, preview a geometria condivisa, disco a raggio finito, tre livelli con ostacoli fissi e raccolta swept delle stelle. Soluzioni, modello e limiti in `docs/game/marble-star-challenge.md`.
+- Menu e sessione condivisa configurati per massimo 600 punti. Corretto il flusso Ruscello per non creare due record-sessioni paralleli: la sessione condivisa è autorevole nelle nuove partite, i record legacy non vengono rimossi e il servizio continua ad accettare schema v1.
+- Test finale locale: typecheck riuscito; contenuti 3/3; `npm test` 25 passati, 4 saltati per `listen(127.0.0.1): EPERM`; CTest 4/4; build web riuscita; `node --check` per test browser/Wasm e `git diff --check` riusciti.
+- `npm run doctor`: Node 24.7.0 (atteso `.nvmrc` 24.22.3), CMake 4.5.1, Python 3.12.2, clang 21; `emcc`/`emcmake` assenti. Il bundle locale pertanto non comprende il nuovo Wasm e non prova il gioco reale.
+- `npm audit --json` fallito per DNS del registro npm (`ENOTFOUND registry.npmjs.org`); verificare il job audit su GitHub.
+- Prima di dichiarare completato: eseguire sul commit pubblicato la CI con Emscripten 4.0.10, test HTTP, parità nativo/Wasm, partita Chrome dei due giochi, scrittura JSON e PWA Chromium/WebKit. Correggere e ripubblicare qualsiasi errore sul nuovo SHA.

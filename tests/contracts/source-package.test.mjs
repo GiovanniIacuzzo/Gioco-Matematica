@@ -14,7 +14,7 @@ test('source archive keeps build tools and excludes generated wasm and builds', 
     const listing = execFileSync('python3', ['-c',
       'import sys, zipfile; print("\\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))', archive],
       {encoding: 'utf8'}).trim().split('\n');
-    for (const file of ['copy_wasm.py', 'game.mjs'])
+    for (const file of ['copy_wasm.py', 'copy_marble_wasm.py', 'game.mjs'])
       assert.ok(listing.includes(`ruscello/tools/build/${file}`), file);
     assert.ok(!listing.some(path => /^ruscello\/(?:build|node_modules)\//.test(path)));
     assert.ok(!listing.some(path => /^ruscello\/apps\/web\/public\/wasm\/ruscello\./.test(path)));
@@ -46,4 +46,18 @@ test('Wasm copy validates the pair before changing the destination', () => {
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }
+});
+
+test('Marble Wasm copy validates its independent module before copying',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'marble-copy-'));
+  try{
+    const tools=join(dir,'tools/build'),source=join(dir,'build/wasm/games/marble/wasm'),destination=join(dir,'apps/web/public/wasm');
+    mkdirSync(tools,{recursive:true});mkdirSync(source,{recursive:true});
+    const script=join(tools,'copy_marble_wasm.py');copyFileSync('tools/build/copy_marble_wasm.py',script);
+    writeFileSync(join(source,'marble.js'),'marble fixture JS');
+    assert.throws(()=>execFileSync('python3',[script],{stdio:'pipe'}),/marble\.wasm/);
+    writeFileSync(join(source,'marble.wasm'),'marble fixture Wasm');execFileSync('python3',[script]);
+    assert.equal(readFileSync(join(destination,'marble.js'),'utf8'),'marble fixture JS');
+    assert.equal(readFileSync(join(destination,'marble.wasm'),'utf8'),'marble fixture Wasm');
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

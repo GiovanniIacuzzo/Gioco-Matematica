@@ -14,3 +14,7 @@
 | S09 · Campagna | Tre livelli, lamina mobile, punteggio e quiete verificati |
 | S10 · Rifinitura locale | Scavo durante il flusso, archivio locale e navigazione bidirezionale |
 | S11 · Controlli manuali | Ascolto e controllo visivo su Safari e telefoni reali da ripetere sul dispositivo |
+| S12 · Raccolta | Menu, sessione di squadra condivisa, risultati 600 punti e compatibilità sessioni Ruscello v1 |
+| S13 · Marble core | Core nativo/Wasm indipendente, parser controllato, collisioni finite e verifica numerica |
+| S14 · Marble livelli | Tre configurazioni con percorsi completi/parziali/errati verificati nativamente |
+| S15 · Integrazione browser | Build Wasm, parità, partita nei tre livelli, salvataggio JSON e cache PWA da verificare sul nuovo SHA in CI |

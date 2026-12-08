@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { precache } from './service-worker.mjs';
 
 export default defineConfig(({command}) => {
-  const wasmNames = ['ruscello.js', 'ruscello.wasm'];
+  const wasmNames = ['ruscello.js', 'ruscello.wasm', 'marble.js', 'marble.wasm'];
   const publicWasm = resolve('apps/web/public/wasm');
   const productionEngine = command === 'build' && wasmNames.every(name => existsSync(resolve(publicWasm, name)));
   const hash = createHash('sha256');
@@ -17,7 +17,7 @@ export default defineConfig(({command}) => {
   return {
     root: 'apps/web',
     base: './',
-    define: { __RUSCELLO_ENGINE_PATH__: JSON.stringify(enginePath), 'import.meta.env.VITE_RUSCELLO_REVISION': JSON.stringify(revision) },
+    define: { __RUSCELLO_ENGINE_PATH__: JSON.stringify(enginePath), __MARBLE_ENGINE_PATH__: JSON.stringify(enginePath), 'import.meta.env.VITE_RUSCELLO_REVISION': JSON.stringify(revision) },
     server: { proxy: {'/api/results': {target:'http://127.0.0.1:4174',changeOrigin:false}} },
     preview: { proxy: {'/api/results': {target:'http://127.0.0.1:4174',changeOrigin:false}} },
     build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },

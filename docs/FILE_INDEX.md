@@ -1,5 +1,18 @@
 # Indice dei file tracciati
 
+## Raccolta e Marble Star Challenge
+
+- `apps/web/src/app/bootstrap.ts`, `catalog.ts`, `session.ts` — menu, registro
+  giochi e sessione condivisa.
+- `games/marble/core/` — fisica C++20 standalone e API C.
+- `games/marble/wasm/` — target ES module Wasm, separato da Ruscello.
+- `games/marble/web/` — livelli, parser/campionatore, regole, wrapper Wasm,
+  renderer e controlli specifici.
+- `games/marble/tests/` — verifiche numeriche e percorsi nativi.
+- `docs/game/marble-star-challenge.md` — modello, sintassi, soluzioni e limiti.
+- `tests/integration/marble-wasm.mjs`, `tests/e2e/marble.mjs` — confronto
+  core nativo/Wasm e partita browser.
+
 La [revisione delle dipendenze](architecture/dependency-review.md) descrive i percorsi attivi.
 
 ## .github

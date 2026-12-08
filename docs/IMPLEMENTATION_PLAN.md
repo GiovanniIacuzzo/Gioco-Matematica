@@ -1,5 +1,19 @@
 # Piano di implementazione — squadra, livelli e risultati locali
 
+## Iterazione Marble Star Challenge (riferimento iniziale 2026-12-08)
+
+| Attività | Criteri di accettazione | Stato |
+|---|---|---|
+| Baseline e inventario | Ruscello clean baseline registrata; test nativi e TS riprodotti; Wasm precedente comparato prima dell'integrazione | Completato |
+| Contratto raccolta/sessione | menu, catalogo stabile, partecipazioni distinte, miglior tentativo/livello, totale 600; service valida schema v2 e legacy v1 | Implementato; HTTP CI pendente |
+| Lifecycle Ruscello | pagina/menu separati; uscita registra l'abbandono, `pagehide` rilascia client/audio; conclusione del gioco non finalizza la squadra | Implementato; browser CI pendente |
+| Core Marble | modello disco traslante C++20, geometria campionata condivisa, collisioni a raggio finito, stelle swept, test nativi e C ABI/Wasm | Core/test nativi completati; build Wasm CI pendente |
+| Editor e tre livelli | parser limitato senza eval, famiglie/parametri, intervalli, preview atomica; percorsi dei tre livelli e controprove verificati nativamente | Implementato; controllo browser/parità Wasm pendente |
+| Integrazione e persistenza | caricamento su selezione, sessione condivisa, JSON versionato, idempotenza e salvataggio pending retry | Implementato; HTTP in runner pendente |
+| Regressione e consegna | Ruscello invariato nei contenuti; nativo, TS e contenuti verdi; browser/PWA e commit su main ancora da completare | In corso; verifiche locali 8 dicembre 2026 registrate in PROGRESS |
+
+Baseline iniziale: revisione pubblicata `ca895c4f89692b2112bb3d03002c9dff86eb8495`, commit applicativo `55fdefcdad64c58d6f8361cf32eccec2e5bf417a`; workspace locale `732bc8451ef03b7bdf25237b3fca0dd5a5affc28`. La branch locale ha divergenza dall'`origin` di filesystem; la pubblicazione precedente usa GitHub compare-and-swap e va mantenuta senza force-push.
+
 | Attività | Criteri di accettazione | Stato |
 |---|---|---|
 | Calibrare l'acqua | Misurare area seed reale, area richiesta, peso marcatore e scenari di scavo identici agli input di gioco; 100 raggiungibile senza arrotondare acqua mancante | Verificato: 1,21875 m² = 312 marcatori × 0,00390625 m²; soglia 1 m² |

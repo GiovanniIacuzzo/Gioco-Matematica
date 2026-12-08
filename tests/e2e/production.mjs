@@ -67,6 +67,14 @@ await context.addInitScript(() => {
 async function ready(page) {
   await page.waitForFunction(() => document.querySelector('#open')?.disabled === false);
 }
+async function enterRuscello(page){
+  if(await page.locator('#team-form').count()){
+    await page.locator('#team-name').fill('Nicolò');
+    await page.getByRole('button',{name:'Inizia la sessione'}).click();
+  }
+  await page.locator('.game-card.stream button').click();
+  await ready(page);
+}
 async function phase(page, text) {
   await page.waitForFunction(value => document.querySelector('#status')?.textContent?.includes(value), text);
 }
@@ -89,9 +97,7 @@ try {
   let page = await context.newPage();
   monitor(page);
   await page.goto(url);
-  await page.locator('#nickname').fill('Nicolò');
-  await page.getByRole('button',{name:'Entra nel ruscello'}).click();
-  await ready(page);
+  await enterRuscello(page);
   assert.ok(await page.locator('#reveal').isHidden());
   assert.equal(await page.evaluate(() => audioLog.runs), 0);
   await active(page);
@@ -100,7 +106,7 @@ try {
   page = await context.newPage();
   monitor(page);
   await page.goto(url);
-  await ready(page);
+  await enterRuscello(page);
   // WebKit can finish installing a worker without taking control of a newly
   // opened page until its next navigation. Reload only in that case; this
   // keeps the following offline checks against a genuinely controlled page.
@@ -130,7 +136,7 @@ try {
   page = await context.newPage();
   monitor(page);
   await page.goto(url);
-  await ready(page);
+  await enterRuscello(page);
   assert.equal(await page.locator('#player-name').textContent(), 'Nicolò');
   assert.equal(await page.locator('#mute').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('#volume').inputValue(), '80');
@@ -153,6 +159,16 @@ try {
   await page.locator('#restart').tap();
   await ready(page);
   assert.ok(await page.locator('#reveal').isHidden());
+  await page.locator('#return-to-menu').click();
+  await page.locator('.game-card.marble button').click();
+  await page.locator('#launch').waitFor();
+  await page.locator('#add-curve').click();
+  await page.locator('#launch').click();
+  await page.waitForFunction(() => document.querySelector('#score-line')?.textContent?.includes('100 / 100'));
+  assert.ok(await page.locator('#marble-math').isVisible());
+  await page.locator('#back-menu').click();
+  await page.locator('.game-card.stream button').click();
+  await ready(page);
   console.log('Online loss, volume and mute, offline reopen, keyboard input, touch win and touch restart passed.');
 
   await context.setOffline(false);
@@ -182,14 +198,15 @@ try {
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
   const oldCache = await page.evaluate(async name => (await (await caches.open(name)).keys()).map(request => request.url), cachesBefore[0]);
-  assert.ok(oldCache.some(path => path.includes(`/wasm/${oldPair}/ruscello.wasm`)));
+  for(const name of ['ruscello.js','ruscello.wasm','marble.js','marble.wasm'])
+    assert.ok(oldCache.some(path => path.includes(`/wasm/${oldPair}/${name}`)),`missing cached module ${name}`);
   assert.ok(oldCache.every(path => !path.includes(`/wasm/${newPair}/`)));
 
   await page.close();
   page = await context.newPage();
   monitor(page);
   await page.goto(url);
-  await ready(page);
+  await enterRuscello(page);
   await page.waitForFunction(async name => {
     const keys = await caches.keys();
     return keys.length === 1 && !keys.includes(name);

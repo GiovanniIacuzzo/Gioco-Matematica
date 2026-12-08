@@ -71,8 +71,10 @@ try {
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Page.navigate', {url});
-  await waitFor("document.querySelector('#player-dialog')?.open");
-  await evaluate("document.querySelector('#nickname').value = '  Élo <b>  '; document.querySelector('#player-form').requestSubmit()");
+  await waitFor("document.querySelector('#team-form')");
+  await evaluate("document.querySelector('#team-name').value = '  Élo <b>  '; document.querySelector('#team-form').requestSubmit()");
+  await waitFor("document.querySelector('.game-card button')");
+  await evaluate("document.querySelector('.game-card button').click()");
   await waitFor(planning);
   assert.ok(await evaluate(hidden));
   await evaluate("(() => { const s = document.querySelector('#shovel-size'); s.value='.20'; s.dispatchEvent(new Event('input')); })()");
@@ -160,8 +162,8 @@ try {
   assert.ok(await evaluate("!document.querySelector('#screen-note').hidden"));
   assert.match(await evaluate("document.querySelector('#reveal-title').textContent"),/Quando anche l’ambiente si muove/);
   assert.match(await evaluate("document.querySelector('#curiosity').textContent"),/Tre paratie/);
-  assert.ok(await evaluate("!document.querySelector('#team-finale').hidden"));
-  assert.match(await evaluate("document.querySelector('#team-summary').textContent"),/300\/300/);
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('ruscello:collection:v1')).games.ruscello.status"),'completed');
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('ruscello:collection:v1')).games.ruscello.total"),300);
   assert.equal(timings.length, 4);
   assert.ok(timings[1].edits > 0 && timings[1].dragTicks > 10);
   assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
@@ -182,21 +184,14 @@ try {
     });
     try {
       await send('Page.reload');
-      await waitFor(`performance.timeOrigin !== ${oldDocument} && !document.querySelector('#team-finale').hidden`);
-      assert.match(await evaluate("document.querySelector('#team-summary').textContent"),/300\/300/);
-      assert.ok(await evaluate("document.querySelector('#curiosity').hidden"));
+      await waitFor(`performance.timeOrigin !== ${oldDocument} && document.querySelector('.game-card')`);
+      assert.equal(await evaluate("JSON.parse(localStorage.getItem('ruscello:collection:v1')).games.ruscello.total"),300);
+      assert.equal(await evaluate("document.querySelector('#session-total').textContent"),'Totale selezionato · 300 / 600');
       assert.ok(await evaluate('Boolean(navigator.serviceWorker.controller)'));
       assert.equal(await evaluate(resultsCount), 4);
-      assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
-      await evaluate("document.querySelector('#new-team').click()");
-      await waitFor("document.querySelector('#player-dialog').open");
-      await evaluate("document.querySelector('#nickname').value = 'Ada'; document.querySelector('#player-form').requestSubmit()");
-      await waitFor(planning);
-      assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Ada');
-      assert.equal(await evaluate(resultsCount), 4);
-      await evaluate("document.querySelector('#clear-results').click()");
-      await waitFor(`${resultsCount} === 0`);
-      console.log('Offline restored the engine, nickname, and results; player change and explicit deletion passed.');
+      assert.equal(await evaluate("document.querySelector('#lobby-team').textContent"), 'Élo <b>');
+      assert.ok(await evaluate("document.querySelector('.game-card.marble button').disabled === false"));
+      console.log('Offline restored the shared session, its Ruscello result and the game menu.');
     } finally {
       await send('Network.emulateNetworkConditions', {
         offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,

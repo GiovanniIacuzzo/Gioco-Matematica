@@ -7,7 +7,7 @@ import { ExcavationQueue, shovelControls } from '../input/commands';
 import { browserStorage, loadPreferences, savePreferences } from '../persistence/preferences';
 import { ResultArchive, scoringRules } from '../persistence/results';
 import type { Result } from '../persistence/results';
-import { addAttempt, checkpointSession, finalizeSession, newTeamSession } from '../game/team-session';
+import { addAttempt, checkpointSession, newTeamSession } from '../game/team-session';
 import type { TeamSession } from '../game/team-session';
 import { TeamStore } from '../persistence/team-store';
 import { registerOffline } from '../platform/offline';
@@ -15,6 +15,7 @@ import { createRenderer } from '../rendering/renderer';
 import { PhysicsClient } from '../simulation/client';
 import type { Command, Snapshot } from '../simulation/protocol';
 import { createView } from '../ui/view';
+import {readSharedSession,recordSharedAttempt,saveSharedSession,persistSharedSession} from './session';
 
 const uiOnly = import.meta.env.VITE_RUSCELLO_UI_ONLY === '1';
 const storage = browserStorage();
@@ -23,8 +24,14 @@ const player = new Player(preferences, storage);
 const archive = new ResultArchive(storage);
 const teamStore = new TeamStore(storage);
 const campaign = new Campaign();
-let teamSession: TeamSession | undefined = teamStore.loadActive();
+let sharedSession=readSharedSession();
+// Collection sessions are authoritative for new play. Keep the legacy store
+// readable for old standalone data, but do not mirror a current Ruscello play
+// into a second session/result file.
+let teamSession: TeamSession | undefined = sharedSession ? undefined : teamStore.loadActive();
+if(sharedSession&&teamSession&&teamSession.teamName!==sharedSession.teamName){teamStore.clearActive();teamSession=undefined;}
 const view = createView(document.querySelector<HTMLElement>('#app')!, preferences);
+const menuButton=document.createElement('button');menuButton.id='return-to-menu';menuButton.className='quiet';menuButton.textContent='Torna ai giochi';menuButton.setAttribute('aria-label','Torna al menu dei giochi');view.get('player-name').after(menuButton);
 const audio = new StreamAudio();
 const queue = new ExcavationQueue();
 const client = new PhysicsClient();
@@ -85,6 +92,17 @@ function record(outcome: Result['outcome'], reason: Result['reason']) {
   const {collected, peakPond} = snapshot;
   const level = campaign.level;
   const result = score(peakPond,level.target.areaM2,collected);
+  if(sharedSession&&sharedSession.state==='active'){
+    recordSharedAttempt(sharedSession,'ruscello',campaign.index,{attemptId:identity.id,levelId:level.id,levelVersion:level.levelVersion,
+      score:outcome==='error'||outcome==='abandoned'?0:result.total,maximum:100,state:outcome==='error'?'numeric-error':outcome==='abandoned'?'abandoned':'concluded',
+      startedAt:attemptStartedAt,concludedAt:new Date().toISOString(),details:{outcome,reason,collected,initialAreaM2:initialWaterArea,peakPondM2:peakPond,targetAreaM2:level.target.areaM2,simulatedSeconds:snapshot.time}});
+    const saved=saveSharedSession(sharedSession);if(!saved)view.get('save-result').textContent='Sessione non salvata: lo spazio locale non è disponibile.';
+    else void persistSharedSession(sharedSession);
+    if(sharedSession.games.ruscello.status==='completed'){
+      view.get('participation-finale').hidden=false;
+      view.get('participation-summary').textContent=`${sharedSession.teamName} · livelli ${sharedSession.games.ruscello.levelScores.map(x=>`${x}/100`).join(' · ')} · totale ${sharedSession.games.ruscello.total}/300. Il completamento indica che avete concluso i tre livelli; non richiede il punteggio massimo.`;
+    }
+  }
   const saved = archive.save({
     version:1,...identity,level:level.id,rules:scoringRules,...result,
     collected:collected.filter(Boolean).length,outcome,reason,date:new Date().toISOString(),
@@ -108,7 +126,6 @@ function record(outcome: Result['outcome'], reason: Result['reason']) {
     });
     if(accepted) {
       teamSession.currentLevel=level.id;
-      if(campaign.index===levels.length-1 && state==='concluded' && teamSession.levelScores.every(x=>x!==null)) finalizeSession(teamSession);
       const local=teamStore.save(teamSession);
       view.teamSaveState('pending',local);
       void teamStore.sync(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});
@@ -276,7 +293,9 @@ view.form.addEventListener('submit', event => {
   if (!result.persisted && view.remember.checked)
     view.get('save-result').textContent = 'Il nickname vale per questa sessione.';
 });
-view.button('change-player').addEventListener('click', () => { if (abandon('player')) askPlayer(); });
+view.button('change-player').addEventListener('click', () => { if (abandon('player')) location.href=new URL('./',document.baseURI).href; });
+menuButton.addEventListener('click',()=>{if(!abandon('navigation'))return;location.href=new URL('./',document.baseURI).href;});
+view.button('return-to-games').addEventListener('click',()=>{if(abandon('navigation'))location.href=new URL('./',document.baseURI).href;});
 view.button('new-team').addEventListener('click',()=>{
   if(teamSession?.state==='completed') {teamStore.clearActive();teamSession=undefined;campaign.select(levels[0]!.id);view.get('team-finale').hidden=true;askPlayer();}
 });
@@ -286,6 +305,7 @@ view.button('clear-results').addEventListener('click', () => {
   view.standings(levels,archive);
 });
 view.open.addEventListener('click', () => {
+  if(sharedSession?.state==='active'){sharedSession.games.ruscello.status='in-progress';sharedSession.revision++;sharedSession.saveState='pending';saveSharedSession(sharedSession);void persistSharedSession(sharedSession);}
   void audio.unlock().catch(() => undefined);
   action = 'open';
   syncControls();
@@ -361,6 +381,9 @@ else if (teamSession?.state==='completed') {
     void teamStore.sync(teamSession);
   }
   action='reset';
+} else if(sharedSession?.state==='active') {
+  player.nickname=sharedSession.teamName;
+  action='reset';
 } else if (player.nickname) {
   teamSession=newTeamSession(player.nickname,levels.map(level=>({id:level.id,version:level.levelVersion})));
   teamStore.save(teamSession);
@@ -370,5 +393,6 @@ else askPlayer();
 syncControls();
 requestAnimationFrame(frame);
 
-window.addEventListener('online',()=>{if(teamSession)void teamStore.retry(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});});
+window.addEventListener('online',()=>{if(teamSession)void teamStore.retry(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});if(sharedSession?.saveState==='pending')void persistSharedSession(sharedSession);});
+window.setInterval(()=>{if(sharedSession?.saveState==='pending')void persistSharedSession(sharedSession);},5000);
 window.setInterval(()=>{if(teamSession?.state==='active'||teamSession?.state==='completed')void teamStore.retry(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});},5000);

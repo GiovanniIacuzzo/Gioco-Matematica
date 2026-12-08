@@ -29,13 +29,13 @@ function doctor() {
     console.log(`${command}: ${found ? result.stdout.trim().split('\n')[0] : 'assente o non eseguibile'}`);
     if (!found && command === 'emcmake') console.log(sdkHelp);
   }
-  for (const path of ['CMakeLists.txt', 'package-lock.json', 'tools/build/copy_wasm.py',
+  for (const path of ['CMakeLists.txt', 'package-lock.json', 'tools/build/copy_wasm.py', 'tools/build/copy_marble_wasm.py',
     'content/levels/01-first-stream.json', 'node_modules/vite/bin/vite.js']) {
     const found = existsSync(path);
     ready &&= found;
     console.log(`${path}: ${found ? 'presente' : 'manca'}`);
   }
-  for (const file of ['ruscello.js', 'ruscello.wasm'])
+  for (const file of ['ruscello.js', 'ruscello.wasm','marble.js','marble.wasm'])
     console.log(`${file}: ${existsSync(`apps/web/public/wasm/${file}`) ? 'presente' : 'da generare'}`);
   return ready;
 }
@@ -46,6 +46,7 @@ function buildWasm() {
   run('emcmake', ['cmake', '-S', '.', '-B', 'build/wasm', '-DCMAKE_BUILD_TYPE=Release', '-DRUSCELLO_BUILD_TESTS=OFF']);
   run('cmake', ['--build', 'build/wasm', '--parallel']);
   run('python3', ['tools/build/copy_wasm.py']);
+  run('python3', ['tools/build/copy_marble_wasm.py']);
 }
 
 function runGameServer(viteMode) {
