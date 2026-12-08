@@ -1,11 +1,12 @@
-import type { Level, Phase, Stroke } from '../game/session';
+import type { Level, Phase } from '../game/session';
 
 export type Command =
   | { type: 'init'; moduleUrl: string; level: Level }
-  | { type: 'open' | 'finish' }
+  | { type: 'open' | 'settle' }
   | { type: 'reset'; level: Level }
-  | { type: 'tick'; steps: number }
-  | { type: 'dig'; strokes: { path: Stroke; radius: number }[] };
+  | { type: 'tick'; steps: number; cells: Uint32Array }
+  | { type: 'dig' | 'finish'; cells: Uint32Array };
+
 
 export interface Snapshot {
   soil: Uint8Array<ArrayBuffer>;
@@ -19,6 +20,8 @@ export interface Snapshot {
   screenLeft: number;
   speedRms: number;
   speedMax: number;
+  quietReady: boolean;
+  geometryRevision: number;
   completion?: 'quiet' | 'manual';
   markerArea: number;
   occupiedArea: number;
@@ -27,5 +30,5 @@ export interface Snapshot {
   workerMs: number;
 }
 
-export type EngineRequest = {id: number; command: Command};
-export type EngineResponse = {id: number; snapshot: Snapshot} | {id: number; error: string};
+export type EngineRequest = {id: number; session: number; command: Command};
+export type EngineResponse = {id: number; session: number; snapshot: Snapshot} | {id: number; session: number; error: string};

@@ -10,7 +10,7 @@ const steps = 720; // Observation window for tests only.
 const files = ['01-first-stream', '02-stone-switchback', '03-sliding-screen'];
 const wasm = process.argv.includes('--wasm')
   ? await (await import('../../apps/web/public/wasm/ruscello.js')).default() : undefined;
-if (wasm) assert.equal(wasm._ruscello_api_version(), 4);
+if (wasm) assert.equal(wasm._ruscello_api_version(), 5);
 
 function solids(level, path) {
   const d = level.domain;
@@ -106,6 +106,54 @@ for (const [index, file] of files.entries()) {
       assert.deepEqual(evaluate(level, trace), expected);
     } finally {
       if (handle) wasm._ruscello_destroy(handle);
+      wasm._free(ptr);
+    }
+  }
+}
+
+// The upper half is dug before opening. The lower half is removed at a step boundary.
+{
+  const level = JSON.parse(readFileSync(new URL('../../content/levels/01-first-stream.json', import.meta.url)));
+  const d = level.domain;
+  const full = new Set(solids(level,route).map(([x,y]) => y*d.nx+x));
+  const scheduled = solids(level,route.slice(0,5)).filter(([x,y]) => !full.has(y*d.nx+x))
+    .map(([x,y]) => y*d.nx+x);
+  assert.ok(scheduled.length > 10);
+  const terrain = [...full].map(i => [i % d.nx, Math.floor(i / d.nx)]);
+  const regions = [...level.collectibles.map(item => item.region),level.target.region].map(r => metres(d,r));
+  regions.push([0,0,d.widthM,d.heightM]);
+  const editStep = 115;
+  const lines = [[d.widthM,d.heightM,d.nx,d.ny,dt,terrain.length,steps,regions.length],
+    ...terrain,level.initialWater,[0,0,0,0,0],[editStep,scheduled.length,...scheduled],...regions];
+  const native = spawnSync(cli,['--live'],{input:lines.map(row => row.join(' ')).join('\n'),encoding:'utf8'});
+  assert.equal(native.status,0,native.stderr);
+  const reference = JSON.parse(native.stdout);
+  assert.ok(reference.trace.every(row => row[4] === 1.75));
+  assert.equal(reference.trace[editStep-1][3],0);
+  assert.equal(evaluate(level,reference.trace).phase,'won');
+  console.log('Live excavation', {cells:scheduled.length, step:editStep, peak:reference.peakAreas[3], physicsMs:reference.physicsMs});
+  if (wasm) {
+    const ptr = wasm._malloc(4);
+    const cells = wasm._malloc(scheduled.length*4);
+    assert.ok(ptr && cells);
+    let handle = 0;
+    try {
+      assert.equal(wasm._ruscello_create(ptr),0);
+      handle = wasm.HEAPU32[ptr>>>2];
+      assert.equal(wasm._ruscello_reset(handle,d.widthM,d.heightM,d.nx,d.ny,dt),0);
+      for (const [x,y] of terrain) assert.equal(wasm._ruscello_set_solid(handle,x,y,1),0);
+      for (const cell of scheduled) assert.equal(wasm._ruscello_set_diggable(handle,cell%d.nx,Math.floor(cell/d.nx)),0);
+      assert.equal(wasm._ruscello_seed(handle,...level.initialWater),0);
+      wasm.HEAPU32.set(scheduled,cells>>>2);
+      for (let i=0; i<steps; i++) {
+        if (i===editStep) assert.equal(wasm._ruscello_excavate(handle,cells,scheduled.length),0);
+        assert.equal(wasm._ruscello_advance(handle,dt),0);
+        for (const [j,rect] of regions.entries())
+          assert.ok(Math.abs(wasm._ruscello_area(handle,...rect)-reference.trace[i][j]) <= .00390625);
+      }
+    } finally {
+      if (handle) wasm._ruscello_destroy(handle);
+      wasm._free(cells);
       wasm._free(ptr);
     }
   }

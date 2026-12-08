@@ -4,7 +4,7 @@
 #include <new>
 struct ruscello_handle { ruscello::Simulation simulation; };
 extern "C" {
-uint32_t ruscello_api_version(void) { return 4; }
+uint32_t ruscello_api_version(void) { return 5; }
 ruscello_status ruscello_create(ruscello_handle** out) {
     if (!out) return RUSCELLO_INVALID_ARGUMENT;
     *out = new (std::nothrow) ruscello_handle{};
@@ -77,5 +77,15 @@ double ruscello_rms_speed(const ruscello_handle* h) {
 }
 double ruscello_max_speed(const ruscello_handle* h) {
     return h ? h->simulation.diagnostics().max_speed_m_s : std::numeric_limits<double>::quiet_NaN();
+}
+ruscello_status ruscello_set_diggable(ruscello_handle* h, int32_t x, int32_t y) {
+    return h ? static_cast<ruscello_status>(h->simulation.setDiggable(x,y)) : RUSCELLO_INVALID_ARGUMENT;
+}
+ruscello_status ruscello_excavate(ruscello_handle* h, const uint32_t* indices, uint32_t count) {
+    if (!h || (!indices && count)) return RUSCELLO_INVALID_ARGUMENT;
+    return static_cast<ruscello_status>(h->simulation.excavate({indices,count}));
+}
+uint32_t ruscello_geometry_revision(const ruscello_handle* h) {
+    return h ? h->simulation.geometryRevision() : 0;
 }
 }

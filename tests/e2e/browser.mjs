@@ -17,6 +17,8 @@ const pending = new Map();
 const timings = [];
 ws.addEventListener('message', ({data}) => {
   const message = JSON.parse(data);
+  if (message.method === 'Page.javascriptDialogOpening')
+    void send('Page.handleJavaScriptDialog', {accept:true});
   if (message.method === 'Runtime.consoleAPICalled') {
     const [label, metrics] = message.params.args;
     if (label?.value === 'Ruscello timings (ms)') timings.push(JSON.parse(metrics.value));
@@ -65,7 +67,10 @@ const revealed = "document.querySelector('#reveal')?.hidden === false";
 
 try {
   await send('Runtime.enable');
+  await send('Page.enable');
   await send('Page.navigate', {url});
+  await waitFor("document.querySelector('#player-dialog')?.open");
+  await evaluate("document.querySelector('#nickname').value = '  Élo <b>  '; document.querySelector('#player-form').requestSubmit()");
   await waitFor(planning);
   assert.ok(await evaluate(hidden));
   await evaluate("(() => { const s = document.querySelector('#shovel-size'); s.value='.20'; s.dispatchEvent(new Event('input')); })()");
@@ -111,9 +116,11 @@ try {
     assert.match(await evaluate("document.querySelector('#status').textContent"), /ha il suo laghetto/);
     assert.match(await evaluate("document.querySelector('#finish-summary').textContent"), /manuale/);
   }
-  await dig(route);
+  await dig(route.slice(0,5));
   await waitFor(`${pixel} !== ${JSON.stringify(soilColour)}`);
   await evaluate("document.querySelector('#open').click()");
+  await waitFor("!document.querySelector('#finish').hidden");
+  await dig(route.slice(4));
   await finishWin();
   assert.match(await evaluate("document.querySelector('#areas').textContent"), /marcatori/);
   const after = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
@@ -130,6 +137,21 @@ try {
   }
   assert.ok(await evaluate("!document.querySelector('#screen-note').hidden"));
   assert.equal(timings.length, 4);
+  assert.ok(timings[1].edits > 0);
+  assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
+  assert.ok(await evaluate("!document.querySelector('#player-name b')"));
+  const resultsCount = "Object.keys(localStorage).filter(k => k.startsWith('ruscello:result:v1:')).length";
+  assert.equal(await evaluate(resultsCount), 4);
+  await evaluate("document.querySelector('#previous').click()");
+  await waitFor(planning);
+  assert.match(await evaluate("document.querySelector('#level-name').textContent"), /Livello 2/);
+  assert.ok(await evaluate(hidden));
+  await evaluate("document.querySelector('#open').click()");
+  await waitFor("!document.querySelector('#finish').hidden");
+  void evaluate("document.querySelector('#previous').click()");
+  await waitFor("document.querySelector('#level-name').textContent.includes('Livello 1')");
+  await waitFor(planning);
+  assert.equal(await evaluate(resultsCount), 5);
   assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0 &&
     sample.frames > 0 && sample.bytes === sample.ticks * 5888));
   console.log({timings});
@@ -145,6 +167,8 @@ try {
       await waitFor(`performance.timeOrigin !== ${oldDocument} && ${planning}`);
       assert.ok(await evaluate(hidden));
       assert.ok(await evaluate('Boolean(navigator.serviceWorker.controller)'));
+      assert.equal(await evaluate(resultsCount), 5);
+      assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
       console.log('Offline navigation initialized the real WebAssembly engine.');
     } finally {
       await send('Network.emulateNetworkConditions', {

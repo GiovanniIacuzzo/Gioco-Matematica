@@ -12,7 +12,7 @@ export class Engine {
   static async load(url: string) {
     const { default: createModule } = await import(/* @vite-ignore */ url) as { default: WasmFactory };
     const wasm = await createModule({ locateFile: name => new URL(name, url).href });
-    if (wasm._ruscello_api_version() !== 4) throw new Error('Versione del motore incompatibile.');
+    if (wasm._ruscello_api_version() !== 5) throw new Error('Versione del motore incompatibile.');
     const pointer = wasm._malloc(4);
     if (!pointer) throw new Error('Memoria insufficiente.');
     try {
@@ -35,6 +35,21 @@ export class Engine {
   solid(x: number, y: number, solid: boolean) {
     check(this.wasm._ruscello_set_solid(this.handle, x, y, Number(solid)), 'Modifica del terreno');
   }
+  diggable(x: number, y: number) {
+    check(this.wasm._ruscello_set_diggable(this.handle,x,y), 'Terra scavabile');
+  }
+  excavate(cells: Uint32Array) {
+    if (!cells.length) return false;
+    const before = this.geometryRevision();
+    const ptr = this.wasm._malloc(cells.byteLength);
+    if (!ptr) throw new Error('Memoria dello scavo insufficiente.');
+    try {
+      this.wasm.HEAPU32.set(cells, ptr >>> 2);
+      check(this.wasm._ruscello_excavate(this.handle,ptr,cells.length), 'Scavo del terreno');
+      return this.geometryRevision() !== before;
+    } finally { this.wasm._free(ptr); }
+  }
+  geometryRevision() { return this.wasm._ruscello_geometry_revision(this.handle); }
   seed(r: Rect) { check(this.wasm._ruscello_seed(this.handle, ...r), 'Riempimento della vasca'); }
   screen(s: Screen) {
     check(this.wasm._ruscello_set_screen(this.handle, s.row, s.left, s.width, s.travel, s.interval), 'Paratia');

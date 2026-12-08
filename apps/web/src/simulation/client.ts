@@ -4,7 +4,7 @@ export class PhysicsClient {
   private worker = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' });
   private id = 0;
 
-  request(command: Command): Promise<{snapshot: Snapshot; roundTripMs: number; deliveryMs: number}> {
+  request(command: Command, session: number): Promise<{snapshot: Snapshot; roundTripMs: number; deliveryMs: number}> {
     return new Promise((resolve, reject) => {
       const id = ++this.id;
       const start = performance.now();
@@ -19,7 +19,7 @@ export class PhysicsClient {
       }, 15000);
       this.worker.onmessage = ({ data }: MessageEvent<EngineResponse>) => {
         const received = performance.now();
-        if (data.id !== id) return;
+        if (data.id !== id || data.session !== session) return;
         finish();
         if ('error' in data) reject(new Error(data.error));
         else {
@@ -32,7 +32,8 @@ export class PhysicsClient {
         finish();
         reject(new Error('Avvio della simulazione non riuscito.'));
       };
-      this.worker.postMessage({id, command} satisfies EngineRequest);
+      this.worker.postMessage({id, session, command} satisfies EngineRequest,
+        'cells' in command ? [command.cells.buffer as ArrayBuffer] : []);
     });
   }
 

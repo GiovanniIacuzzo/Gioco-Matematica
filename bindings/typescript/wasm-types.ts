@@ -7,6 +7,9 @@ export interface WasmModule {
   _free(ptr: number): void;
   _ruscello_marker_count(handle: number): number;
   _ruscello_copy_markers(handle: number, output: number, capacity: number): number;
+  _ruscello_set_diggable(handle: number, x: number, y: number): number;
+  _ruscello_excavate(handle: number, indices: number, count: number): number;
+  _ruscello_geometry_revision(handle: number): number;
   _ruscello_set_screen(handle: number, row: number, left: number, width: number, travel: number, interval: number): number;
   _ruscello_screen_left(handle: number): number;
   _ruscello_rms_speed(handle: number): number;

@@ -38,3 +38,15 @@ ricrea griglia e tentativo per il livello passato dal client. Punteggio
 e quiete aggiornano lo stato a ogni sottopasso, indipendentemente dalla
 frequenza di rendering. Il vincolo del contorno mobile è in
 `docs/mathematics/sliding-screen.md`.
+
+API v5 autorizza celle scavabili in configurazione e rimuove lotti
+monotoni di indici. La revisione cresce solo quando cambia la maschera.
+Una richiesta porta un identificatore di sessione oltre al numero di
+messaggio. Il thread UI raggruppa i segmenti in un insieme ordinato
+limitato alla griglia. Il Worker applica il lotto prima del batch di
+passi. Una conclusione manuale applica i lotti già accettati e
+congela al confine, senza un ulteriore passo. La quiete è candidata
+nel Worker e viene confermata con una richiesta distinta soltanto
+quando non ci sono lotti pendenti o un trascinamento attivo. Un
+lotto effettivo azzera la quiete e impone 0,6 s di reazione simulata
+prima di ricominciare a contarla.

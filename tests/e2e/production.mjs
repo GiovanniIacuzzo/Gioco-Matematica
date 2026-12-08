@@ -43,7 +43,7 @@ console.log(engine, browser.version());
 const context = await browser.newContext({hasTouch: true, viewport: {width: 1280, height: 900}});
 await context.addInitScript(() => {
   // Observe real Web Audio nodes without replacing the graph or its output.
-  const log = window.audioLog = {runs: 0, stops: 0, targets: [], resumed: false};
+  const log = window.audioLog = {runs: 0, stops: 0, targets: [], resumed: false, masterValue: null};
   const source = AudioBufferSourceNode.prototype;
   const start = source.start;
   const stop = source.stop;
@@ -51,9 +51,12 @@ await context.addInitScript(() => {
   source.stop = function (...args) { stop.apply(this, args); log.stops++; };
   const gain = AudioParam.prototype;
   const target = gain.setTargetAtTime;
+  let master;
   gain.setTargetAtTime = function (value, ...args) {
     target.call(this, value, ...args);
     log.targets.push(value);
+    if (value === .8) master = this;
+    if (master === this) log.masterValue = value;
   };
   const resume = AudioContext.prototype.resume;
   AudioContext.prototype.resume = function (...args) {
@@ -86,6 +89,8 @@ try {
   let page = await context.newPage();
   monitor(page);
   await page.goto(url);
+  await page.locator('#nickname').fill('Nicolò');
+  await page.getByRole('button',{name:'Entra nel ruscello'}).click();
   await ready(page);
   assert.ok(await page.locator('#reveal').isHidden());
   assert.equal(await page.evaluate(() => audioLog.runs), 0);
@@ -98,13 +103,13 @@ try {
   await ready(page);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.locator('#open').click();
-  await page.waitForFunction(() => audioLog.resumed && audioLog.runs === 1 && audioLog.targets.some(value => value > 0));
+  await page.waitForFunction(() => audioLog.resumed && audioLog.runs === 2);
   await page.locator('#volume').fill('80');
-  await page.waitForFunction(() => audioLog.targets.includes(.128));
+  await page.waitForFunction(() => audioLog.targets.includes(.8));
   await page.locator('#mute').click();
-  await page.waitForFunction(() => audioLog.targets.at(-1) === 0);
+  await page.waitForFunction(() => audioLog.masterValue === 0);
   await phase(page, 'incompleti');
-  assert.equal(await page.evaluate(() => audioLog.stops), 1);
+  assert.equal(await page.evaluate(() => audioLog.stops), 2);
   await page.locator('#restart').click();
   await ready(page);
   assert.ok(await page.locator('#reveal').isHidden());
@@ -130,7 +135,7 @@ try {
   await phase(page, 'ha il suo laghetto');
   assert.equal(await page.locator('#objects').textContent(), 'Oggetti 3 / 3');
   assert.ok(await page.locator('#reveal').isVisible());
-  assert.equal(await page.evaluate(() => audioLog.runs), 1);
+  assert.equal(await page.evaluate(() => audioLog.runs), 2);
   await page.locator('#restart').tap();
   await ready(page);
   assert.ok(await page.locator('#reveal').isHidden());

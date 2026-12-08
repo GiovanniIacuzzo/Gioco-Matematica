@@ -148,3 +148,13 @@
   riuscito in Chrome e su produzione Chromium/WebKit. Registrati numeri
   delle vittorie e prova PWA. Conservati i campioni aggregati dello
   scavo e normalizzata la precisione dello slider ai limiti.
+
+## Rifinitura locale 0.3
+
+- Verificati CMake, import, caricamento dinamico Wasm, script, PWA e CI.
+  Rimossi solo segnaposto tracciati. Grafica e asset attivi conservati.
+- ABI v5. Scavo verificato in nativo: lotto atomico, roccia protetta,
+  104 celle rimosse al passo 115, bilancio pesato invariato a 1,75 m².
+- Interfaccia divisa in vista, navigazione, sessione del giocatore,
+  input e storage. Il browser conserva i dati locali per tentativo.
+- Prossimo riscontro: prove GitHub Actions della revisione completa.

@@ -38,3 +38,10 @@ Ordine di consegna: interfaccia a tre aree, pala regolabile, punteggio e
 quiete fisica, livello con rocce, lamina scorrevole, collaudo su tre livelli
 in nativo/Wasm e browser. Per la lamina verificare prima impermeabilità
 sulla faccia e assenza di perdita dei marcatori.
+
+## Rifinitura locale
+
+Verifica dipendenze prima di rimuovere i segnaposto. Separazione pannello,
+input, identità, navigazione e archivio. ABI v5 per scavo monotono e
+controllato. Verifiche native e Wasm su bilancio, ostacoli e nuova quiete,
+più browser per nickname, classifica, navigazione e gioco offline.

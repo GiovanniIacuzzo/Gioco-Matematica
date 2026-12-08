@@ -18,6 +18,9 @@ public:
     ~Simulation();
     [[nodiscard]] Status reset(const SimulationConfig& config) noexcept;
     [[nodiscard]] Status setSolid(int col, int row, bool solid) noexcept;
+    [[nodiscard]] Status setDiggable(int col, int row) noexcept;
+    [[nodiscard]] Status excavate(std::span<const std::uint32_t> cells) noexcept;
+    [[nodiscard]] std::uint32_t geometryRevision() const noexcept;
     [[nodiscard]] Status setScreen(int row, int left, int width, int travel, Real interval) noexcept;
     [[nodiscard]] int screenLeft() const noexcept;
     [[nodiscard]] Status seed(int left, int bottom, int right, int top) noexcept;

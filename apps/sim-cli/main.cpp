@@ -17,8 +17,10 @@ int main(int argc, char** argv) {
         std::cout << "{\"solverAvailable\":true,\"timeSeconds\":0}\n";
         return 0;
     }
-    if (flag != "--scenario" && flag != "--trace" && flag != "--campaign") {
-        std::cerr << "Usage: ruscello-sim --status | (--scenario | --trace | --campaign) < scenario.txt\n";
+    const bool live = flag == "--live";
+    const bool campaign = flag == "--campaign" || live;
+    if (flag != "--scenario" && flag != "--trace" && !campaign) {
+        std::cerr << "Usage: ruscello-sim --status | (--scenario | --trace | --campaign | --live) < scenario.txt\n";
         return 2;
     }
     SimulationConfig config;
@@ -35,11 +37,24 @@ int main(int argc, char** argv) {
     int left, bottom, right, top;
     if (!(std::cin >> left >> bottom >> right >> top) ||
         sim.seed(left,bottom,right,top) != Status::ok) return 2;
-    if (flag == "--campaign") {
+    if (campaign) {
         int row, x, width, travel;
         Real interval;
         if (!(std::cin >> row >> x >> width >> travel >> interval)) return 2;
         if (width && sim.setScreen(row,x,width,travel,interval) != Status::ok) return 2;
+    }
+    int editStep = -1;
+    std::vector<std::uint32_t> edits;
+    if (live) {
+        std::size_t count;
+        if (!(std::cin >> editStep >> count) || editStep < 0 || count > std::size_t(config.nx)*config.ny)
+            return 2;
+        for (std::size_t i = 0; i < count; ++i) {
+            std::uint32_t cell;
+            if (!(std::cin >> cell) || cell >= std::size_t(config.nx)*config.ny ||
+                sim.setDiggable(int(cell % config.nx), int(cell / config.nx)) != Status::ok) return 2;
+            edits.push_back(cell);
+        }
     }
     std::vector<Bounds2> bounds(static_cast<std::size_t>(regions));
     for (auto& b : bounds)
@@ -50,6 +65,7 @@ int main(int argc, char** argv) {
     Real physicsMs = 0;
     Real maxDivergence = 0;
     for (int i = 0; i < steps; ++i) {
+        if (i == editStep && sim.excavate(edits) != Status::ok) return 1;
         const auto start = Clock::now();
         if (const auto status = sim.advance(config.fixed_dt_s); status != Status::ok) {
             std::cerr << "Step " << i << " failed (" << int(status) << ")\n";
@@ -61,7 +77,7 @@ int main(int argc, char** argv) {
             areas[j] = sim.area(bounds[j]);
             peaks[j] = std::max(peaks[j],areas[j]);
         }
-        if (flag == "--campaign") {
+        if (campaign) {
             auto row = areas;
             row.push_back(sim.diagnostics().rms_speed_m_s);
             row.push_back(sim.diagnostics().max_speed_m_s);
@@ -85,7 +101,7 @@ int main(int argc, char** argv) {
     for (std::size_t i = 0; i < peaks.size(); ++i)
         std::cout << (i ? "," : "") << peaks[i];
     std::cout << "]";
-    if (flag == "--trace" || flag == "--campaign") {
+    if (flag == "--trace" || campaign) {
         std::cout << ",\"trace\":[";
         for (std::size_t i = 0; i < trace.size(); ++i) {
             std::cout << (i ? ",[" : "[");

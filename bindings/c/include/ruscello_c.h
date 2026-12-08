@@ -12,7 +12,7 @@ typedef enum ruscello_status {
 } ruscello_status;
 /* Creation owns one handle. Destroy exactly once; NULL is accepted by destroy.
  * Handles are not thread-safe. Invalid non-NULL/dangling pointers are caller errors.
- * No C++ exception crosses this ABI. API version 4. */
+ * No C++ exception crosses this ABI. API version 5. */
 uint32_t ruscello_api_version(void);
 ruscello_status ruscello_create(ruscello_handle** out_handle);
 void ruscello_destroy(ruscello_handle* handle);
@@ -23,6 +23,10 @@ ruscello_status ruscello_advance(ruscello_handle* handle, double requested_dt_s)
 double ruscello_time_seconds(const ruscello_handle* handle);
 int ruscello_solver_available(const ruscello_handle* handle);
 ruscello_status ruscello_set_solid(ruscello_handle* h, int32_t x, int32_t y, int solid);
+ruscello_status ruscello_set_diggable(ruscello_handle* h, int32_t x, int32_t y);
+/* Atomically remove marked terrain by row-major index. Repeating an edit is harmless. */
+ruscello_status ruscello_excavate(ruscello_handle* h, const uint32_t* indices, uint32_t count);
+uint32_t ruscello_geometry_revision(const ruscello_handle* h);
 /* Seed a half-open rectangle of cells. A reset accepts one successful seed. */
 ruscello_status ruscello_seed(ruscello_handle* h, int32_t left, int32_t bottom,
                              int32_t right, int32_t top);

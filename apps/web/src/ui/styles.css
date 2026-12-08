@@ -60,3 +60,15 @@ progress, input[type="range"] { width: clamp(65px, 10vw, 135px); accent-color: #
   button { padding: 7px 10px; font-size: .87rem; }
   #reveal { width: min(100%, 430px); }
 }
+
+#player-dialog { color: #183c36; background: #f6f3e9; border: 0; border-radius: 20px; padding: 22px; max-width: min(390px, calc(100vw - 30px)); }
+#player-dialog::backdrop { background: #15352fc0; }
+#player-form { display: grid; gap: 12px; }
+#player-form h2 { font: 700 1.65rem Georgia, serif; margin: 0; }
+#player-form label { display: flex; align-items: center; gap: 8px; }
+#nickname { min-width: 0; width: 100%; padding: 7px; border: 1px solid #789880; border-radius: 6px; font: inherit; }
+#change-player { justify-self: start; }
+#local-results { font-size: .86rem; }
+#local-results summary { cursor: pointer; font-weight: 650; }
+#local-results ul { margin: 6px 0; padding-left: 18px; }
+#local-results button { font-size: .8rem; }

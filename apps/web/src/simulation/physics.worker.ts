@@ -1,5 +1,5 @@
 import { Engine } from '../../../../bindings/typescript/engine';
-import { Attempt, digStroke, dt, eachCell, metres } from '../game/session';
+import { Attempt, dt, eachCell, inside, metres } from '../game/session';
 import type { Level } from '../game/session';
 import type { EngineRequest, EngineResponse, Snapshot } from './protocol';
 
@@ -11,22 +11,29 @@ const scope = globalThis as unknown as {
 let engine: Engine | undefined;
 let level: Level;
 let attempt = new Attempt();
+let currentSession = -1;
 
 function reset(e: Engine) {
   e.reset(level.domain, dt);
   const fill = (x: number, y: number) => e.solid(x, y, true);
   level.terrain.forEach(rect => eachCell(rect, fill));
-  eachCell(level.diggable, fill);
   eachCell(level.dam, fill);
+  eachCell(level.diggable, (x, y) => {
+    if (!inside(level.dam,x,y) && !level.terrain.some(rect => inside(rect,x,y))) e.diggable(x,y);
+  });
   e.seed(level.initialWater);
   if (level.screen) e.screen(level.screen);
   attempt = new Attempt();
 }
 
-scope.onmessage = async ({ data: { id, command } }) => {
+scope.onmessage = async ({ data: { id, session, command } }) => {
   const received = performance.now();
   let physicsMs = 0;
   try {
+    const resetting = command.type === 'init' || command.type === 'reset';
+    if (resetting ? session <= currentSession : session !== currentSession)
+      throw new Error('Richiesta di un tentativo precedente.');
+    if (resetting) currentSession = session;
     if (command.type === 'init') {
       engine = await Engine.load(command.moduleUrl);
       level = command.level;
@@ -35,15 +42,14 @@ scope.onmessage = async ({ data: { id, command } }) => {
     const e = engine;
     if (!e) throw new Error('Il motore non è stato caricato.');
     if (command.type === 'reset') { level = command.level; reset(e); }
-    if (command.type === 'dig' && attempt.phase === 'planning') {
-      for (const {path, radius} of command.strokes)
-        digStroke(level, path, (x, y) => e.solid(x, y, false), radius);
-    }
+    if ('cells' in command && (attempt.phase === 'planning' || attempt.phase === 'running') &&
+        e.excavate(command.cells)) attempt.terrainChanged(e.time());
     if (command.type === 'open' && attempt.phase === 'planning') {
       eachCell(level.dam, (x, y) => e.solid(x, y, false));
       attempt.open();
     }
     if (command.type === 'finish') attempt.finish(level);
+    if (command.type === 'settle' && attempt.quietReady) attempt.finish(level, 'quiet');
     const d = level.domain;
     if (command.type === 'tick') {
       const zones = level.collectibles.map(item => metres(d, item.region));
@@ -53,7 +59,7 @@ scope.onmessage = async ({ data: { id, command } }) => {
         e.step(dt);
         physicsMs += performance.now() - start;
         attempt.observe(e.time(), e.area(target), zones.map(r => e.area(r) > 0),
-          e.rmsSpeed(), e.maxSpeed(), level);
+          e.rmsSpeed(), e.maxSpeed(), level, true);
       }
     }
     const start = performance.now();
@@ -64,14 +70,14 @@ scope.onmessage = async ({ data: { id, command } }) => {
     const finished = phase === 'won' || phase === 'lost';
     const cellArea = d.widthM / d.nx * (d.heightM / d.ny);
     const snapshot: Snapshot = { soil, markers, phase, collected, pond, peakPond, time: e.time(),
-      completion, screenLeft: e.screenLeft(), speedRms: e.rmsSpeed(), speedMax: e.maxSpeed(),
+      completion, quietReady: attempt.quietReady, geometryRevision: e.geometryRevision(), screenLeft: e.screenLeft(), speedRms: e.rmsSpeed(), speedMax: e.maxSpeed(),
       divergence: e.divergence(), physicsMs, copyMs, workerMs: 0,
       markerArea: finished ? e.area([0, 0, d.widthM, d.heightM]) : Number.NaN,
       occupiedArea: finished ? e.occupiedCells(d.nx * d.ny) * cellArea : Number.NaN };
     snapshot.workerMs = performance.now() - received;
-    scope.postMessage({id, snapshot}, [soil.buffer, markers.buffer]);
+    scope.postMessage({id, session, snapshot}, [soil.buffer, markers.buffer]);
   } catch (error) {
-    scope.postMessage({id, error: command.type === 'init'
+    scope.postMessage({id, session, error: command.type === 'init'
       ? 'Motore non disponibile o incompleto. Ricarica con la connessione attiva oppure avvia il gioco con npm run dev:game.'
       : error instanceof Error ? error.message : 'Errore della simulazione.'});
   }

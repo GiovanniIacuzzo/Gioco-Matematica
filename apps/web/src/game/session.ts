@@ -47,16 +47,21 @@ export class Attempt {
   pond = 0;
   peakPond = 0;
   quiet = 0;
+  private editedAt = -Infinity;
+
+  get quietReady() { return this.quiet >= quietSeconds; }
+
+  terrainChanged(time: number) { this.editedAt = time; this.quiet = 0; }
 
   open() { if (this.phase === 'planning') this.phase = 'running'; }
 
-  observe(time: number, pond: number, items: boolean[], rms: number, maximum: number, level: Level) {
+  observe(time: number, pond: number, items: boolean[], rms: number, maximum: number, level: Level, deferQuiet = false) {
     if (this.phase !== 'running') return;
     this.pond = pond;
     this.peakPond = Math.max(this.peakPond, pond);
     this.collected = this.collected.map((got, i) => got || !!items[i]);
-    this.quiet = !level.screen && time >= 2 && rms < quietRms && maximum < quietMax ? this.quiet + dt : 0;
-    if (this.quiet >= quietSeconds) this.finish(level, 'quiet');
+    this.quiet = !level.screen && time >= 2 && time - this.editedAt >= 0.6 && rms < quietRms && maximum < quietMax ? this.quiet + dt : 0;
+    if (!deferQuiet && this.quietReady) this.finish(level, 'quiet');
   }
 
   finish(level: Level, reason: 'manual' | 'quiet' = 'manual') {

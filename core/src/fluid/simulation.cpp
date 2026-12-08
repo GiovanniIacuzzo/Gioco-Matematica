@@ -11,8 +11,10 @@ struct Simulation::State {
     SimulationConfig config;
     detail::MacGrid grid;
     std::vector<detail::Particle> particles;
+    std::vector<unsigned char> diggable;
+    std::uint32_t geometryRevision{0};
 
-    explicit State(const SimulationConfig& c) : config(c), grid(c) {}
+    explicit State(const SimulationConfig& c) : config(c), grid(c), diggable(grid.solid.size()) {}
 
     void classifyLiquid() {
         std::fill(grid.wet.begin(), grid.wet.end(), 0);
@@ -44,8 +46,47 @@ Status Simulation::setSolid(int col, int row, bool solid) noexcept {
     auto& grid = state_->grid;
     const int index = grid.cell(col,row);
     if (index < 0 || (solid && grid.liquid(col,row))) return Status::invalid_argument;
-    grid.solid[std::size_t(index)] = solid;
+    if (grid.solid[std::size_t(index)] != solid) {
+        grid.solid[std::size_t(index)] = solid;
+        state_->diggable[std::size_t(index)] = 0;
+        ++state_->geometryRevision;
+    }
     return Status::ok;
+}
+
+Status Simulation::setDiggable(int col, int row) noexcept {
+    if (!state_ || diagnostics_.completed_steps > 0) return Status::invalid_state;
+    const auto index = state_->grid.cell(col,row);
+    if (index < 0 || state_->grid.wall(col,row) || state_->grid.liquid(col,row))
+        return Status::invalid_argument;
+    state_->diggable[std::size_t(index)] = 1;
+    state_->grid.solid[std::size_t(index)] = 1;
+    ++state_->geometryRevision;
+    return Status::ok;
+}
+
+Status Simulation::excavate(std::span<const std::uint32_t> cells) noexcept {
+    if (!state_) return Status::invalid_state;
+    auto& grid = state_->grid;
+    for (const auto i : cells)
+        if (i >= state_->diggable.size() || !state_->diggable[i]) return Status::invalid_argument;
+    bool changed = false;
+    for (const auto i : cells) {
+        if (!grid.solid[i]) continue;
+        grid.solid[i] = 0;
+        grid.wet[i] = 0;
+        grid.pressure[i] = 0;
+        changed = true;
+    }
+    if (changed) {
+        grid.classifyFaces();
+        ++state_->geometryRevision;
+    }
+    return Status::ok;
+}
+
+std::uint32_t Simulation::geometryRevision() const noexcept {
+    return state_ ? state_->geometryRevision : 0;
 }
 
 Status Simulation::setScreen(int row, int left, int width, int travel, Real interval) noexcept {
@@ -66,7 +107,8 @@ int Simulation::screenLeft() const noexcept {
 Status Simulation::seed(int left, int bottom, int right, int top) noexcept {
     if (!state_ || !state_->particles.empty() || diagnostics_.completed_steps > 0)
         return Status::invalid_state;
-    auto& [config, grid, particles] = *state_;
+    auto& grid = state_->grid;
+    auto& particles = state_->particles;
     if (left < 0 || bottom < 0 || right > grid.nx || top > grid.ny ||
         right <= left || top <= bottom) return Status::invalid_argument;
     for (int y = bottom; y < top; ++y)
@@ -88,7 +130,9 @@ Status Simulation::seed(int left, int bottom, int right, int top) noexcept {
 
 Status Simulation::advance(Real dt) noexcept {
     if (!state_) return Status::invalid_state;
-    auto& [config, grid, particles] = *state_;
+    const auto& config = state_->config;
+    auto& grid = state_->grid;
+    auto& particles = state_->particles;
     if (!std::isfinite(dt) || dt <= 0 || dt > config.fixed_dt_s)
         return Status::invalid_argument;
     if (particles.empty()) return Status::invalid_state;
