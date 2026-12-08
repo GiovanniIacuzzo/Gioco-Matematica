@@ -43,11 +43,11 @@ console.log(engine, browser.version());
 const context = await browser.newContext({hasTouch: true, viewport: {width: 1280, height: 900}});
 await context.addInitScript(() => {
   // Observe real Web Audio nodes without replacing the graph or its output.
-  const log = window.audioLog = {runs: 0, stops: 0, targets: [], resumed: false, masterValue: null};
+  const log = window.audioLog = {runs: 0, stops: 0, targets: [], textures: [], resumed: false, masterValue: null};
   const source = AudioBufferSourceNode.prototype;
   const start = source.start;
   const stop = source.stop;
-  source.start = function (...args) { start.apply(this, args); log.runs++; };
+  source.start = function (...args) { start.apply(this, args); log.runs++; log.textures.push(this.buffer?.duration); };
   source.stop = function (...args) { stop.apply(this, args); log.stops++; };
   const gain = AudioParam.prototype;
   const target = gain.setTargetAtTime;
@@ -104,11 +104,13 @@ try {
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.locator('#open').click();
   await page.waitForFunction(() => audioLog.resumed && audioLog.runs === 2);
+  assert.deepEqual(await page.evaluate(() => audioLog.textures), [19,13]);
   await page.locator('#volume').fill('80');
   await page.waitForFunction(() => audioLog.targets.includes(.8));
   await page.locator('#mute').click();
   await page.waitForFunction(() => audioLog.masterValue === 0);
   await phase(page, 'incompleti');
+  assert.ok(await page.evaluate(() => audioLog.targets.includes(0)));
   assert.equal(await page.evaluate(() => audioLog.stops), 2);
   await page.locator('#restart').click();
   await ready(page);
@@ -139,6 +141,7 @@ try {
   assert.equal(await page.locator('#objects').textContent(), 'Oggetti 3 / 3');
   assert.ok(await page.locator('#reveal').isVisible());
   assert.equal(await page.evaluate(() => audioLog.runs), 2);
+  assert.ok(await page.evaluate(() => audioLog.targets.some(value => value > .02 && value <= .42)));
   await page.locator('#restart').tap();
   await ready(page);
   assert.ok(await page.locator('#reveal').isHidden());

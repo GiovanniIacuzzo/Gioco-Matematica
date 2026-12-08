@@ -13,6 +13,7 @@ import { PhysicsClient } from '../simulation/client';
 import type { Command, Snapshot } from '../simulation/protocol';
 import { createView } from '../ui/view';
 
+const uiOnly = import.meta.env.VITE_RUSCELLO_UI_ONLY === '1';
 const storage = browserStorage();
 const preferences = loadPreferences(storage);
 const player = new Player(preferences, storage);
@@ -64,7 +65,7 @@ function syncControls() {
   view.previous.disabled = !ready || !campaign.hasPrevious;
   view.next.hidden = !ready || snapshot?.phase !== 'won' || !campaign.hasNext;
   view.next.disabled = view.next.hidden;
-  view.button('change-player').disabled = !!action || view.dialog.open;
+  view.button('change-player').disabled = uiOnly || !!action || view.dialog.open;
 }
 
 function record(outcome: Result['outcome'], reason: Result['reason']) {
@@ -262,7 +263,7 @@ function frame(now: number) {
 
 view.standings(levels,archive);
 paint();
-if (import.meta.env.VITE_RUSCELLO_UI_ONLY === '1')
+if (uiOnly)
   view.get('status').textContent = 'Anteprima dell’interfaccia. Avvia il gioco con npm run dev:game.';
 else if (player.nickname) action = 'reset';
 else askPlayer();
