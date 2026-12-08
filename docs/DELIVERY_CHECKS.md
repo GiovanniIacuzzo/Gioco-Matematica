@@ -397,3 +397,18 @@ Sono misure di un runner condiviso, non confronti di prestazione tra
 browser né misure su Mac. Safari reale, ascolto con altoparlanti e prova
 su telefono non sono stati eseguiti. La prova manuale è descritta in
 [`development/school-demo.md`](development/school-demo.md).
+
+## Aggiornamento campagna 0.4
+
+La revisione corrente aumenta a tre i contorni mobili e aggiunge sessione
+di squadra e servizio JSON locale. I risultati numerici e la calibrazione
+sono in `PROGRESS.md` e `mathematics/sliding-screen.md`.
+
+- Eseguiti localmente: typecheck, CTest nativo 3/3, validazione contenuti,
+  scenari nativi e Wasm con ABI v6 e confronto per ogni livello/scenario.
+- Test unitari del contratto sessione e scrittura atomica eseguiti. I quattro
+  test HTTP sono saltati qui perché il sandbox nega bind loopback; devono
+  risultare attivi nella CI.
+- Build del frontend e partita browser di questa revisione devono essere
+  verificate sullo SHA corrente dalla CI. Non vengono attribuiti a questa
+  revisione i precedenti risultati browser/PWA.

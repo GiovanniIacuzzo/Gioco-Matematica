@@ -89,19 +89,52 @@ std::uint32_t Simulation::geometryRevision() const noexcept {
     return state_ ? state_->geometryRevision : 0;
 }
 
-Status Simulation::setScreen(int row, int left, int width, int travel, Real interval) noexcept {
+Status Simulation::setMovingBarrier(std::uint32_t id, int row, int left, int width,
+                                    int travel, Real interval, int phaseSteps) noexcept {
     if (!state_ || diagnostics_.completed_steps > 0) return Status::invalid_state;
+    constexpr std::size_t maximumBarriers = 8;
     auto& g = state_->grid;
-    if (row <= 0 || row >= g.ny || left < 0 || left >= g.nx ||
-        width <= 0 || width > g.nx - left || travel <= 0 || travel > g.nx - left - width ||
-        !std::isfinite(interval) || interval < state_->config.fixed_dt_s)
+    if (id == 0 || g.movingBarriers.size() >= maximumBarriers ||
+        ( !g.movingBarriers.empty() && id <= g.movingBarriers.back().id) ||
+        row <= 1 || row >= g.ny - 1 || left <= 0 || width <= 0 || travel <= 0 ||
+        left + travel + width >= g.nx - 1 ||
+        !std::isfinite(interval) || interval < state_->config.fixed_dt_s ||
+        phaseSteps < 0 || phaseSteps >= 2 * travel)
         return Status::invalid_argument;
-    g.screen = {row, left, width, travel, left, interval};
+
+    for (const auto& other : g.movingBarriers) {
+        if (other.row != row) continue;
+        const int a0 = left, a1 = left + travel + width;
+        const int b0 = other.initial, b1 = other.initial + other.travel + other.width;
+        if (a0 < b1 && b0 < a1) return Status::invalid_argument;
+    }
+    // A prescribed barrier may share the editable earth layer: that is how a
+    // player can excavate a crossing. It cannot be embedded in permanent rock.
+    for (int x = left; x < left + travel + width; ++x) {
+        for (const int y : {row - 1, row}) {
+            const auto cell = g.cell(x,y);
+            if (cell < 0) return Status::invalid_argument;
+            const auto i = std::size_t(cell);
+            if (g.solid[i] && !state_->diggable[i]) return Status::invalid_argument;
+        }
+    }
+    try {
+        g.movingBarriers.push_back({id,row,left,width,travel,phaseSteps,left,interval});
+    } catch (...) {
+        return Status::internal_error;
+    }
+    ++state_->geometryRevision;
     return Status::ok;
 }
 
-int Simulation::screenLeft() const noexcept {
-    return state_ && state_->grid.screen.width ? state_->grid.screen.left : -1;
+std::size_t Simulation::movingBarrierCount() const noexcept {
+    return state_ ? state_->grid.movingBarriers.size() : 0;
+}
+
+MovingBarrierState Simulation::movingBarrier(std::size_t index) const noexcept {
+    if (!state_ || index >= state_->grid.movingBarriers.size()) return {};
+    const auto& barrier = state_->grid.movingBarriers[index];
+    return {barrier.id,barrier.row,barrier.left,barrier.width};
 }
 
 Status Simulation::seed(int left, int bottom, int right, int top) noexcept {
@@ -136,7 +169,7 @@ Status Simulation::advance(Real dt) noexcept {
     if (!std::isfinite(dt) || dt <= 0 || dt > config.fixed_dt_s)
         return Status::invalid_argument;
     if (particles.empty()) return Status::invalid_state;
-    grid.screen.update(diagnostics_.time_s);
+    grid.updateBarriers(diagnostics_.time_s);
     grid.classifyFaces();
     detail::deposit(grid, particles, {dt*config.gravity_m_s2.x, dt*config.gravity_m_s2.y});
     Real divergence = 0;
@@ -151,6 +184,7 @@ Status Simulation::advance(Real dt) noexcept {
     state_->classifyLiquid();
     diagnostics_.time_s += dt;
     ++diagnostics_.completed_steps;
+    if (grid.updateBarriers(diagnostics_.time_s)) ++state_->geometryRevision;
     diagnostics_.max_divergence_s_inv = divergence;
     Real sum = 0, maximum = 0;
     for (const auto& p : particles) {

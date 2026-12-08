@@ -1,5 +1,27 @@
 # Avanzamento
 
+## Squadra e salvataggio file locali
+
+- Stato iniziale della sessione: branch locale `main`, workspace senza
+  modifiche, HEAD locale `ff9d440`; il riferimento remoto GitHub `main` è
+  `c5e8a18c8e059759dfdc3ce263758d9f104c4fcf`. I file locali rappresentano
+  lo stesso prodotto già pubblicato; `origin` punta alla copia Desktop
+  (non viene usato per il push), la pubblicazione precedente usa il remoto
+  GitHub e aggiornamenti compare-and-swap tramite API. Nessuna modifica
+  preesistente trovata da sovrascrivere.
+- Piano per la nuova iterazione registrato in `IMPLEMENTATION_PLAN.md`.
+- Modello esistente osservato: C++ ABI v5, una sola paratia mobile; ogni
+  livello inizia con lo stesso rettangolo 14×8 celle. Con griglia 36×64 e
+  dominio 4,5×8 m, una cella pesa 0,015625 m² e l'area iniziale nominale
+  è 1,75 m². Da confermare con `Engine.area` reale per ciascun livello.
+- `session.ts` assegna 70 punti all'acqua in `floor(70*min(1, peak/1m²))`
+  e 10 a oggetto. Risultati correnti sono record singoli nella localStorage,
+  non sessioni multi-livello. Mancano ancora `results/`, servizio Node e
+  schema di sessione squadra.
+- Prossimo: verificare core/API e schema della paratia mobile; poi misurare
+  con il CLI l'area rappresentata, il peso dei marcatori e le portate di
+  soluzioni/controlli prima di scegliere nuove geometrie o soglie.
+
 - Origine locale pulita su main, commit 8ddb5c9. Il workspace assegnato era vuoto. Copia di lavoro creata con git clone locale senza hardlink perché l'originale sul Desktop è fuori dal workspace scrivibile.
 - Letti AGENTS, README, stato, roadmap, consegna, architettura e specifiche matematiche. Confermati i segnaposto numerici e l'assenza del solutore.
 - Prossimo passo: riprodurre le build e verificare la disponibilità di Emscripten.
@@ -197,3 +219,55 @@
   stessi test, ha invece il workflow completo 48066470289 riuscito.
 - Prossime verifiche manuali sul Mac: ascolto con altoparlanti, Safari
   reale e prova su telefono. La procedura è in `development/school-demo.md`.
+
+## Sessione squadra e calibrazione 0.4 — 2026-12-08
+
+- Branch locale `main`, worktree iniziale pulito e uguale al remoto prima
+  dell'intervento. Nessun file `results/` preesistente è stato toccato.
+- Il core ora espone ABI v6 e una lista di ostacoli mobili con ID. Il terzo
+  livello usa tre segmenti con ritmi 0,40/0,75/0,40 s e fasi 5/3/11;
+  pressione, trasporto e rendering consumano la stessa geometria.
+- Acqua iniziale misurata dal core: 312 marcatori × 0,00390625 m² =
+  1,21875 m² per livello. Soglia bacino 1 m². Il punteggio usa il floor
+  dell'acqua e non premia arrotondamenti. Il controllo totale del terreno
+  non supera 54/100 in nessun livello.
+- Scenari CLI, a passo 1/120 s per 6 s: L1 canale 100, variante 100,
+  tracciato imperfetto 20, errato 0, rimozione totale 52. L2 deviazione 100,
+  varco interno 97, percorso L1 10, errato 0, totale 35. L3 percorso
+  riproducibile 100 a 1,05859375 m²; alternativo 97 a 0,9609375 m²;
+  errato 0; totale 54. Senza paratie lo stesso alternativo raggiunge
+  100 a 1,06640625 m²: la traiettoria mobile cambia quindi il risultato
+  di 3 punti e circa 0,10547 m² in questo caso.
+- Prova di scavo live L1: 104 celle applicate al confine del passo 115
+  (0,95833 s simulati); il tracciato raggiunge 1,0625 m² e vince. Il conteggio
+  globale pesato resta costante.
+- Implementati session ID UUID separati dal nickname, storico tentativi,
+  migliore risultato per livello, totale su 300, progressione parziale,
+  finalizzazione una sola volta e recupero dei tentativi interrotti come
+  abbandonati. Le spiegazioni finali ora differiscono per livello e usano
+  le misure del core.
+- Aggiunti schema sessione v1, fixture sintetica e server Node locale. Il
+  server accetta solo loopback/origini previste, usa ID UUID per i nomi,
+  valida i punteggi, scrive con file temporaneo + rename e rifiuta modifiche
+  a revisioni finalizzate. `npm run dev:game` e `npm run preview:game`
+  avviano sia l'app sia il servizio; `results/` è ignorata da Git.
+- Verifiche locali: typecheck riuscito; CTest nativo 3/3; validazione livelli
+  3/3; 19 test contrattuali riusciti. Quattro test HTTP sono saltati perché
+  il sandbox non consente `listen(127.0.0.1)`; il job CI esegue questi stessi
+  test HTTP e il browser per confermare la scrittura effettiva.
+- Build Wasm con Emscripten 4.0.10 e confronto nativo/Wasm completati su tutti
+  gli scenari, con tolleranza massima un'area marcatore e misure velocità/
+  divergenza; nessuna discrepanza di outcome. Il primo comando ha fallito
+  perché la cache SDK preinstallata è fuori dall'area scrivibile. Riuscito
+  usando EM_CACHE="$PWD/build/emscripten-cache" npm run build:wasm.
+- Non ancora collaudati qui browser, PWA e API HTTP end-to-end: il sandbox
+  impedisce l'ascolto loopback. Prossimo passo: completare build web e test
+  locali senza rete, commit locale, push fast-forward su `main`, quindi
+  controllare CI sullo SHA esatto e correggere eventuali regressioni.
+
+### Riepilogo pre-push
+
+- `npm ci --ignore-scripts --offline` riuscito dall'hash cache; npm ha riportato 0 vulnerabilità con i metadati disponibili. La richiesta separata `npm audit --json` non ha raggiunto il registro (`ENOTFOUND registry.npmjs.org`), quindi l'audit remoto resta da ripetere.
+- Riconfermati typecheck, bundle web, CTest 3/3, validazione contenuti e 19 scenari di integrazione sia nativi sia sul modulo Wasm ABI v6 presente nel workspace; risultati e misure corrispondono.
+- La shell corrente non trova `emcc`/`emcmake`: un nuovo `npm run build:wasm` termina correttamente con istruzioni di attivazione. La CI esegue un'installazione pulita di Emscripten 4.0.10 e ricostruisce il modulo prima dell'E2E.
+- I quattro test HTTP locali sono saltati per `listen(127.0.0.1): EPERM`; browser, scrittura end-to-end in cartella temporanea e aggiornamento PWA vanno confermati dalla CI sul commit pubblicato.

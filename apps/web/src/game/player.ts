@@ -1,5 +1,6 @@
 import { normalizeNickname, savePreferences } from '../persistence/preferences';
 import type { Preferences } from '../persistence/preferences';
+import {randomUuid} from './ids.ts';
 
 export class Player {
   nickname?: string;
@@ -18,6 +19,6 @@ export class Player {
 
   newIdentity() {
     if (!this.nickname) throw new Error('Nickname richiesto.');
-    return {id: globalThis.crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, nickname: this.nickname};
+    return {id: randomUuid(), nickname: this.nickname};
   }
 }

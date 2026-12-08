@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "stone-switchback",
+  "levelVersion": "1.2.0",
   "status": "playable",
   "domain": {
     "widthM": 4.5,
@@ -103,8 +104,8 @@
   "initialWater": [
     8,
     54,
-    22,
-    62
+    21,
+    60
   ],
   "collectibles": [
     {
@@ -148,5 +149,6 @@
     "title": "Tra le rocce",
     "theme": "woodland",
     "hint": "Scegli da quale lato aggirare le rocce."
-  }
+  },
+  "movingObstacles": []
 }

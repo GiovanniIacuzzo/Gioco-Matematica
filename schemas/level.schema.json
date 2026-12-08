@@ -6,6 +6,7 @@
   "required": [
     "schemaVersion",
     "id",
+    "levelVersion",
     "status",
     "domain",
     "terrain",
@@ -14,15 +15,20 @@
     "initialWater",
     "collectibles",
     "target",
-    "presentation"
+    "presentation",
+    "movingObstacles"
   ],
   "properties": {
     "schemaVersion": {
-      "const": 2
+      "const": 3
     },
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9-]+$"
+    },
+    "levelVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     },
     "status": {
       "const": "playable"
@@ -133,36 +139,21 @@
         }
       }
     },
-    "screen": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "row",
-        "left",
-        "width",
-        "travel",
-        "interval"
-      ],
-      "properties": {
-        "row": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "left": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "width": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "travel": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "interval": {
-          "type": "number",
-          "minimum": 0.008333333333333333
+    "movingObstacles": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "row", "left", "width", "travel", "interval", "phaseSteps"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+          "row": {"type": "integer", "minimum": 2},
+          "left": {"type": "integer", "minimum": 1},
+          "width": {"type": "integer", "minimum": 1},
+          "travel": {"type": "integer", "minimum": 1},
+          "interval": {"type": "number", "minimum": 0.008333333333333333},
+          "phaseSteps": {"type": "integer", "minimum": 0}
         }
       }
     }

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -48,16 +48,30 @@ function buildWasm() {
   run('python3', ['tools/build/copy_wasm.py']);
 }
 
+function runGameServer(viteMode) {
+  const service = spawn(process.execPath,['tools/results/service.mjs'],{stdio:'inherit',env:process.env});
+  const viteArgs = ['node_modules/vite/bin/vite.js',...(viteMode?[viteMode]:[]),'--config','apps/web/vite.config.ts',
+    '--host','127.0.0.1','--strictPort', ...(viteMode==='preview'?['--port','4173']:['--port','5173']), ...process.argv.slice(3)];
+  const vite = spawn(process.execPath,viteArgs,{stdio:'inherit',env:{...process.env,VITE_RUSCELLO_UI_ONLY:'0'}});
+  const stop = () => {service.kill('SIGTERM');vite.kill('SIGTERM');};
+  process.once('SIGINT',stop); process.once('SIGTERM',stop);
+  service.once('error',error=>{console.error(`Results service: ${error.message}`);vite.kill('SIGTERM');});
+  service.once('exit',code=>{if(code!==null&&code!==0){console.error(`Results service exited (${code}).`);vite.kill('SIGTERM');}});
+  vite.once('exit',code=>{service.kill('SIGTERM');process.exitCode=code??1;});
+}
+
 try {
   if (mode === 'doctor') process.exitCode = doctor() ? 0 : 1;
   else {
     if (!supportedNode) throw new Error(`Serve Node 24. Esegui nvm install && nvm use (${requiredNode}).`);
     if (mode === 'wasm' || mode === 'game') buildWasm();
-    if (mode === 'game' || mode === 'ui') {
+    if (mode === 'game') runGameServer('');
+    else if (mode === 'preview') runGameServer('preview');
+    else if (mode === 'ui') {
       run(process.execPath, ['node_modules/vite/bin/vite.js', '--config', 'apps/web/vite.config.ts',
         '--host', '127.0.0.1', ...process.argv.slice(3)],
         {...process.env, VITE_RUSCELLO_UI_ONLY: mode === 'ui' ? '1' : '0'});
-    } else if (mode !== 'wasm') throw new Error('Usa doctor, wasm o game.');
+    } else if (mode !== 'wasm') throw new Error('Usa doctor, wasm, game, preview o ui.');
   }
 } catch (error) {
   console.error(error.message);

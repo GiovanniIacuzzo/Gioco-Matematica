@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { crossesScreen, visibleNeighbor } from '../../apps/web/src/rendering/liquid.ts';
+import { crossesBarrier, visibleNeighbor } from '../../apps/web/src/rendering/liquid.ts';
 import { Attempt, digStroke, dt, minimumShovelM, outcome, score, shovelRadiusM } from '../../apps/web/src/game/session.ts';
 
 test('level declares one compact course and three opportunities for collection', () => {
   const level = JSON.parse(readFileSync('content/levels/01-first-stream.json', 'utf8'));
-  assert.equal(level.schemaVersion, 2);
+  assert.equal(level.schemaVersion, 3);
   assert.equal(level.status, 'playable');
   assert.equal(level.collectibles.length, 3);
   assert.ok(level.target.areaM2 > 0);
@@ -42,7 +42,7 @@ test('score counts peak retention once and ignores elapsed time', () => {
   assert.equal(outcome(1, 1, [true,true,false]), 'lost');
 });
 
-test('quiet requires persistence, detects a fast minority and excludes periodically moving screens', () => {
+test('quiet requires persistence, detects a fast minority and excludes moving barriers', () => {
   const attempt = new Attempt();
   attempt.open();
   for (let i=0; i<200; i++) attempt.observe(i*dt, 1, [true,true,true], 0, 0, first);
@@ -54,7 +54,7 @@ test('quiet requires persistence, detects a fast minority and excludes periodica
   assert.equal(attempt.completion, 'quiet');
   const periodic = new Attempt();
   periodic.open();
-  const level = {...first, screen:{row:10,left:1,width:3,travel:10,interval:2}};
+  const level = {...first, movingObstacles:[{id:1,row:10,left:1,width:3,travel:10,interval:2,phaseSteps:0}]};
   for (let i=0; i<1000; i++) periodic.observe(i*dt, 1, [true,true,true], 0, 0, level);
   assert.equal(periodic.phase, 'running');
   periodic.finish(level);
@@ -92,9 +92,10 @@ test('visual support is clipped by a solid wall and its corners', () => {
   assert.equal(visibleNeighbor(soil, 3, 0, 0, 0, 1), true);
 });
 
-test('visual interpolation and smoothing cannot connect through the mobile plate', () => {
+test('visual interpolation and smoothing cannot connect through multiple mobile plates', () => {
   const edge = {row: 10, left: 3, right: 7};
-  assert.ok(crossesScreen(edge, 5, 9.5, 5.3, 10.5));
-  assert.ok(!crossesScreen(edge, 8, 9.5, 8.3, 10.5));
-  assert.ok(!crossesScreen(edge, 5, 10.5, 5, 11));
+  assert.ok(crossesBarrier([edge], 5, 9.5, 5.3, 10.5));
+  assert.ok(!crossesBarrier([edge], 8, 9.5, 8.3, 10.5));
+  assert.ok(!crossesBarrier([edge], 5, 10.5, 5, 11));
+  assert.ok(crossesBarrier([edge,{row:14,left:1,right:3}],2,9,2,15));
 });

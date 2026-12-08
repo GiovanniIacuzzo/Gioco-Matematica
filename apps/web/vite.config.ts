@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { precache } from './service-worker.mjs';
@@ -12,10 +13,13 @@ export default defineConfig(({command}) => {
   if (productionEngine)
     for (const name of wasmNames) hash.update(createHash('sha256').update(readFileSync(resolve(publicWasm, name))).digest());
   const enginePath = productionEngine ? `wasm/${hash.digest('hex').slice(0, 20)}` : 'wasm';
+  const revision = process.env.GITHUB_SHA ?? execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
   return {
     root: 'apps/web',
     base: './',
-    define: { __RUSCELLO_ENGINE_PATH__: JSON.stringify(enginePath) },
+    define: { __RUSCELLO_ENGINE_PATH__: JSON.stringify(enginePath), 'import.meta.env.VITE_RUSCELLO_REVISION': JSON.stringify(revision) },
+    server: { proxy: {'/api/results': {target:'http://127.0.0.1:4174',changeOrigin:false}} },
+    preview: { proxy: {'/api/results': {target:'http://127.0.0.1:4174',changeOrigin:false}} },
     build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
     plugins: [{
       name: 'ruscello-offline',

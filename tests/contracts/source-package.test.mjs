@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 test('source archive keeps build tools and excludes generated wasm and builds', () => {
+  assert.match(readFileSync('tools/package_source.py','utf8'),/['\"]results['\"]/);
   const dir = mkdtempSync(join(tmpdir(), 'ruscello-package-'));
   try {
     const archive = join(dir, 'source.zip');

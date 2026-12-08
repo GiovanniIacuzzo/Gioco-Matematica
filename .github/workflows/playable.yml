@@ -36,15 +36,17 @@ jobs:
           RUSCELLO_OFFLINE: "1"
           RUSCELLO_URL: http://127.0.0.1:4173/
           RUSCELLO_CDP: http://127.0.0.1:9222
+          RUSCELLO_RESULTS_DIR: ${{ runner.temp }}/ruscello-results
         run: |
           npm run build
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/ruscello-vite.log" 2>&1 &
+          npm run preview:game > "$RUNNER_TEMP/ruscello-vite.log" 2>&1 &
           google-chrome --headless --disable-dev-shm-usage --no-sandbox --no-first-run \
             --user-data-dir="$RUNNER_TEMP/ruscello-chrome" --remote-debugging-port=9222 \
             --window-size=1280,950 about:blank > "$RUNNER_TEMP/ruscello-chrome.log" 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_CDP/json/version"
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_URL" > /dev/null
           node tests/e2e/browser.mjs
+          node --input-type=module -e 'import {readdir,readFile} from "node:fs/promises"; const p=process.env.RUNNER_TEMP+"/ruscello-results"; const f=(await readdir(p)).filter(x=>x.endsWith(".json")); const rows=await Promise.all(f.map(async n=>JSON.parse(await readFile(`${p}/${n}`)))); const done=rows.filter(r=>r.state==="completed"); if(done.length!==1||done[0].total!==300||done[0].levelScores.some(x=>x!==100)) throw Error(`bad saved team result: ${done.length} finalized files`); console.log(`Saved completed team ${done[0].sessionId} (${done[0].total}/300); ${rows.length} session files total`);'
 
       - name: Production update, audio and offline in Chromium and WebKit
         env:

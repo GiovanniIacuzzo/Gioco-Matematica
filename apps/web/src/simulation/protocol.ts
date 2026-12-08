@@ -17,13 +17,14 @@ export interface Snapshot {
   pond: number;
   peakPond: number;
   divergence: number;
-  screenLeft: number;
+  movingObstacles: Uint32Array<ArrayBuffer>;
   speedRms: number;
   speedMax: number;
   quietReady: boolean;
   geometryRevision: number;
   completion?: 'quiet' | 'manual';
   markerArea: number;
+  initialArea: number;
   occupiedArea: number;
   physicsMs: number;
   copyMs: number;

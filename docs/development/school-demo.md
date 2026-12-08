@@ -1,4 +1,4 @@
-# Provare school-demo su Mac
+# Provare main su Mac
 
 ## Una sola volta
 
@@ -6,8 +6,8 @@ Apri Terminale e clona in una cartella nuova accanto alla copia esistente.
 
 ```sh
 cd "$HOME/Desktop/Progetti"
-git clone --branch school-demo --single-branch https://github.com/GiovanniIacuzzo/Gioco-Matematica.git Gioco-Matematica-school-demo
-cd Gioco-Matematica-school-demo
+git clone --branch main --single-branch https://github.com/GiovanniIacuzzo/Gioco-Matematica.git Gioco-Matematica-demo
+cd Gioco-Matematica-demo
 git rev-parse HEAD
 source "$HOME/.nvm/nvm.sh"
 nvm install
@@ -31,7 +31,7 @@ e CMake con `brew install cmake` se usi Homebrew.
 ## A ogni avvio
 
 ```sh
-cd "$HOME/Desktop/Progetti/Gioco-Matematica-school-demo"
+cd "$HOME/Desktop/Progetti/Gioco-Matematica-demo"
 source "$HOME/.nvm/nvm.sh"
 nvm use
 source "$HOME/emsdk/emsdk_env.sh"
@@ -42,14 +42,14 @@ npm run dev:game
 
 Apri l'indirizzo stampato nel terminale. Per riprodurre una revisione
 specifica nella nuova copia, puoi fare `git switch --detach SHA_COMPLETO`
-prima di `npm ci`. Per tornare al ramo usa `git switch school-demo`.
+prima di `npm ci`. Per tornare al ramo usa `git switch main`.
 
 ## Produzione e Safari reale
 
 ```sh
 npm run build:wasm
 npm run build
-npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+npm run preview:game
 ```
 
 1. Apri **http://127.0.0.1:4173/** in una finestra Safari normale. Apri la

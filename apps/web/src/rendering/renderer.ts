@@ -1,5 +1,6 @@
 import { beaver, collectible, forest, oval } from './artwork';
 import { particleLayer } from './liquid';
+import type { BarrierEdge } from './liquid';
 import { inside, shovelRadiusM } from '../game/session';
 import type { Level, Point } from '../game/session';
 import type { Snapshot } from '../simulation/protocol';
@@ -118,31 +119,41 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
     c.drawImage(terrain, 0, 0);
     const interval = previous ? Math.min(45, Math.max(8, (snapshot.time - previous.time) * 1000)) : 0;
     const blend = interval ? Math.min(1, Math.max(0, (performance.now() - arrived) / interval)) : 1;
-    const screen = level.screen && snapshot.screenLeft >= 0
-      ? {row: level.screen.row, left: snapshot.screenLeft, right: snapshot.screenLeft + level.screen.width}
-      : undefined;
+    const barriers: BarrierEdge[] = [];
+    const obstacleStates = new Map<number, {row: number; left: number; width: number}>();
+    for (let i=0; i+3<snapshot.movingObstacles.length; i+=4) {
+      const id = snapshot.movingObstacles[i]!;
+      const row = snapshot.movingObstacles[i+1]!;
+      const left = snapshot.movingObstacles[i+2]!;
+      const widthCells = snapshot.movingObstacles[i+3]!;
+      barriers.push({row,left,right:left+widthCells});
+      obstacleStates.set(id,{row,left,width:widthCells});
+    }
     c.save();
     c.clip(openCells);
-    c.drawImage(liquid(markers, soil, previous?.markers, blend, screen), 0, 0, width, height);
+    c.drawImage(liquid(markers, soil, previous?.markers, blend, barriers), 0, 0, width, height);
     c.restore();
-    if (screen) {
-      const y = (ny - screen.row) * sy;
-      if (phase === 'planning' && level.screen) {
+    for (const [index, obstacle] of level.movingObstacles.entries()) {
+      const state = obstacleStates.get(obstacle.id);
+      if (!state) continue;
+      const {row,left,width: widthCells} = state;
+      const y = (ny - row) * sy;
+      if (phase === 'planning') {
         c.save();
         c.strokeStyle = '#f2df9e';
         c.lineWidth = 2;
         c.setLineDash([4, 4]);
         c.beginPath();
-        c.moveTo(level.screen.left * sx, y);
-        c.lineTo((level.screen.left + level.screen.travel + level.screen.width) * sx, y);
+        c.moveTo(obstacle.left * sx, y);
+        c.lineTo((obstacle.left + obstacle.travel + obstacle.width) * sx, y);
         c.stroke();
         c.restore();
       }
-      c.strokeStyle = '#394e48';
+      c.strokeStyle = index % 2 ? '#554b45' : '#394e48';
       c.lineWidth = 7;
       c.beginPath();
-      c.moveTo(screen.left * sx, y);
-      c.lineTo(screen.right * sx, y);
+      c.moveTo(left * sx, y);
+      c.lineTo((left + widthCells) * sx, y);
       c.stroke();
       c.strokeStyle = '#b6c1a8';
       c.lineWidth = 2;

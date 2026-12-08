@@ -34,11 +34,14 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 - `apps/web/src/app/main.ts`
 - `apps/web/src/audio/audio.ts`
 - `apps/web/src/game/campaign.ts`
+- `apps/web/src/game/ids.ts`
 - `apps/web/src/game/player.ts`
 - `apps/web/src/game/session.ts`
+- `apps/web/src/game/team-session.ts`
 - `apps/web/src/input/commands.ts`
 - `apps/web/src/persistence/preferences.ts`
 - `apps/web/src/persistence/results.ts`
+- `apps/web/src/persistence/team-store.ts`
 - `apps/web/src/platform/offline.ts`
 - `apps/web/src/rendering/artwork.ts`
 - `apps/web/src/rendering/liquid.ts`
@@ -93,7 +96,7 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 - `core/include/ruscello/simulation.hpp`
 - `core/include/ruscello/types.hpp`
 - `core/src/boundaries/README.md`
-- `core/src/boundaries/sliding_screen.hpp`
+- `core/src/boundaries/moving_barrier.hpp`
 - `core/src/fluid/simulation.cpp`
 - `core/src/foundation/config.cpp`
 - `core/src/grid/README.md`
@@ -146,18 +149,23 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 ## schemas
 
 - `schemas/level.schema.json`
+- `schemas/session-result.schema.json`
 
 ## tests
 
 - `tests/contracts/local-results.test.mjs`
 - `tests/contracts/offline.test.mjs`
+- `tests/contracts/results-service.test.mjs`
 - `tests/contracts/scaffold.test.mjs`
 - `tests/contracts/source-package.test.mjs`
+- `tests/contracts/team-session.test.mjs`
+- `tests/contracts/team-store.test.mjs`
 - `tests/e2e/README.md`
 - `tests/e2e/browser.mjs`
 - `tests/e2e/production.mjs`
 - `tests/fixtures/README.md`
 - `tests/fixtures/vertical-routes.mjs`
+- `tests/fixtures/session-v1.json` (synthetic only)
 - `tests/integration/README.md`
 - `tests/integration/level.mjs`
 
@@ -165,6 +173,7 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 
 - `tools/build/copy_wasm.py`
 - `tools/build/game.mjs`
+- `tools/results/service.mjs`
 - `tools/content/validate_content.py`
 - `tools/package_source.py`
 - `tools/requirements.txt`

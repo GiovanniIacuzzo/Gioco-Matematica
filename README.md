@@ -7,10 +7,12 @@ gli oggetti valgono 10 punti ciascuno. Raggiungi la soglia e raccogli
 i tre oggetti, poi premi **Termina gioco** o attendi la quiete nei
 livelli con ostacoli fissi. La matematica appare a fine tentativo.
 
-La versione 0.3.0 conserva la campagna e consente di scavare durante
-il flusso. Scegli un nickname per giocare. Preferenze e risultati
-restano sul dispositivo e puoi cancellare i risultati dal pannello.
-L'ABI C/Wasm v5 protegge la geometria fissa. Vedere [Regole e livelli](docs/game/design.md)
+La versione 0.4.0 registra una sessione di squadra con un tentativo
+migliore per livello e totale su 300. I risultati restano sul dispositivo;
+il servizio Node locale crea anche un JSON in results/ quando è disponibile.
+Scegli un nickname per giocare. La matematica appare solo dopo ogni tentativo.
+L'ABI C/Wasm v6 protegge la geometria fissa e trasferisce più ostacoli
+mobili identificati. Vedere [Regole e livelli](docs/game/design.md)
 e [Controlli della consegna](docs/DELIVERY_CHECKS.md).
 
 ## Core nativo
@@ -70,10 +72,12 @@ la roccia centrale e porta l’acqua verso il laghetto attraverso gli altri ogge
 focus sulla scena, sposta il cursore con le frecce e scava con Spazio. Premi
 **Apri la diga** e osserva la corrente. **Ricomincia** ripristina il livello.
 
-Per una prova offline, genera il motore con `npm run build:wasm`, esegui
-`npm run build` e servi `apps/web/dist` con `npm run preview`. Apri il gioco
+Per una prova della build di produzione, genera il motore con `npm run build:wasm`, esegui
+`npm run build` e servi `apps/web/dist` con `npm run preview:game`. Apri il gioco
 online una volta e ricarica dopo l'installazione della cache. Le nuove
 versioni si attivano quando le schede della vecchia versione vengono chiuse.
+I JSON sono scritti in `<radice-progetto>/results/`; senza servizio il gioco
+conserva una coda locale e mostra che il salvataggio è in attesa.
 Vedere [Dimostrazione in classe](docs/education/reveal.md).
 Per la parità numerica e il collaudo con Chrome vedere [WebAssembly](bindings/wasm/README.md).
 

@@ -1,32 +1,32 @@
-# Piano di implementazione
+# Piano di implementazione — squadra, livelli e risultati locali
 
-| Attività | Criterio di accettazione | Stato |
+| Attività | Criteri di accettazione | Stato |
 |---|---|---|
-| Ricostruire dipendenze e stato Git | Verificare CMake, import, worker, contenuti, test e CI prima della pulizia; preservare il lavoro | Completato. Motivazioni in `architecture/dependency-review.md` |
-| Ridurre duplicazioni e segnaposto | Conservare i moduli attivi, rimuovere soltanto i file inerti e documentare le risorse originali | Completato nel commit `9024a9e` remoto |
-| Separare le responsabilità frontend | Nickname, archivio, navigazione, input, vista e sessione con test di contratto | Completato |
-| Identità e risultati locali | Nickname Unicode facoltativo, preferenze, archivio versionato idempotente, classifiche per livello/regole, cancellazione esplicita | Completato e testato in Node e produzione browser |
-| Scavo in simulazione | Lotto atomico al confine del passo, soli terreni editabili, continuità del tratto, bilancio del liquido e invalidazione della quiete | Completato in core C, nativo, Wasm e Worker |
-| Suono | Sintesi originale, guadagno smussato in base alla velocità, feedback, volume/mute e rilascio risorse | Implementato; grafo osservato nel browser. Ascolto qualitativo umano ancora da fare |
-| PWA, aggiornamento e compatibilità | Offline da cache di produzione, rifiuto di coppie JS/Wasm miste, update e Chromium/WebKit | Il run 480657 ha rivelato due fragilità nei test browser, corrette sul commit `905c532`; verifica in corso |
-| Consegna verificata | Native release/sanitizer, tredici casi nativo/Wasm, test frontend, contenuti, audit e browser sulla stessa revisione | Tutto tranne il run completo Chromium/WebKit sul commit `905c532`; esiti in `DELIVERY_CHECKS.md` |
+| Calibrare l'acqua | Misurare area seed reale, area richiesta, peso marcatore e scenari di scavo identici agli input di gioco; 100 raggiungibile senza arrotondare acqua mancante | Verificato: 1,21875 m² = 312 marcatori × 0,00390625 m²; soglia 1 m² |
+| Riprogettare i livelli | Ostacoli fissi in tutti; tre ostacoli mobili deterministici nel 3; soluzione perfetta e parziale, perdita e rimozione totale riproducibili | Verificato con scenari CLI nativi, dettagli in PROGRESS |
+| Generalizzare i mobili | Lista con ID, geometrie e traiettorie; protocollo e core trattano più contorni, bilanci e vincoli documentati | ABI v6 e tre ostacoli verificati nativo/Wasm |
+| Sessione di squadra | ID indipendente dal nickname, tentativi distinti, miglior risultato per livello, totale 0–300, progressione parziale e finalizzazione idempotente | Implementato e coperto da test di contratto |
+| Curiosità finali | Tre spiegazioni differenti con misure provenienti dal core e formula facoltativa, visibili soltanto dopo ogni tentativo | Implementato; verifica browser CI pendente |
+| Risultati su disco | Servizio Node sul solo loopback, schema versionato, scrittura atomica/idempotente in `results/`, checkpoint e coda browser offline; test su cartelle temporanee | Implementato; test di socket/browser CI pendenti perché il sandbox locale nega bind loopback |
+| Contratti per altri giochi | Identificatori stabili per quattro minigiochi e schema risultati comune; nessuna schermata o logica per gli altri tre | Schema/ID predisposti; altri giochi non implementati |
+| Verifica e consegna | Core nativo/Wasm, scenari, browser, PWA, errori del servizio, aggiornamenti e prestazioni misurati; commit/push fast-forward su `main` | Native e Wasm verificati; pipeline CI avviata dopo push |
 
-## Criteri mantenuti
+## Vincoli scientifici e di prodotto
 
-- Il core C++20 resta autonomo dal browser e autorevole per solidi, fluido,
-  misure e raccolta. TypeScript coordina regole e presentazione.
-- Lo scavo rimuove soltanto celle autorizzate e si applica prima di un passo.
-  Il renderer attende la geometria confermata dal core.
-- La quiete considera velocità dei marcatori, persistenza simulata, coda
-  di input e ostacoli periodici. Scavo e conclusione manuale sono ordinati
-  nel Worker per sessione.
-- Nessun errore numerico o abbandono è registrato come risultato valido.
-- I dati dei giocatori restano nel browser e non sono versionati.
+- Conservare il core C++20 come unica fonte di geometria e misure. Il
+  renderer non può aggiungere o rimuovere acqua.
+- Il punteggio resta acqua 0–70 basata sul massimo trattenuto nel bacino
+  più 10 punti per ciascun oggetto; il totale è un intero 0–100 per livello.
+  Il completamento del livello non richiede 100 punti.
+- I test di percorso usano coordinate/segmenti e raggio disponibili nella
+  pala. Le soluzioni con scavo in corsa registrano il tempo simulato.
+- Gli ostacoli prescritti si muovono secondo traiettorie deterministiche.
+  Non sono corpi liberamente accoppiati. Ogni trasferimento di quantità di
+  moto, trattamento delle particelle e lavoro del contorno va dichiarato.
+- `results/` è runtime locale, escluso da Git. In repository restano schema
+  e fixture sintetiche. Nessuno script di pulizia deve cancellare tale cartella.
 
-## Prossimo passo
+## Ripresa
 
-Leggere il risultato del workflow [48066470289](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48066470289).
-Se passa, completare il report, verificare il commit documentale su `main`
-e annotare i limiti manuali. Se fallisce, usare i log del job per correggere
-la causa e rilanciare prima della consegna. Safari reale, ascolto su
-altoparlanti e prova su telefono restano verifiche sul dispositivo.
+Consultare `PROGRESS.md` per SHA, misure e prossimo comando; annotare lì
+ogni esito reale prima di terminare la sessione.

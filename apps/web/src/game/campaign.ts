@@ -10,6 +10,7 @@ export class Campaign {
   get level() { return levels[this.index]!; }
   get hasPrevious() { return this.index > 0; }
   get hasNext() { return this.index + 1 < levels.length; }
+  select(id:string) { const i=levels.findIndex(level=>level.id===id); if(i<0)return false;this.index=i;return true; }
 
   move(delta: -1 | 1) {
     this.index = Math.min(levels.length - 1, Math.max(0, this.index + delta));

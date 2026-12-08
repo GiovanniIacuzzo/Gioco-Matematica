@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "gameId": "ruscello",
+  "gameVersion": "0.4.0",
+  "codeRevision": "fixture",
+  "scoringVersion": "peak-retention-v1",
+  "sessionId": "11111111-1111-4111-8111-111111111111",
+  "teamName": "Squadra Demo",
+  "state": "active",
+  "startedAt": "2026-01-01T10:00:00.000Z",
+  "finalizedAt": null,
+  "revision": 1,
+  "currentLevel": "first-stream",
+  "levelVersions": [
+    {"id":"first-stream","version":"1.1.0"},
+    {"id":"stone-switchback","version":"1.1.0"},
+    {"id":"sliding-screen","version":"1.1.0"}
+  ],
+  "attempts": [],
+  "selectedAttemptIds": [null,null,null],
+  "levelScores": [null,null,null],
+  "total": 0,
+  "maximum": 300,
+  "saveState": "pending"
+}

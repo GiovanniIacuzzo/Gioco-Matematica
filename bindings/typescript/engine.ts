@@ -1,7 +1,11 @@
 import type { WasmFactory, WasmModule } from './wasm-types';
 
 export type Rect = readonly [number, number, number, number];
-export interface Screen { row: number; left: number; width: number; travel: number; interval: number }
+export interface MovingBarrier {
+  id: number; row: number; left: number; width: number;
+  travel: number; interval: number; phaseSteps: number;
+}
+export interface MovingBarrierState { id: number; row: number; left: number; width: number }
 export interface Domain { widthM: number; heightM: number; nx: number; ny: number }
 
 function check(status: number, operation: string) {
@@ -12,7 +16,7 @@ export class Engine {
   static async load(url: string) {
     const { default: createModule } = await import(/* @vite-ignore */ url) as { default: WasmFactory };
     const wasm = await createModule({ locateFile: name => new URL(name, url).href });
-    if (wasm._ruscello_api_version() !== 5) throw new Error('Versione del motore incompatibile.');
+    if (wasm._ruscello_api_version() !== 6) throw new Error('Versione del motore incompatibile.');
     const pointer = wasm._malloc(4);
     if (!pointer) throw new Error('Memoria insufficiente.');
     try {
@@ -27,6 +31,8 @@ export class Engine {
 
   private markerBuffer = 0;
   private markerCapacity = 0;
+  private barrierBuffer = 0;
+  private barrierCapacity = 0;
 
   private constructor(private wasm: WasmModule, private handle: number) {}
   reset(d: Domain, dt: number) {
@@ -51,10 +57,25 @@ export class Engine {
   }
   geometryRevision() { return this.wasm._ruscello_geometry_revision(this.handle); }
   seed(r: Rect) { check(this.wasm._ruscello_seed(this.handle, ...r), 'Riempimento della vasca'); }
-  screen(s: Screen) {
-    check(this.wasm._ruscello_set_screen(this.handle, s.row, s.left, s.width, s.travel, s.interval), 'Paratia');
+  movingBarrier(b: MovingBarrier) {
+    check(this.wasm._ruscello_set_moving_barrier(this.handle,b.id,b.row,b.left,b.width,
+      b.travel,b.interval,b.phaseSteps), `Ostacolo mobile ${b.id}`);
   }
-  screenLeft() { return this.wasm._ruscello_screen_left(this.handle); }
+  movingBarriers() {
+    const count = this.wasm._ruscello_moving_barrier_count(this.handle);
+    const length = count * 4;
+    if (!length) return new Uint32Array();
+    if (length > this.barrierCapacity) {
+      const replacement = this.wasm._malloc(length * Uint32Array.BYTES_PER_ELEMENT);
+      if (!replacement) throw new Error('Memoria per gli ostacoli insufficiente.');
+      if (this.barrierBuffer) this.wasm._free(this.barrierBuffer);
+      this.barrierBuffer = replacement;
+      this.barrierCapacity = length;
+    }
+    check(this.wasm._ruscello_copy_moving_barriers(this.handle,this.barrierBuffer,this.barrierCapacity),
+      'Copia degli ostacoli');
+    return this.wasm.HEAPU32.slice(this.barrierBuffer >>> 2,(this.barrierBuffer >>> 2)+length);
+  }
   rmsSpeed() { return this.wasm._ruscello_rms_speed(this.handle); }
   maxSpeed() { return this.wasm._ruscello_max_speed(this.handle); }
   step(dt: number) {

@@ -7,6 +7,9 @@ import { ExcavationQueue, shovelControls } from '../input/commands';
 import { browserStorage, loadPreferences, savePreferences } from '../persistence/preferences';
 import { ResultArchive, scoringRules } from '../persistence/results';
 import type { Result } from '../persistence/results';
+import { addAttempt, checkpointSession, finalizeSession, newTeamSession } from '../game/team-session';
+import type { TeamSession } from '../game/team-session';
+import { TeamStore } from '../persistence/team-store';
 import { registerOffline } from '../platform/offline';
 import { createRenderer } from '../rendering/renderer';
 import { PhysicsClient } from '../simulation/client';
@@ -18,7 +21,9 @@ const storage = browserStorage();
 const preferences = loadPreferences(storage);
 const player = new Player(preferences, storage);
 const archive = new ResultArchive(storage);
+const teamStore = new TeamStore(storage);
 const campaign = new Campaign();
+let teamSession: TeamSession | undefined = teamStore.loadActive();
 const view = createView(document.querySelector<HTMLElement>('#app')!, preferences);
 const audio = new StreamAudio();
 const queue = new ExcavationQueue();
@@ -34,6 +39,10 @@ let identity: ReturnType<Player['newIdentity']> | undefined;
 let inFlight = false, failed = false, recorded = false;
 let action: 'open' | 'finish' | 'reset' | 'settle' | undefined;
 let arrived = 0, start = 0;
+let attemptStartedAt = new Date().toISOString(), initialWaterArea = 0;
+let digLog: {step:number;cells:number[]}[] = [];
+let loggedDigCells = 0;
+const maxLoggedDigCells = 32_000;
 const blankMetrics = () => ({physics:0,copies:0,delivery:0,rendering:0,roundTrips:0,ticks:0,frames:0,bytes:0,edits:0,dragTicks:0});
 let metrics = blankMetrics();
 
@@ -57,13 +66,15 @@ function sound(update: () => void) {
 
 function syncControls() {
   const ready = !!snapshot && !view.dialog.open && action !== 'reset';
-  view.open.disabled = !ready || !editable() || snapshot?.phase !== 'planning';
+  const finalized=teamSession?.state==='completed';
+  view.open.disabled = finalized || !ready || !editable() || snapshot?.phase !== 'planning';
   view.finish.hidden = snapshot?.phase !== 'running' || failed;
   view.finish.disabled = view.finish.hidden || !!action;
-  view.shovel.disabled = !editable();
-  view.restart.disabled = !ready;
-  view.previous.disabled = !ready || !campaign.hasPrevious;
-  view.next.hidden = !ready || snapshot?.phase !== 'won' || !campaign.hasNext;
+  view.shovel.disabled = finalized || !editable();
+  view.restart.disabled = finalized || !ready;
+  view.previous.disabled = finalized || !ready || !campaign.hasPrevious;
+  view.next.hidden = !ready || !['won','lost'].includes(snapshot?.phase ?? '') || !campaign.hasNext;
+  if(teamSession?.state==='completed') view.next.hidden=true;
   view.next.disabled = view.next.hidden;
   view.button('change-player').disabled = uiOnly || !!action || view.dialog.open;
 }
@@ -81,6 +92,29 @@ function record(outcome: Result['outcome'], reason: Result['reason']) {
   view.get('save-result').textContent = saved ? 'Tentativo registrato sul dispositivo.' :
     'Salvataggio locale non disponibile. Il tentativo non è stato registrato.';
   view.standings(levels,archive);
+  if(teamSession) {
+    const state=outcome==='abandoned'?'abandoned':outcome==='error'?'numeric-error':'concluded';
+    const endedAt=new Date().toISOString();
+    const accepted=addAttempt(teamSession,{
+      attemptId:identity.id,levelId:level.id,levelVersion:level.levelVersion,scoringVersion:scoringRules,
+      state,outcome:state==='abandoned'?'abandoned':state==='numeric-error'?'numeric-error':outcome==='won'?'victory':'incomplete',
+      score:state==='concluded'?result.total:0,waterPoints:state==='concluded'?result.water:0,
+      objectPoints:state==='concluded'?result.objects:0,collected,initialAreaM2:initialWaterArea,
+      peakPondM2:peakPond,targetAreaM2:level.target.areaM2,
+      conclusionReason:state==='abandoned'?'abandoned':state==='numeric-error'?'numeric-error':reason==='quiet'?'quiet':'manual',
+      startedAt:attemptStartedAt,concludedAt:endedAt,simulatedSeconds:snapshot.time,
+      realSeconds:start?Math.max(0,(performance.now()-start)/1000):0,digLog:digLog.slice(-512),
+      obstacleConfig:{trajectoryVersion:'prescribed-triangle-v1',seed:0,obstacles:level.movingObstacles.map(x=>({...x}))},
+    });
+    if(accepted) {
+      teamSession.currentLevel=level.id;
+      if(campaign.index===levels.length-1 && state==='concluded' && teamSession.levelScores.every(x=>x!==null)) finalizeSession(teamSession);
+      const local=teamStore.save(teamSession);
+      view.teamSaveState('pending',local);
+      void teamStore.sync(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});
+      if(teamSession.state==='completed') view.teamFinished(teamSession);
+    }
+  }
 }
 
 async function request(command: Command) {
@@ -100,6 +134,11 @@ async function request(command: Command) {
     view.get('save-result').textContent = '';
     view.reveal.hidden = true;
     metrics = blankMetrics();
+    attemptStartedAt=new Date().toISOString();
+    initialWaterArea=0;
+    digLog=[];
+    loggedDigCells=0;
+    if(teamSession?.state==='active') {checkpointSession(teamSession,level.id);teamStore.save(teamSession);}
   }
   try {
     const result = await client.request(command,owner);
@@ -107,8 +146,12 @@ async function request(command: Command) {
     const last = snapshot;
     snapshot = result.snapshot;
     const phase = snapshot.phase;
-    previous = last?.phase === 'running' && phase === 'running' && last.screenLeft === snapshot.screenLeft &&
-      last.geometryRevision === snapshot.geometryRevision ? last : undefined;
+    const currentSnapshot = snapshot;
+    const sameBarriers = !!last && !!currentSnapshot &&
+      last.movingObstacles.length === currentSnapshot.movingObstacles.length &&
+      last.movingObstacles.every((position,index) => position === currentSnapshot.movingObstacles[index]);
+    previous = last?.phase === 'running' && phase === 'running' && sameBarriers && currentSnapshot &&
+      last.geometryRevision === currentSnapshot.geometryRevision ? last : undefined;
     arrived = performance.now();
     failed = false;
     if (command.type === 'init') {
@@ -118,10 +161,30 @@ async function request(command: Command) {
         view.get('offline-notice').hidden = false;
       }).catch(() => undefined);
     }
+    if(resetting) {
+      initialWaterArea=snapshot.initialArea;
+      if(teamSession?.state==='active'&&identity) {
+        teamSession.activeAttempt={attemptId:identity.id,levelId:campaign.level.id,levelVersion:campaign.level.levelVersion,
+          startedAt:attemptStartedAt,initialAreaM2:initialWaterArea};
+        teamStore.save(teamSession);
+        void teamStore.sync(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});
+      }
+    }
     if (command.type === 'open') {
       start = performance.now();
       sound(() => audio.start());
       metrics.rendering = metrics.frames = 0;
+    }
+    if ('cells' in command && command.cells.length) {
+      const step=Math.round((last?.time ?? snapshot.time)/dt),tail=digLog.at(-1);
+      const available=Math.max(0,maxLoggedDigCells-loggedDigCells);
+      if(available) {
+        const cells=[...new Set(command.cells)].sort((a,b)=>a-b).slice(0,available);
+        if(tail?.step===step) {
+          const merged=[...new Set([...tail.cells,...cells])].sort((a,b)=>a-b);
+          loggedDigCells+=merged.length-tail.cells.length;tail.cells=merged;
+        } else if(digLog.length<512) {digLog.push({step,cells});loggedDigCells+=cells.length;}
+      }
     }
     sound(() => {
       if (snapshot!.collected.some((got,i) => got && !last?.collected[i])) audio.cue([660,880]);
@@ -136,7 +199,7 @@ async function request(command: Command) {
       metrics.edits += editCount;
       if (dragged) metrics.dragTicks++;
       metrics.ticks++;
-      metrics.bytes += snapshot.soil.byteLength + snapshot.markers.byteLength;
+      metrics.bytes += snapshot.soil.byteLength + snapshot.markers.byteLength + snapshot.movingObstacles.byteLength;
     }
     view.synopsis(snapshot,campaign.level);
     if (!previous) paint();
@@ -161,7 +224,7 @@ async function request(command: Command) {
 
 function abandon(reason: 'navigation' | 'reset' | 'player') {
   if (action || view.dialog.open) return false;
-  if (snapshot?.phase === 'running' && !failed) {
+  if ((snapshot?.phase === 'running' || snapshot?.phase === 'planning') && !failed) {
     if (!window.confirm('Abbandonare il tentativo in corso?')) return false;
     record('abandoned',reason);
   }
@@ -178,6 +241,12 @@ function abandon(reason: 'navigation' | 'reset' | 'player') {
 function navigate(delta?: -1 | 1) {
   if (!abandon(delta ? 'navigation' : 'reset')) return;
   if (delta) campaign.move(delta);
+  if(teamSession) {
+    if(checkpointSession(teamSession,campaign.level.id)) {
+      teamStore.save(teamSession);
+      void teamStore.sync(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});
+    }
+  }
   action = 'reset';
   syncControls();
 }
@@ -199,6 +268,8 @@ view.form.addEventListener('submit', event => {
     return;
   }
   view.dialog.close();
+  teamSession=newTeamSession(player.nickname!,levels.map(level=>({id:level.id,version:level.levelVersion})));
+  teamStore.save(teamSession);
   view.get('player-name').textContent = player.nickname!;
   action = 'reset';
   syncControls();
@@ -206,6 +277,9 @@ view.form.addEventListener('submit', event => {
     view.get('save-result').textContent = 'Il nickname vale per questa sessione.';
 });
 view.button('change-player').addEventListener('click', () => { if (abandon('player')) askPlayer(); });
+view.button('new-team').addEventListener('click',()=>{
+  if(teamSession?.state==='completed') {teamStore.clearActive();teamSession=undefined;campaign.select(levels[0]!.id);view.get('team-finale').hidden=true;askPlayer();}
+});
 view.button('clear-results').addEventListener('click', () => {
   if (!window.confirm('Cancellare tutti i risultati su questo dispositivo?')) return;
   view.get('save-result').textContent = archive.clear() ? 'Risultati locali cancellati.' : 'Cancellazione non riuscita.';
@@ -265,7 +339,36 @@ view.standings(levels,archive);
 paint();
 if (uiOnly)
   view.get('status').textContent = 'Anteprima dell’interfaccia. Avvia il gioco con npm run dev:game.';
-else if (player.nickname) action = 'reset';
+else if (teamSession?.state==='completed') {
+  player.nickname=teamSession.teamName;
+  view.get('player-name').textContent=teamSession.teamName;
+  view.teamFinished(teamSession);
+  view.get('level-name').textContent='Ruscello · percorso completato';
+} else if (teamSession?.state==='active') {
+  player.nickname=teamSession.teamName;
+  campaign.select(teamSession.currentLevel);
+  view.get('player-name').textContent=teamSession.teamName;
+  const interrupted=teamSession.activeAttempt;
+  if(interrupted) {
+    const level=levels.find(x=>x.id===interrupted.levelId)!;
+    addAttempt(teamSession,{attemptId:interrupted.attemptId,levelId:level.id,levelVersion:interrupted.levelVersion,
+      scoringVersion:scoringRules,state:'abandoned',outcome:'abandoned',score:0,waterPoints:0,objectPoints:0,collected:[false,false,false],
+      initialAreaM2:interrupted.initialAreaM2,peakPondM2:0,targetAreaM2:level.target.areaM2,
+      conclusionReason:'abandoned',startedAt:interrupted.startedAt,concludedAt:new Date().toISOString(),
+      simulatedSeconds:0,realSeconds:0,digLog:[],obstacleConfig:{trajectoryVersion:'prescribed-triangle-v1',seed:0,
+        obstacles:level.movingObstacles.map(x=>({...x}))}});
+    teamStore.save(teamSession);
+    void teamStore.sync(teamSession);
+  }
+  action='reset';
+} else if (player.nickname) {
+  teamSession=newTeamSession(player.nickname,levels.map(level=>({id:level.id,version:level.levelVersion})));
+  teamStore.save(teamSession);
+  action = 'reset';
+}
 else askPlayer();
 syncControls();
 requestAnimationFrame(frame);
+
+window.addEventListener('online',()=>{if(teamSession)void teamStore.retry(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});});
+window.setInterval(()=>{if(teamSession?.state==='active'||teamSession?.state==='completed')void teamStore.retry(teamSession).then(ok=>{if(ok)view.teamSaveState('saved',true);});},5000);

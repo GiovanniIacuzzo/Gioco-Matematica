@@ -157,24 +157,17 @@ try {
     await finishWin();
   }
   assert.ok(await evaluate("!document.querySelector('#screen-note').hidden"));
+  assert.ok(await evaluate("!document.querySelector('#team-finale').hidden"));
+  assert.match(await evaluate("document.querySelector('#team-summary').textContent"),/300\/300/);
   assert.equal(timings.length, 4);
   assert.ok(timings[1].edits > 0 && timings[1].dragTicks > 10);
   assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
   assert.ok(await evaluate("!document.querySelector('#player-name b')"));
   const resultsCount = "Object.keys(localStorage).filter(k => k.startsWith('ruscello:result:v1:')).length";
-  assert.equal(await evaluate(resultsCount), 4);
-  await evaluate("document.querySelector('#previous').click()");
-  await waitFor(planning);
-  assert.match(await evaluate("document.querySelector('#level-name').textContent"), /Livello 2/);
-  assert.ok(await evaluate(hidden));
-  await evaluate("document.querySelector('#open').click()");
-  await waitFor("!document.querySelector('#finish').hidden");
-  void evaluate("document.querySelector('#previous').click()");
-  await waitFor("document.querySelector('#level-name').textContent.includes('Livello 1')");
-  await waitFor(planning);
   assert.equal(await evaluate(resultsCount), 5);
+  assert.ok(await evaluate("document.querySelector('#previous').disabled"));
   assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0 &&
-    sample.frames > 0 && sample.bytes === sample.ticks * 5888));
+    sample.frames > 0 && sample.bytes === sample.ticks * (4800 + (sample === timings[3] ? 48 : 0))));
   console.log({timings});
   if (process.env.RUSCELLO_OFFLINE === '1') {
     await waitFor("(async () => !!(await navigator.serviceWorker.getRegistration())?.active)()");

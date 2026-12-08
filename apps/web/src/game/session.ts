@@ -1,7 +1,8 @@
-import type { Domain, Rect, Screen } from '../../../../bindings/typescript/engine';
+import type { Domain, MovingBarrier, Rect } from '../../../../bindings/typescript/engine';
 
 export interface Level {
   id: string;
+  levelVersion: string;
   domain: Domain;
   terrain: Rect[];
   diggable: Rect;
@@ -10,7 +11,7 @@ export interface Level {
   collectibles: {name: string; region: Rect}[];
   target: {region: Rect; areaM2: number};
   presentation: {title: string; hint?: string};
-  screen?: Screen;
+  movingObstacles: MovingBarrier[];
 }
 
 export const dt = 1 / 120;
@@ -60,7 +61,7 @@ export class Attempt {
     this.pond = pond;
     this.peakPond = Math.max(this.peakPond, pond);
     this.collected = this.collected.map((got, i) => got || !!items[i]);
-    this.quiet = !level.screen && time >= 2 && time - this.editedAt >= 0.6 && rms < quietRms && maximum < quietMax ? this.quiet + dt : 0;
+    this.quiet = !level.movingObstacles.length && time >= 2 && time - this.editedAt >= 0.6 && rms < quietRms && maximum < quietMax ? this.quiet + dt : 0;
     if (!deferQuiet && this.quietReady) this.finish(level, 'quiet');
   }
 

@@ -4,7 +4,7 @@
 #include <new>
 struct ruscello_handle { ruscello::Simulation simulation; };
 extern "C" {
-uint32_t ruscello_api_version(void) { return 5; }
+uint32_t ruscello_api_version(void) { return 6; }
 ruscello_status ruscello_create(ruscello_handle** out) {
     if (!out) return RUSCELLO_INVALID_ARGUMENT;
     *out = new (std::nothrow) ruscello_handle{};
@@ -66,12 +66,27 @@ ruscello_status ruscello_copy_markers(const ruscello_handle* h, float* output, u
     }
     return RUSCELLO_OK;
 }
-ruscello_status ruscello_set_screen(ruscello_handle* h, int32_t row, int32_t left,
-                                        int32_t width, int32_t travel, double interval) {
-    return h ? static_cast<ruscello_status>(h->simulation.setScreen(row,left,width,travel,interval))
-             : RUSCELLO_INVALID_ARGUMENT;
+ruscello_status ruscello_set_moving_barrier(ruscello_handle* h, uint32_t id, int32_t row,
+    int32_t left, int32_t width, int32_t travel, double interval, int32_t phase_steps) {
+    return h ? static_cast<ruscello_status>(h->simulation.setMovingBarrier(
+        id,row,left,width,travel,interval,phase_steps)) : RUSCELLO_INVALID_ARGUMENT;
 }
-int32_t ruscello_screen_left(const ruscello_handle* h) { return h ? h->simulation.screenLeft() : -1; }
+uint32_t ruscello_moving_barrier_count(const ruscello_handle* h) {
+    return h ? static_cast<uint32_t>(h->simulation.movingBarrierCount()) : 0;
+}
+ruscello_status ruscello_copy_moving_barriers(const ruscello_handle* h,
+    uint32_t* output, uint32_t capacity) {
+    const uint32_t count = ruscello_moving_barrier_count(h);
+    if (!h || (count && !output) || capacity < count * 4) return RUSCELLO_INVALID_ARGUMENT;
+    for (uint32_t i = 0; i < count; ++i) {
+        const auto barrier = h->simulation.movingBarrier(i);
+        output[4*i] = barrier.id;
+        output[4*i+1] = static_cast<uint32_t>(barrier.row);
+        output[4*i+2] = static_cast<uint32_t>(barrier.left);
+        output[4*i+3] = static_cast<uint32_t>(barrier.width);
+    }
+    return RUSCELLO_OK;
+}
 double ruscello_rms_speed(const ruscello_handle* h) {
     return h ? h->simulation.diagnostics().rms_speed_m_s : std::numeric_limits<double>::quiet_NaN();
 }

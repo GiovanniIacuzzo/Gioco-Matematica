@@ -12,6 +12,11 @@ struct Diagnostics {
     Real rms_speed_m_s{0.0}, max_speed_m_s{0.0};
 };
 
+struct MovingBarrierState {
+    std::uint32_t id{0};
+    std::int32_t row{0}, left{0}, width{0};
+};
+
 class Simulation final {
 public:
     Simulation() noexcept;
@@ -21,8 +26,10 @@ public:
     [[nodiscard]] Status setDiggable(int col, int row) noexcept;
     [[nodiscard]] Status excavate(std::span<const std::uint32_t> cells) noexcept;
     [[nodiscard]] std::uint32_t geometryRevision() const noexcept;
-    [[nodiscard]] Status setScreen(int row, int left, int width, int travel, Real interval) noexcept;
-    [[nodiscard]] int screenLeft() const noexcept;
+    [[nodiscard]] Status setMovingBarrier(std::uint32_t id, int row, int left, int width,
+                                          int travel, Real interval, int phaseSteps) noexcept;
+    [[nodiscard]] std::size_t movingBarrierCount() const noexcept;
+    [[nodiscard]] MovingBarrierState movingBarrier(std::size_t index) const noexcept;
     [[nodiscard]] Status seed(int left, int bottom, int right, int top) noexcept;
     [[nodiscard]] Status advance(Real requested_dt_s) noexcept;
     [[nodiscard]] const Diagnostics& diagnostics() const noexcept { return diagnostics_; }

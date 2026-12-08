@@ -24,24 +24,34 @@ int main(int argc, char** argv) {
         return 2;
     }
     SimulationConfig config;
-    int solids, steps, regions;
+    int solids, diggable, steps, regions;
     if (!(std::cin >> config.width_m >> config.height_m >> config.nx >> config.ny
-          >> config.fixed_dt_s >> solids >> steps >> regions) ||
-        solids < 0 || steps < 0 || regions < 0) return 2;
+          >> config.fixed_dt_s >> solids >> diggable >> steps >> regions) ||
+        solids < 0 || diggable < 0 || steps < 0 || regions < 0) { std::cerr << "Invalid scenario header\n"; return 2; }
     Simulation sim;
-    if (sim.reset(config) != Status::ok) return 2;
+    if (sim.reset(config) != Status::ok) { std::cerr << "Invalid domain\n"; return 2; }
     for (int i = 0; i < solids; ++i) {
         int x, y;
-        if (!(std::cin >> x >> y) || sim.setSolid(x,y,true) != Status::ok) return 2;
+        if (!(std::cin >> x >> y) || sim.setSolid(x,y,true) != Status::ok) { std::cerr << "Invalid fixed cell " << i << '\n'; return 2; }
+    }
+    for (int i = 0; i < diggable; ++i) {
+        int x, y;
+        if (!(std::cin >> x >> y) || sim.setDiggable(x,y) != Status::ok) { std::cerr << "Invalid soil cell " << i << '\n'; return 2; }
     }
     int left, bottom, right, top;
     if (!(std::cin >> left >> bottom >> right >> top) ||
-        sim.seed(left,bottom,right,top) != Status::ok) return 2;
+        sim.seed(left,bottom,right,top) != Status::ok) { std::cerr << "Invalid initial water\n"; return 2; }
+    const Real initialArea = sim.area({{0,0},{config.width_m,config.height_m}});
     if (campaign) {
-        int row, x, width, travel;
-        Real interval;
-        if (!(std::cin >> row >> x >> width >> travel >> interval)) return 2;
-        if (width && sim.setScreen(row,x,width,travel,interval) != Status::ok) return 2;
+        int barrierCount;
+        if (!(std::cin >> barrierCount) || barrierCount < 0 || barrierCount > 8) return 2;
+        for (int i = 0; i < barrierCount; ++i) {
+            std::uint32_t id;
+            int row, x, width, travel, phaseSteps;
+            Real interval;
+            if (!(std::cin >> id >> row >> x >> width >> travel >> interval >> phaseSteps) ||
+                sim.setMovingBarrier(id,row,x,width,travel,interval,phaseSteps) != Status::ok) return 2;
+        }
     }
     int editStep = -1;
     std::vector<std::uint32_t> edits;
@@ -51,8 +61,7 @@ int main(int argc, char** argv) {
             return 2;
         for (std::size_t i = 0; i < count; ++i) {
             std::uint32_t cell;
-            if (!(std::cin >> cell) || cell >= std::size_t(config.nx)*config.ny ||
-                sim.setDiggable(int(cell % config.nx), int(cell / config.nx)) != Status::ok) return 2;
+            if (!(std::cin >> cell) || cell >= std::size_t(config.nx)*config.ny) return 2;
             edits.push_back(cell);
         }
     }
@@ -81,7 +90,13 @@ int main(int argc, char** argv) {
             auto row = areas;
             row.push_back(sim.diagnostics().rms_speed_m_s);
             row.push_back(sim.diagnostics().max_speed_m_s);
-            row.push_back(Real(sim.screenLeft()));
+            for (std::size_t j=0; j<sim.movingBarrierCount(); ++j) {
+                const auto barrier = sim.movingBarrier(j);
+                row.push_back(Real(barrier.id));
+                row.push_back(Real(barrier.row));
+                row.push_back(Real(barrier.left));
+                row.push_back(Real(barrier.width));
+            }
             trace.push_back(std::move(row));
             for (std::size_t j = 0; j < sim.markerCount(); ++j) {
                 const auto p = sim.marker(j);
@@ -95,7 +110,9 @@ int main(int argc, char** argv) {
         }
         if (flag == "--trace") trace.push_back(areas);
     }
-    std::cout << std::setprecision(16) << "{\"physicsMs\":" << physicsMs
+    std::cout << std::setprecision(16) << "{\"initialArea\":" << initialArea
+              << ",\"markerCount\":" << sim.markerCount()
+              << ",\"physicsMs\":" << physicsMs
               << ",\"timeSeconds\":" << sim.diagnostics().time_s
               << ",\"maxDivergence\":" << maxDivergence << ",\"peakAreas\":[";
     for (std::size_t i = 0; i < peaks.size(); ++i)

@@ -12,7 +12,7 @@ typedef enum ruscello_status {
 } ruscello_status;
 /* Creation owns one handle. Destroy exactly once; NULL is accepted by destroy.
  * Handles are not thread-safe. Invalid non-NULL/dangling pointers are caller errors.
- * No C++ exception crosses this ABI. API version 5. */
+ * No C++ exception crosses this ABI. API version 6. */
 uint32_t ruscello_api_version(void);
 ruscello_status ruscello_create(ruscello_handle** out_handle);
 void ruscello_destroy(ruscello_handle* handle);
@@ -37,9 +37,14 @@ double ruscello_area(const ruscello_handle* h, double left, double bottom,
                      double right, double top);
 double ruscello_max_divergence(const ruscello_handle* h);
 /* Interleaved x,y in metres, stable marker order until reset. Caller owns output. */
-ruscello_status ruscello_set_screen(ruscello_handle* h, int32_t row, int32_t left,
-                                        int32_t width, int32_t travel, double interval);
-int32_t ruscello_screen_left(const ruscello_handle* h);
+/* Add ordered-ID prescribed horizontal barriers before the first step.
+ * phase_steps selects a deterministic position/direction in the triangular cycle. */
+ruscello_status ruscello_set_moving_barrier(ruscello_handle* h, uint32_t id, int32_t row,
+    int32_t left, int32_t width, int32_t travel, double interval, int32_t phase_steps);
+uint32_t ruscello_moving_barrier_count(const ruscello_handle* h);
+/* Interleaved id,row,left,width uint32 tuples. Capacity is measured in uint32 values. */
+ruscello_status ruscello_copy_moving_barriers(const ruscello_handle* h,
+    uint32_t* output, uint32_t capacity);
 double ruscello_rms_speed(const ruscello_handle* h);
 double ruscello_max_speed(const ruscello_handle* h);
 uint32_t ruscello_marker_count(const ruscello_handle* h);

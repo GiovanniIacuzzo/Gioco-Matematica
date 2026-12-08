@@ -37,9 +37,11 @@ la colonna attiva e le velocità RMS e massima dei marcatori. Un reset
 ricrea griglia e tentativo per il livello passato dal client. Punteggio
 e quiete aggiornano lo stato a ogni sottopasso, indipendentemente dalla
 frequenza di rendering. Il vincolo del contorno mobile è in
-`docs/mathematics/sliding-screen.md`.
+`docs/mathematics/sliding-screen.md`. ABI v6 trasferisce una collezione di
+ostacoli con ID; snapshot C e Worker trasportano tuple compatte
+`(id,row,left,width)` in un buffer `Uint32Array`, mai oggetti per particella.
 
-API v5 autorizza celle scavabili in configurazione e rimuove lotti
+API v6 autorizza celle scavabili in configurazione e rimuove lotti
 monotoni di indici. La revisione cresce solo quando cambia la maschera.
 Una richiesta porta un identificatore di sessione oltre al numero di
 messaggio. Il thread UI raggruppa i segmenti in un insieme ordinato

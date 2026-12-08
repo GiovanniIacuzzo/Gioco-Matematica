@@ -137,7 +137,7 @@ int main() {
 
     {
         MacGrid plate({2,2,16,16,1.0/120});
-        plate.screen = {8,4,8,2,4,0.15};
+        plate.movingBarriers = {{1,8,4,8,2,0,4,0.15}, {2,5,2,2,1,1,1,0.10}};
         std::fill(plate.wet.begin(),plate.wet.end(),1);
         plate.classifyFaces();
         std::vector<Particle> parcels{{{.82,1.001},{0,-1}}, {{1.02,1.16},{0,-1}}};
@@ -152,13 +152,15 @@ int main() {
         CHECK(parcels.size() == 2);
         CHECK(parcels[0].position.y >= 1);
         CHECK(parcels[0].velocity.y == 0);
-        plate.screen.update(.30);
+        CHECK(plate.updateBarriers(.30));
         plate.classifyFaces();
-        CHECK(plate.screen.left == 6);
+        CHECK(plate.movingBarriers[0].left == 6);
         CHECK(!plate.v.blocked[plate.v.index(4,8)]);
         CHECK(plate.v.blocked[plate.v.index(13,8)]);
-        plate.screen.update(.60);
-        CHECK(plate.screen.left == 4);
+        CHECK(plate.v.blocked[plate.v.index(2,5)]);
+        CHECK(plate.v.blocked[plate.v.index(3,5)]);
+        CHECK(plate.updateBarriers(.60));
+        CHECK(plate.movingBarriers[0].left == 4);
     }
 
     auto extreme = config;

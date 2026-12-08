@@ -1,6 +1,6 @@
 #pragma once
 #include "ruscello/config.hpp"
-#include "../boundaries/sliding_screen.hpp"
+#include "../boundaries/moving_barrier.hpp"
 #include <cstddef>
 #include <vector>
 
@@ -19,7 +19,7 @@ struct MacGrid {
     int nx, ny;
     Real hx, hy;
     Faces u, v;
-    SlidingScreen screen;
+    std::vector<MovingBarrier> movingBarriers;
     std::vector<unsigned char> solid, wet;
     std::vector<Real> pressure, residual, direction, product;
 
@@ -27,6 +27,9 @@ struct MacGrid {
     int cell(int x, int y) const;
     bool wall(int x, int y) const;
     bool liquid(int x, int y) const;
+    bool barrierBlocks(int x, int y) const;
+    bool barrierSeparates(Real ax, Real ay, Real bx, Real by) const;
+    bool updateBarriers(Real time);
     void classifyFaces();
 };
 }

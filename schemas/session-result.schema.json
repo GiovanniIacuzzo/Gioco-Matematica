@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ruscello.example/schemas/session-result.schema.json",
+  "title": "Shared minigame team session result",
+  "type": "object",
+  "required": ["schemaVersion", "gameId", "gameVersion", "codeRevision", "scoringVersion", "sessionId", "teamName", "state", "startedAt", "finalizedAt", "revision", "currentLevel", "levelVersions", "attempts", "selectedAttemptIds", "levelScores", "total", "maximum", "saveState"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "gameId": {"enum": ["ruscello", "game-02", "game-03", "game-04"]},
+    "gameVersion": {"type": "string"},
+    "codeRevision": {"type": "string"},
+    "scoringVersion": {"type": "string"},
+    "sessionId": {"type": "string", "format": "uuid"},
+    "teamName": {"type": "string", "minLength": 1, "maxLength": 24},
+    "state": {"enum": ["active", "completed"]},
+    "startedAt": {"type": "string", "format": "date-time"},
+    "finalizedAt": {"type": ["string", "null"]},
+    "revision": {"type": "integer", "minimum": 1},
+    "currentLevel": {"type": "string"},
+    "levelVersions": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/levelVersion"}},
+    "attempts": {"type": "array", "items": {"$ref": "#/$defs/attempt"}},
+    "selectedAttemptIds": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": ["string", "null"]}},
+    "levelScores": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": ["integer", "null"], "minimum": 0, "maximum": 100}},
+    "total": {"type": "integer", "minimum": 0, "maximum": 300},
+    "maximum": {"const": 300},
+    "activeAttempt": {"type": "object"},
+    "saveState": {"enum": ["pending", "saved"]},
+    "savedAt": {"type": "string", "format": "date-time"}
+  },
+  "$defs": {
+    "levelVersion": {
+      "type": "object", "required": ["id", "version"],
+      "properties": {"id": {"type": "string"}, "version": {"type": "string"}}
+    },
+    "obstacle": {
+      "type": "object", "required": ["id", "row", "left", "width", "travel", "interval", "phaseSteps"],
+      "properties": {
+        "id": {"type": "integer", "minimum": 1}, "row": {"type": "integer"},
+        "left": {"type": "integer"}, "width": {"type": "integer", "minimum": 1},
+        "travel": {"type": "integer", "minimum": 1}, "interval": {"type": "number", "exclusiveMinimum": 0},
+        "phaseSteps": {"type": "integer", "minimum": 0}
+      }
+    },
+    "digBatch": {
+      "type": "object", "required": ["step", "cells"],
+      "properties": {
+        "step": {"type": "integer", "minimum": 0},
+        "cells": {"type": "array", "maxItems": 1296, "items": {"type": "integer", "minimum": 0, "maximum": 2303}}
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "required": ["attemptId", "levelId", "levelVersion", "scoringVersion", "state", "outcome", "score", "waterPoints", "objectPoints", "collected", "initialAreaM2", "peakPondM2", "targetAreaM2", "conclusionReason", "startedAt", "concludedAt", "simulatedSeconds", "realSeconds", "digLog", "obstacleConfig"],
+      "properties": {
+        "attemptId": {"type": "string", "format": "uuid"}, "levelId": {"type": "string"},
+        "levelVersion": {"type": "string"}, "scoringVersion": {"type": "string"},
+        "state": {"enum": ["concluded", "abandoned", "numeric-error"]},
+        "outcome": {"enum": ["victory", "incomplete", "abandoned", "numeric-error"]},
+        "score": {"type": "integer", "minimum": 0, "maximum": 100},
+        "waterPoints": {"type": "integer", "minimum": 0, "maximum": 70},
+        "objectPoints": {"type": "integer", "minimum": 0, "maximum": 30},
+        "collected": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "boolean"}},
+        "initialAreaM2": {"type": "number", "exclusiveMinimum": 0}, "peakPondM2": {"type": "number", "minimum": 0},
+        "targetAreaM2": {"type": "number", "exclusiveMinimum": 0},
+        "conclusionReason": {"enum": ["manual", "quiet", "abandoned", "numeric-error"]},
+        "startedAt": {"type": "string", "format": "date-time"}, "concludedAt": {"type": "string", "format": "date-time"},
+        "simulatedSeconds": {"type": "number", "minimum": 0}, "realSeconds": {"type": "number", "minimum": 0},
+        "digLog": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/digBatch"}},
+        "obstacleConfig": {
+          "type": "object", "required": ["trajectoryVersion", "seed", "obstacles"],
+          "properties": {"trajectoryVersion": {"type": "string"}, "seed": {"type": "integer"},
+            "obstacles": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/obstacle"}}}
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

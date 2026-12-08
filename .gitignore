@@ -4,3 +4,4 @@
 /apps/web/dist/
 /apps/web/public/wasm/*.js
 /apps/web/public/wasm/*.wasm
+/results/

@@ -53,15 +53,14 @@ export function createView(root: HTMLElement, preferences: Preferences) {
       <canvas tabindex="0" aria-label="Terreno scavabile. Usa le frecce per muovere la pala e spazio per scavare."></canvas>
     </div>
     <section id="reveal" hidden aria-labelledby="reveal-title">
-      <h2 id="reveal-title">La matematica della corrente</h2>
-      <p>Equazioni di Eulero incomprimibili in due dimensioni, con gravità e senza viscosità.</p>
-      <p>Ad ogni passo la gravità accelera l’acqua. Il calcolo della pressione corregge i flussi in entrata e in uscita dalle celle. I marcatori seguono la velocità corretta e segnano dove c’è acqua.</p>
-      <p class="equation"><var>u</var> = <var>u</var>* − Δ<var>t</var> ∇<var>q</var> &nbsp;·&nbsp; ∇·<var>u</var> ≈ 0</p>
-      <p><var>u</var>* è la velocità dopo la gravità. <var>q</var> è la pressione divisa per la densità.</p>
+      <h2 id="reveal-title">Dove va l’acqua?</h2>
+      <p id="curiosity"></p>
+      <details><summary>Approfondisci</summary><p id="formula"></p></details>
       <p id="measurements"></p>
       <p id="areas"></p>
       <p id="finish-summary"></p>
-      <p id="screen-note" hidden>La lamina scorre lungo le facce orizzontali della griglia. Cambia dove vale il vincolo di impermeabilità, mentre il modello del fluido resta quello di Eulero 2D inviscido.</p>
+      <p id="screen-note" hidden>Gli ostacoli mobili sono contorni rigidi prescritti: cambia nel tempo la zona in cui vale l'impermeabilità relativa alla parete. Il modello del fluido resta Eulero 2D inviscido.</p>
+      <section id="team-finale" hidden><h2>Gioco completato</h2><p id="team-summary"></p><p id="team-save-state" role="status"></p><button id="new-team">Nuova squadra</button></section>
     </section>
   </main>`;
 
@@ -112,10 +111,20 @@ export function createView(root: HTMLElement, preferences: Preferences) {
     get('goal').textContent = `Soglia ${format.format(level.target.areaM2)} m² e tre oggetti. Fino a 70 punti per il massimo trattenuto e 10 per oggetto.`;
     const ended = phase === 'won' || phase === 'lost';
     reveal.hidden = !ended;
+    for(const id of ['reveal-title','curiosity','measurements','areas','finish-summary','screen-note'])get(id).hidden=!ended;
     get('score-caption').textContent = ended ? 'Punteggio finale' : 'Punteggio provvisorio';
     if (!ended) return;
     get('finish-summary').textContent = `${s.completion === 'manual' ? 'Conclusione manuale' : 'Quiete persistente'}. Punteggio ${result.total}/100: acqua ${result.water}/70 sul massimo trattenuto, oggetti ${result.objects}/30. Velocità RMS finale ${format.format(s.speedRms)} m/s, massima ${format.format(s.speedMax)} m/s.`;
-    get('screen-note').hidden = !level.screen;
+    const curiosities:Record<string,{title:string;text:(s:Snapshot)=>string;formula:string}>={
+      'first-stream':{title:'Dove va l’acqua?',text:s=>`All’inizio il core rappresentava ${format.format(s.initialArea)} m² pesati dai marcatori. Alla fine: ${format.format(s.pond)} m² nel bacino e circa ${format.format(Math.max(0,s.markerArea-s.pond))} m² altrove; il massimo nel bacino è stato ${format.format(s.peakPond)} m². L’area visiva occupata dalle celle è una misura distinta.`,formula:'A iniziale ≈ A nel bacino + A altrove. L’area dei marcatori pesa ogni marcatore; le celle occupate sono un’approssimazione visiva a griglia.'},
+      'stone-switchback':{title:'Come sceglie il percorso?',text:s=>`L’acqua non conosce il castoro: gravità accelera il fluido, la pressione corregge i flussi per imporre l’incomprimibilità e le rocce cambiano i confini. In questo tentativo sono stati raccolti ${s.collected.filter(Boolean).length} oggetti; divergenza massima all’ultimo passo ${s.divergence.toExponential(2)} s⁻¹.`,formula:'u* = u + Δt g; u = u* − Δt ∇q; ∇·u ≈ 0. q è la pressione divisa per densità. Modello inviscido: non include viscosità.'},
+      'sliding-screen':{title:'Quando anche l’ambiente si muove',text:s=>`Tre paratie a traiettoria prescritta modificano nel tempo le facce impermeabili. La velocità relativa normale alla parete è nulla. Questa simulazione è durata ${format.format(s.time)} s e ha trattenuto ${format.format(s.peakPond)} m² al massimo.`,formula:'(u − u parete) · n = 0. Il modello del fluido resta Eulero inviscido; qui le paratie scorrono tangenzialmente e le facce MAC cambiano al passo Δt = 1/120 s.'},
+    };
+    const curiosity=curiosities[level.id]!;
+    get('reveal-title').textContent=curiosity.title;
+    get('curiosity').textContent=curiosity.text(s);
+    get('formula').textContent=curiosity.formula;
+    get('screen-note').hidden = !level.movingObstacles.length;
     const pressure = Number.isFinite(s.divergence)
       ? `Divergenza massima all’ultimo passo: ${s.divergence.toExponential(2)} s⁻¹.`
       : 'Il tentativo si è concluso prima del primo calcolo di pressione.';
@@ -133,6 +142,22 @@ export function createView(root: HTMLElement, preferences: Preferences) {
     get('best-results').replaceChildren(...entries);
   }
 
+  function teamFinished(session: {teamName:string;levelScores:(number|null)[];total:number;saveState:string}) {
+    reveal.hidden=false;
+    for(const id of ['reveal-title','curiosity','measurements','areas','finish-summary','screen-note'])get(id).hidden=true;
+    const panel=get('team-finale');panel.hidden=false;
+    get('team-summary').textContent=`${session.teamName} · Livello 1 ${session.levelScores[0]}/100 · Livello 2 ${session.levelScores[1]}/100 · Livello 3 ${session.levelScores[2]}/100 · Totale ${session.total}/300. Il percorso è concluso anche se non tutti gli obiettivi sono stati raggiunti.`;
+    get('team-save-state').textContent=session.saveState==='saved'?'Salvato su questo computer.':'Salvataggio in attesa. La copia locale è conservata sul dispositivo.';
+    button('new-team').hidden=false;
+  }
+  function teamSaveState(state:string, locallySaved:boolean) {
+    get('save-result').textContent=state==='saved'?'Sessione salvata su questo computer.':
+      locallySaved?'Salvataggio in attesa. Copia locale conservata; il servizio ritenterà.':'Salvataggio in attesa. Spazio locale non disponibile.';
+    const final=get('team-finale');
+    if(!final.hidden)get('team-save-state').textContent=state==='saved'?'Salvato su questo computer.':
+      locallySaved?'Salvataggio in attesa; copia locale conservata.':'Salvataggio in attesa; copia locale non disponibile.';
+  }
+
   return {get, button, canvas, shovel, volume, mute, open, finish, restart, next, previous,
-    reveal, dialog, form, nickname, remember, updatePreferenceView, synopsis, standings};
+    reveal, dialog, form, nickname, remember, updatePreferenceView, synopsis, standings, teamFinished, teamSaveState};
 }

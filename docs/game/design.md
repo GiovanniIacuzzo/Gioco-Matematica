@@ -27,20 +27,27 @@ nel laghetto prima della conclusione del tentativo.
 Il primo livello conserva la configurazione verticale. Il secondo
 aggiunge rocce e sposta il bersaglio della foglia: la traccia del primo
 si interrompe. Sono verificati sia il percorso a destra sia il varco
-interno. Il terzo introduce una lamina orizzontale di 0,5 m con
-corsa di 0,625 m e spostamento di una faccia ogni 0,15 s. La traccia
-tratteggiata mostra la corsa prima dell'apertura.
+interno. Il terzo usa tre lamelle orizzontali prescritte su righe diverse,
+con ID, fasi e ritmi distinti. La traccia tratteggiata mostra la corsa
+durante la fase di progettazione.
 
 La pala varia da 0,20 a 0,32 m di raggio. Anche un tratto minimo
 parallelo alla griglia attraversa più celle da 0,125 m. La misura
 rimane in metri e la preferenza sopravvive al riavvio del livello.
 
-Il punteggio mostra il parziale corrente e vale al massimo 100.
-L'acqua vale fino a 70 punti, in proporzione al massimo d'area
-trattenuta nel laghetto fino alla soglia del livello. Ogni oggetto
-vale 10 punti una sola volta. Riempire e svuotare ripetutamente il
-bacino non somma la stessa acqua. Si vince con soglia raggiunta e tre
-oggetti al momento della conclusione, che non scatta alla soglia.
+Il punteggio per livello mostra il parziale e vale al massimo 100.
+L'area iniziale è 1,21875 m²: 312 marcatori × 0,00390625 m² ciascuno.
+Il bacino richiede 1 m². L'acqua vale `floor(70 × min(peak/1 m², 1))`;
+ogni oggetto vale 10 punti una volta. Si vince con soglia e tre oggetti,
+ma un esito parziale non blocca il livello seguente.
+
+La sessione ha un UUID distinto dal nickname e registra tutti i tentativi.
+Per ciascun livello usa una sola volta il miglior tentativo valido; il totale
+è la somma dei tre punteggi selezionati su 300. Pareggi: data di conclusione
+più antica, poi ID lessicograficamente minore. L'esito del terzo livello
+finalizza una sola volta quando esiste almeno un tentativo concluso per ogni
+livello. «Gioco completato» indica che il percorso si è concluso, non una
+vittoria perfetta.
 
 Il giocatore può fermare il tentativo. Nei livelli privi di sorgenti
 attive e ostacoli mobili, la quiete automatica richiede almeno 2 s

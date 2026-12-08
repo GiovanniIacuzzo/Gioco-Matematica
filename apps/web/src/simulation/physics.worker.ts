@@ -12,6 +12,7 @@ let engine: Engine | undefined;
 let level: Level;
 let attempt = new Attempt();
 let currentSession = -1;
+let initialArea = 0;
 
 function reset(e: Engine) {
   e.reset(level.domain, dt);
@@ -22,7 +23,8 @@ function reset(e: Engine) {
     if (!inside(level.dam,x,y) && !level.terrain.some(rect => inside(rect,x,y))) e.diggable(x,y);
   });
   e.seed(level.initialWater);
-  if (level.screen) e.screen(level.screen);
+  initialArea=e.area([0,0,level.domain.widthM,level.domain.heightM]);
+  for (const obstacle of level.movingObstacles) e.movingBarrier(obstacle);
   attempt = new Attempt();
 }
 
@@ -67,15 +69,15 @@ scope.onmessage = async ({ data: { id, session, command } }) => {
     const markers = e.markers();
     const copyMs = performance.now() - start;
     const {phase, collected, pond, peakPond, completion} = attempt;
-    const finished = phase === 'won' || phase === 'lost';
     const cellArea = d.widthM / d.nx * (d.heightM / d.ny);
-    const snapshot: Snapshot = { soil, markers, phase, collected, pond, peakPond, time: e.time(),
-      completion, quietReady: attempt.quietReady, geometryRevision: e.geometryRevision(), screenLeft: e.screenLeft(), speedRms: e.rmsSpeed(), speedMax: e.maxSpeed(),
+    const movingObstacles = e.movingBarriers();
+    const snapshot: Snapshot = { soil, markers, movingObstacles, phase, collected, pond, peakPond, time: e.time(),
+      completion, quietReady: attempt.quietReady, geometryRevision: e.geometryRevision(), speedRms: e.rmsSpeed(), speedMax: e.maxSpeed(),
       divergence: e.divergence(), physicsMs, copyMs, workerMs: 0,
-      markerArea: finished ? e.area([0, 0, d.widthM, d.heightM]) : Number.NaN,
-      occupiedArea: finished ? e.occupiedCells(d.nx * d.ny) * cellArea : Number.NaN };
+      markerArea: e.area([0, 0, d.widthM, d.heightM]), initialArea,
+      occupiedArea: e.occupiedCells(d.nx * d.ny) * cellArea };
     snapshot.workerMs = performance.now() - received;
-    scope.postMessage({id, session, snapshot}, [soil.buffer, markers.buffer]);
+    scope.postMessage({id, session, snapshot}, [soil.buffer, markers.buffer, movingObstacles.buffer]);
   } catch (error) {
     scope.postMessage({id, session, error: command.type === 'init'
       ? 'Motore non disponibile o incompleto. Ricarica con la connessione attiva oppure avvia il gioco con npm run dev:game.'

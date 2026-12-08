@@ -1,4 +1,5 @@
 #include "mac_grid.hpp"
+#include <algorithm>
 
 namespace ruscello::detail {
 Faces::Faces(int w, int h, Real ox, Real oy)
@@ -26,6 +27,26 @@ bool MacGrid::liquid(int x, int y) const {
     return i >= 0 && wet[std::size_t(i)] != 0;
 }
 
+bool MacGrid::barrierBlocks(int x, int y) const {
+    return std::any_of(movingBarriers.begin(),movingBarriers.end(),
+                       [=](const auto& barrier) { return barrier.blocks(x,y); });
+}
+
+bool MacGrid::barrierSeparates(Real ax, Real ay, Real bx, Real by) const {
+    return std::any_of(movingBarriers.begin(),movingBarriers.end(),
+                       [=](const auto& barrier) { return barrier.separates(ax,ay,bx,by); });
+}
+
+bool MacGrid::updateBarriers(Real time) {
+    bool changed = false;
+    for (auto& barrier : movingBarriers) {
+        const int before = barrier.left;
+        barrier.update(time);
+        changed |= before != barrier.left;
+    }
+    return changed;
+}
+
 void MacGrid::classifyFaces() {
     for (int y = 0; y < ny; ++y) {
         for (int x = 0; x <= nx; ++x) {
@@ -37,7 +58,7 @@ void MacGrid::classifyFaces() {
     for (int y = 0; y <= ny; ++y) {
         for (int x = 0; x < nx; ++x) {
             const auto i = v.index(x, y);
-            v.blocked[i] = wall(x, y - 1) || wall(x, y) || screen.blocks(x,y);
+            v.blocked[i] = wall(x, y - 1) || wall(x, y) || barrierBlocks(x,y);
             v.active[i] = !v.blocked[i] && (liquid(x, y - 1) || liquid(x, y));
         }
     }

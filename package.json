@@ -1,6 +1,6 @@
 {
   "name": "ruscello",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,6 +10,7 @@
     "dev": "node tools/build/game.mjs ui",
     "build": "npm run typecheck && vite build --config apps/web/vite.config.ts",
     "preview": "vite preview --config apps/web/vite.config.ts",
+    "preview:game": "node tools/build/game.mjs preview",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/contracts/*.test.mjs",
     "validate": "python3 tools/content/validate_content.py",

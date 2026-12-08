@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "sliding-screen",
+  "levelVersion": "1.2.0",
   "status": "playable",
   "domain": {
     "widthM": 4.5,
@@ -70,10 +71,10 @@
       24
     ],
     [
+      4,
       30,
-      24,
-      34,
-      27
+      7,
+      34
     ]
   ],
   "diggable": [
@@ -91,8 +92,8 @@
   "initialWater": [
     8,
     54,
-    22,
-    62
+    21,
+    60
   ],
   "collectibles": [
     {
@@ -137,11 +138,33 @@
     "theme": "woodland",
     "hint": "La paratia scorre di lato durante il flusso. Lascia libero un bordo per l’acqua."
   },
-  "screen": {
-    "row": 25,
-    "left": 24,
-    "width": 4,
-    "travel": 5,
-    "interval": 0.15
-  }
+  "movingObstacles": [
+    {
+      "id": 1,
+      "row": 43,
+      "left": 23,
+      "width": 4,
+      "travel": 6,
+      "interval": 0.4,
+      "phaseSteps": 5
+    },
+    {
+      "id": 2,
+      "row": 25,
+      "left": 22,
+      "width": 5,
+      "travel": 6,
+      "interval": 0.75,
+      "phaseSteps": 3
+    },
+    {
+      "id": 3,
+      "row": 16,
+      "left": 24,
+      "width": 4,
+      "travel": 6,
+      "interval": 0.4,
+      "phaseSteps": 11
+    }
+  ]
 }
