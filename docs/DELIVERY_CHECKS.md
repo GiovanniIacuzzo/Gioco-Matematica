@@ -479,6 +479,32 @@ HTTP non è avviabile nel sandbox locale (`listen EPERM`), perciò la scrittura
 effettiva è stata verificata sul runner in una directory temporanea, non sui
 risultati reali delle squadre.
 
+## Palette bianca ad alto contrasto Marble
+
+L'utente ha riferito che il grafico restava difficile da vedere. Sul commit
+precedente il codice disegnava su un canvas navy, con griglia e colori chiari
+poco distinguibili. La trasformazione era già corretta e pixel testavano la
+presenza degli oggetti: mancava un controllo del fondo bianco e del contrasto.
+
+Sul commit `4b52db9f477e2b666e57304c8d1d79fd66abdbeb`, il run
+[48160694734](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48160694734)
+è verde. La scena usa fondo bianco, griglia/assi grigi, curve ambra, verde e
+viola, stelle dorate contornate e pallina blu. Le coordinate e il core fisico
+sono invariati. I test ora richiedono fondo bianco e campionano i nuovi colori
+senza confrontare screenshot completi.
+
+E2E Chromium: pixel dei tre livelli, resize, DPR 2, grafico non quadrato,
+clipping del tratto fuori dominio, simbolo e label. Chromium 159 e WebKit 27.2:
+Marble aperto dal menu in produzione offline, griglia/stella/anteprima/pallina,
+curva aggiunta e pallina dopo l'avvio. Suite in CI, build Wasm e test completi
+verdi; localmente typecheck, build web, 25 test Node e controlli di sintassi
+passati, quattro test HTTP saltati per `EPERM` del sandbox.
+
+La sessione non dispone di browser interattivo per una valutazione umana della
+schermata; questa verifica usa pixel reali del Canvas in browser headless. Se
+una PWA installata mostra ancora la vecchia palette, chiuderla e riaprirla
+online per attivare la nuova cache/versione. Safari macOS non è stato provato.
+
 ## Regressione rendering Marble
 
 Il codice del commit `b332144dc9574e5451392cd1237a180266941752`, incluso

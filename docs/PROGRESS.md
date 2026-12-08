@@ -449,3 +449,30 @@
   avviare Marble. Il retry sullo stesso SHA ha passato partita, pixel test,
   Chromium/WebKit, PWA e audit; i log hanno confermato entrambe le sessioni
   E2E di produzione. Non sono stati modificati test o timeout per il retry.
+
+## Grafico Marble chiaro
+
+- Segnalazione dell'utente: dopo la correzione geometrica il grafico risultava
+  ancora invisibile all'uso. Ispezione del codice `main` (`bb01a509`): il
+  renderer disegnava su fondo blu scuro, con griglia bianca quasi trasparente,
+  curva iniziale giallo chiaro e pallina quasi bianca. I controlli pixel della
+  revisione precedente provavano che il contenuto esisteva, non che avesse
+  contrasto sufficiente per questa presentazione.
+- La scena e la pagina Marble ora hanno fondo bianco; griglia e assi sono
+  grigi, le tre curve hanno colori ambra/verde/viola, le stelle dorate con
+  contorno e la pallina blu. Il canvas conserva proporzioni e trasformazione
+  fisica/coordinate; CSS e palette non cambiano simulazione o livelli.
+- I test raster ora richiedono anche pixel bianchi del fondo e verificano i
+  nuovi intervalli di colore, oltre a curva, stella, pallina, griglia, simbolo
+  e assi. La prova Chromium copre tre livelli, resize, DPR 2, canvas non
+  quadrato e clipping; Chromium/WebKit verificano il primo livello in
+  produzione offline.
+- In locale superati typecheck, build web, 25 test Node (4 skip `EPERM` socket),
+  sintassi E2E e diff check. Run [48160694734](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48160694734)
+  verde sul commit `4b52db9f477e2b666e57304c8d1d79fd66abdbeb`: CI ha compilato
+  Wasm, completato i test, aperto Marble dal menu e verificato la rasterizzazione
+  bianca/ad alto contrasto in Chromium e WebKit.
+- Non ho un browser interattivo collegato a questa sessione per un'ispezione
+  umana diretta. Il controllo visivo riportato è automatizzato sui pixel; Safari
+  macOS non è stato provato. Nessuna modifica a fisica, livelli, punteggi o
+  Ruscello.
