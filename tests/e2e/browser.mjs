@@ -170,7 +170,10 @@ try {
   assert.ok(await evaluate("!document.querySelector('#player-name b')"));
   const resultsCount = "Object.keys(localStorage).filter(k => k.startsWith('ruscello:result:v1:')).length";
   assert.equal(await evaluate(resultsCount), 4);
-  assert.ok(await evaluate("document.querySelector('#previous').disabled"));
+      assert.ok(await evaluate("!document.querySelector('#previous').disabled"));
+      await evaluate("document.querySelector('#previous').click()");
+      await waitFor("document.querySelector('#level-name').textContent.includes('Livello 2')");
+      assert.ok(await evaluate(hidden));
   assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0 &&
     sample.frames > 0 && sample.bytes === sample.ticks * (4800 + (sample === timings[3] ? 48 : 0))));
   console.log({timings});
