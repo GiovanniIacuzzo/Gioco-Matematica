@@ -1,4 +1,6 @@
 import '../ui/styles.css';
+import { StreamAudio } from '../audio/audio';
+import { registerOffline } from '../platform/offline';
 import rawLevel from '../../../../content/levels/01-first-stream.json';
 import { dt, timeLimit } from '../game/session';
 import type { Level } from '../game/session';
@@ -9,7 +11,7 @@ import type { Command, Snapshot } from '../simulation/protocol';
 const level = rawLevel as unknown as Level;
 const root = document.querySelector<HTMLElement>('#app')!;
 root.innerHTML = `
-  <header><span class="brand">ruscello<span class="brand-dot">.</span></span><button id="restart" class="quiet" disabled>Ricomincia</button></header>
+  <header><span class="brand">ruscello<span class="brand-dot">.</span></span><div class="header-actions"><label>Volume <input id="volume" type="range" min="0" max="100" value="25"></label><button id="mute" class="quiet" aria-pressed="false">Silenzia</button><button id="restart" class="quiet" disabled>Ricomincia</button></div></header>
   <main>
     <h1>${level.presentation.title}</h1>
     <div class="scene">
@@ -19,17 +21,33 @@ root.innerHTML = `
     <div class="controls"><div><p id="status" role="status">Sto preparando il ruscello…</p>
     <p id="hint">Scava nella terra chiara per aprire un passaggio lungo la discesa.</p></div>
     <button id="open" disabled>Apri la diga <span aria-hidden="true">→</span></button></div>
+    <p id="offline-notice" role="status" hidden></p>
     <section id="reveal" hidden aria-labelledby="reveal-title">
       <h2 id="reveal-title">La matematica della corrente</h2>
       <p>Ad ogni passo la gravità accelera l’acqua. Il calcolo della pressione corregge i flussi in entrata e in uscita dalle celle. I marcatori seguono la velocità corretta e segnano dove c’è acqua.</p>
       <p class="equation"><var>u</var> = <var>u</var>* − Δ<var>t</var> ∇<var>q</var> &nbsp;·&nbsp; ∇·<var>u</var> ≈ 0</p>
       <p><var>u</var>* è la velocità dopo la gravità. <var>q</var> è la pressione divisa per la densità.</p>
       <p id="measurements"></p>
+      <p id="areas"></p>
     </section>
   </main>`;
 
 const canvas = root.querySelector('canvas')!;
 const scene = createRenderer(canvas, level);
+const audio = new StreamAudio();
+const volume = root.querySelector<HTMLInputElement>('#volume')!;
+const mute = root.querySelector<HTMLButtonElement>('#mute')!;
+function updateVolume() {
+  const silent = mute.getAttribute('aria-pressed') === 'true';
+  audio.setVolume(silent ? 0 : volume.valueAsNumber / 100);
+}
+volume.addEventListener('input', updateVolume);
+mute.addEventListener('click', () => {
+  const silent = mute.getAttribute('aria-pressed') !== 'true';
+  mute.setAttribute('aria-pressed', String(silent));
+  mute.textContent = silent ? 'Riattiva audio' : 'Silenzia';
+  updateVolume();
+});
 const status = root.querySelector<HTMLElement>('#status')!;
 const hint = root.querySelector<HTMLElement>('#hint')!;
 const restart = root.querySelector<HTMLButtonElement>('#restart')!;
@@ -37,9 +55,16 @@ const open = root.querySelector<HTMLButtonElement>('#open')!;
 const objects = root.querySelector<HTMLElement>('#objects')!;
 const pond = root.querySelector<HTMLProgressElement>('#pond')!;
 const reveal = root.querySelector<HTMLElement>('#reveal')!;
+const offlineNotice = root.querySelector<HTMLElement>('#offline-notice')!;
+function showOfflineNotice(message: string) {
+  offlineNotice.textContent = message;
+  offlineNotice.hidden = false;
+}
 const measurements = root.querySelector<HTMLElement>('#measurements')!;
+const areas = root.querySelector<HTMLElement>('#areas')!;
 const client = new PhysicsClient();
-const moduleUrl = new URL('wasm/ruscello.js', document.baseURI).href;
+declare const __RUSCELLO_ENGINE_PATH__: string;
+const moduleUrl = new URL(`${__RUSCELLO_ENGINE_PATH__}/ruscello.js`, document.baseURI).href;
 let snapshot: Snapshot | undefined;
 let cursor: [number, number] = [level.diggable[0], level.diggable[1] + 2];
 let pending: [number, number][] = [];
@@ -50,7 +75,7 @@ let action: 'open' | 'reset' | undefined;
 let failed = false;
 let ready = false;
 let start = 0;
-let physics = 0, copies = 0, rendered = 0, trips = 0, ticks = 0;
+let physics = 0, copies = 0, delivery = 0, rendered = 0, trips = 0, ticks = 0;
 const format = new Intl.NumberFormat('it', {maximumFractionDigits: 3});
 
 function redraw() {
@@ -72,7 +97,7 @@ async function request(command: Command) {
     lastPoint = undefined;
     activePointer = undefined;
     reveal.hidden = true;
-    physics = copies = rendered = trips = ticks = 0;
+    physics = copies = delivery = rendered = trips = ticks = 0;
   }
   try {
     const result = await client.request(command);
@@ -80,7 +105,13 @@ async function request(command: Command) {
     ready = true;
     failed = false;
     const { phase, collected, pond: area } = snapshot;
+    if (command.type === 'init') {
+      void registerOffline(showOfflineNotice).catch(() =>
+        showOfflineNotice('Modalità offline non disponibile. La partita può continuare.'));
+    }
+    if (phase !== 'running') audio.stop();
     if (command.type === 'open') {
+      audio.start();
       start = performance.now();
       rendered = 0;
     }
@@ -88,6 +119,7 @@ async function request(command: Command) {
       physics += snapshot.physicsMs;
       copies += snapshot.copyMs;
       trips += result.roundTripMs;
+      delivery += result.deliveryMs;
       ticks++;
     }
     const count = collected.filter(Boolean).length;
@@ -112,10 +144,12 @@ async function request(command: Command) {
     redraw();
     if (ended) {
       measurements.textContent = `In ${format.format(snapshot.time)} s il laghetto ha raggiunto ${format.format(snapshot.peakPond)} m² d’acqua. La divergenza massima nelle celle liquide all’ultimo passo è ${snapshot.divergence.toExponential(2)} s⁻¹.`;
-      console.info('Ruscello timings (ms)', { physics, copies, rendering: rendered, roundTrips: trips, ticks });
+      areas.textContent = `I marcatori rappresentano ${format.format(snapshot.markerArea)} m² d’acqua. Le celle che li contengono coprono ${format.format(snapshot.occupiedArea)} m². Più marcatori possono trovarsi nella stessa cella.`;
+      console.info('Ruscello timings (ms)', { physics, copies, delivery, rendering: rendered, roundTrips: trips, ticks });
     }
   } catch (error) {
     failed = true;
+    audio.stop();
     status.textContent = error instanceof Error ? error.message : 'Impossibile continuare la partita.';
     hint.textContent = '';
   } finally {
@@ -182,7 +216,11 @@ canvas.addEventListener('keydown', event => {
   }
 });
 
-open.addEventListener('click', () => { action = 'open'; syncControls(); });
+open.addEventListener('click', () => {
+  void audio.unlock().catch(() => undefined);
+  action = 'open';
+  syncControls();
+});
 restart.addEventListener('click', () => { action = 'reset'; syncControls(); });
 window.addEventListener('pagehide', event => { if (!event.persisted) client.dispose(); });
 
@@ -201,5 +239,10 @@ function frame(now: number) {
 }
 
 scene();
-void request({type: 'init', moduleUrl, level});
+if (import.meta.env.VITE_RUSCELLO_UI_ONLY === '1') {
+  status.textContent = 'Anteprima dell’interfaccia. Avvia il gioco con npm run dev:game.';
+  hint.textContent = '';
+} else {
+  void request({type: 'init', moduleUrl, level});
+}
 requestAnimationFrame(frame);

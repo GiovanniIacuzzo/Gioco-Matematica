@@ -30,6 +30,7 @@ function reset(e: Engine) {
 }
 
 scope.onmessage = async ({ data: { id, command } }) => {
+  const received = performance.now();
   let physicsMs = 0;
   try {
     if (command.type === 'init') {
@@ -65,12 +66,18 @@ scope.onmessage = async ({ data: { id, command } }) => {
     }
     const start = performance.now();
     const masks = e.masks(d.nx * d.ny);
+    const copyMs = performance.now() - start;
+    const finished = phase === 'won' || phase === 'lost';
+    const cellArea = d.widthM / d.nx * (d.heightM / d.ny);
     const snapshot: Snapshot = { ...masks, phase, collected, pond, peakPond, time: e.time(),
-      divergence: e.divergence(), physicsMs, copyMs: performance.now() - start };
+      divergence: e.divergence(), physicsMs, copyMs, workerMs: 0,
+      markerArea: finished ? e.area([0, 0, d.widthM, d.heightM]) : Number.NaN,
+      occupiedArea: finished ? masks.water.reduce((count, wet) => count + wet, 0) * cellArea : Number.NaN };
+    snapshot.workerMs = performance.now() - received;
     scope.postMessage({id, snapshot}, [masks.soil.buffer, masks.water.buffer]);
   } catch (error) {
     scope.postMessage({id, error: command.type === 'init'
-      ? 'Motore non disponibile. Compila WebAssembly seguendo bindings/wasm/README.md.'
+      ? 'Motore non disponibile o incompleto. Ricarica con la connessione attiva oppure avvia il gioco con npm run dev:game.'
       : error instanceof Error ? error.message : 'Errore della simulazione.'});
   }
 };

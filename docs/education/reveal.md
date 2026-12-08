@@ -1,7 +1,16 @@
-# Rivelazione matematica
+# Dimostrazione in classe
 
-Dopo la partita: «Tu hai disegnato il percorso. Il computer ha calcolato il movimento».
-Mostrare griglia, velocità e pressione del solutore realmente usato. Collegare ogni
-spiegazione all'implementazione verificata, usando il termine soluzione approssimata.
-Non mostrare dati inventati se il campo non è disponibile. Formule e modalità docente
-verranno attivate solo quando esisterà il modello corrispondente.
+Mostra prima un tentativo aprendo la diga con il terreno intatto. Chiedi
+dove si fermerà l'acqua. Premi **Ricomincia**, scava alla base del
+terrapieno chiaro e apri la diga un'altra volta.
+
+Dopo il tentativo, mostra sul proiettore la correzione di velocità e la
+divergenza. Le celle con marcatori disegnano l'acqua. L'area pesata somma
+invece la quota assegnata a ciascun marcatore. Se due marcatori arrivano
+nella stessa cella, contano entrambi nell'area pesata e la cella conta una
+volta nella superficie occupata. Usa i valori mostrati per chiedere alla
+classe perché le due aree possano differire.
+
+Il modello di Eulero 2D usa gravità, pressione e incomprimibilità. La griglia
+e i marcatori approssimano la frontiera. Viscosità e tensione superficiale
+sono omesse.

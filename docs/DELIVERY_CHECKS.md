@@ -72,3 +72,94 @@ misura solo il lavoro Wasm, mentre round trip include anche quel lavoro
 e non va sommato. Rendering misura il codice Canvas lato applicazione.
 La prova è headless e non comprende valutazione estetica o compatibilità
 con altri browser e dispositivi.
+
+## Revisione locale per la dimostrazione scolastica
+
+Copia Desktop su `8ddb5c9` con `.gitignore` modificato e riferimento remoto
+già scaricato a `5e2cb44`. Il ramo `school-demo` parte dall'ultimo commit
+remoto verificato. L'eseguibile `/usr/local/bin/node` restituisce 21.0.0.
+La sessione seleziona invece il Node 24.7.0 di Homebrew, senza installazioni
+globali aggiuntive.
+
+| Controllo | Esito sulla revisione |
+|---|---|
+| `npm ci --offline --cache /tmp/ruscello-npm --no-audit` | Riuscito con il lockfile aggiornato su macOS arm64 |
+| `npm audit --json` prima e dopo l'aggiornamento | Tentato, endpoint indisponibile per ENOTFOUND. Impossibile confermare l'intero albero dei soli advisory attivi |
+| `npm run typecheck`, `npm test`, `npm run validate`, `npm run build` | Riusciti, 7/7 test Node. Controllati anche ZIP e copia della coppia Wasm |
+| Release nativo e ASan/UBSan | CTest 3/3 nei due profili |
+| Prova del livello con regole TypeScript | Vittoria al passo 519 con 1,1015625 m² e tre oggetti. Sconfitta senza scavo |
+| Canale da 0,125 m dopo 3 s | 4 m² di marcatori in entrambe le griglie. A valle 1,23438 m² con una riga di celle e 1,48438 m² con due. Area occupata totale 4,15625 e 4,01562 m² |
+| Limite di trasporto | Passo troppo grande respinto, tempo e marcatore controllato invariati. Passo ridotto riuscito |
+| Cache offline | Test installazione, aggiornamento interrotto, attivazione e risposte offline con cache simulata. Due build isolate con fixture verificano inventario Worker/Wasm e cambio di revisione |
+| Doctor e avvio | L'assenza di emcmake viene segnalata e `dev:game` non avvia Vite |
+| Wasm reale e parità | Da ripetere su questa revisione. Emscripten assente in sessione |
+| Chrome e Safari/WebKit | Chrome headless termina con codice 134 e CDP locale restituisce EPERM. Rilevato Safari 26.5, prova di gioco non eseguita |
+| Audio e PWA nel browser | Implementati. Ascolto, ricarica offline col motore reale e prove su dispositivo restano da eseguire |
+
+La catena confermata per l'advisory high è `ruscello → vite@6.4.1`, dipendenza
+diretta di sviluppo. L'aggiornamento a 7.3.8 supera anche la soglia del
+successivo advisory critico relativo a Vite 7. L'ID del warning originale
+non era nel log fornito. [Advisory high](https://github.com/advisories/GHSA-p9ff-h696-f583) · [Advisory critico](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
+
+Il nuovo codice misura calcolo, copia, consegna dei buffer dal Worker al
+gestore del messaggio e disegno Canvas. La consegna include attesa e
+scheduling, e il round trip include anche calcolo e copia. Le misure Chrome
+precedenti sono della 0.1.0, non della revisione scolastica. Le prove del
+canale mostrano sensibilità a griglia e passo, senza stabilire un ordine di
+convergenza dell'interfaccia.
+
+## Collaudo della revisione school-demo pubblicata
+
+La prima pubblicazione è `225bc5b35ba68e19baa7c085c2bb8d8f74d3ef5c`.
+I tre commit locali sono stati replicati via GitHub API con somme degli
+alberi identiche. Il ramo remoto `main` resta su `5e2cb44`.
+
+Con [run 47846651997](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47846651997)
+sul commit `2df07fb` si è stabilita la baseline reale. Il primo collaudo
+esteso su due browser è il
+[run 47847025243](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47847025243),
+sul commit `49bda2a`. Il
+[run 47847741403](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47847741403)
+sul commit `458e98b` ha aggiunto e superato lo scavo touch su viewport da 390 px.
+
+Ambiente CI Ubuntu 24.04 x86-64, Node 24.22.3 ed Emscripten 4.0.10. Chrome
+headless installato sul runner e Playwright 1.65.2 con Chromium e WebKit 27.2.
+Il test di produzione usa due build e un server locale che consegna
+intenzionalmente i byte Wasm della prima build sotto l'URL della seconda.
+L'integrità impedisce l'attivazione, la cache precedente resta utilizzabile
+e la versione completa si attiva dopo la chiusura della vecchia pagina.
+Il test ricarica offline e gioca con il modulo reale. I controlli audio
+osservano il grafo Web Audio reale (ripresa del contesto, avvio e stop,
+variazione del guadagno, mute e persistenza durante il riavvio del livello).
+
+La prova numerica aggiuntiva percorre un ostacolo con la stessa griglia e
+due passi temporali, mantenendo distinte area pesata e area occupata. CTest
+locale Release e ASan/UBSan superati, 3/3 in entrambi i profili.
+
+**Verifica manuale aperta:** Safari reale su macOS e ascolto da altoparlanti.
+Vedere [Prova su Mac](development/school-demo.md).
+
+### Revisione consigliata
+
+[Run 47849273560](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/47849273560)
+su `86fd42af62f935ac772d0a7d5a7550fd70489c84`: job playable e audit riusciti.
+Sono passati npm ci, typecheck, 7 test Node, validazione, CTest 3/3,
+Wasm reale, parità con il core nativo, bundle di produzione, Chrome e le prove
+estese in Chromium e WebKit. `npm audit --json --audit-level=high` ha
+riportato 0 advisory totali. Il run 47848410177 precedente aveva rilevato
+un timeout intermittente di WebKit dopo un reload. La revisione consigliata
+prende in carico i client all'attivazione, senza forzare l'attivazione
+mentre la versione precedente è ancora in uso.
+
+Campioni cumulativi in millisecondi per la partita vinta nel run riuscito:
+
+| Browser e percorso | Fisica Wasm | Copia maschere | Messaggi e attesa | Canvas |
+|---|---:|---:|---:|---:|
+| Chrome, trascinamento | 386,2 | 4,7 | 54,4 | 134,1 |
+| Chromium Playwright, touch offline 390 px | 328,5 | 4,3 | 44,9 | 109,6 |
+| WebKit Playwright, touch offline 390 px | 389 | 6 | 870 | 255 |
+
+I messaggi e l'attesa sono stimati sottraendo dal round trip la durata del
+lavoro nel Worker. Comprendono entrambe le direzioni e lo scheduling.
+Questi campioni dipendono da browser, risoluzione dei timer e carico del
+runner. Non sono un benchmark hardware né una misura del frame rate.

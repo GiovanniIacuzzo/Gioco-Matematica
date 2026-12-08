@@ -10,10 +10,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: |
           npm ci
+          npm run typecheck
+          python3 -m pip install -r tools/requirements.txt
+          npm run validate
           npm test
           cmake --preset native-release
           cmake --build --preset native-release --parallel
@@ -25,12 +28,12 @@ jobs:
           "$RUNNER_TEMP/emsdk/emsdk" install 4.0.10
           "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.10
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release -DRUSCELLO_BUILD_TESTS=OFF
-          cmake --build build/wasm --parallel
-          python3 tools/build/copy_wasm.py
+          npm run doctor
+          npm run build:wasm
           node --experimental-strip-types tests/integration/level.mjs --wasm
       - name: Play a complete game in Chrome
         env:
+          RUSCELLO_OFFLINE: "1"
           RUSCELLO_URL: http://127.0.0.1:4173/
           RUSCELLO_CDP: http://127.0.0.1:9222
         run: |
@@ -42,3 +45,24 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_CDP/json/version"
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$RUSCELLO_URL" > /dev/null
           node tests/e2e/browser.mjs
+
+      - name: Production update, audio and offline in Chromium and WebKit
+        env:
+          RUSCELLO_PLAYWRIGHT: ${{ runner.temp }}/ruscello-browser/node_modules/playwright/index.mjs
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ruscello-browser" --no-save playwright@1.65.2
+          "$RUNNER_TEMP/ruscello-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+          cp -R apps/web/dist "$RUNNER_TEMP/ruscello-v1"
+          # Append a valid custom section to the real Wasm to exercise a distinct deployment.
+          node --input-type=module -e 'import {appendFileSync} from "node:fs"; appendFileSync("apps/web/public/wasm/ruscello.wasm", Buffer.from([0,2,1,118]))'
+          npm run build
+          node tests/e2e/production.mjs chromium "$RUNNER_TEMP/ruscello-v1" apps/web/dist
+          node tests/e2e/production.mjs webkit "$RUNNER_TEMP/ruscello-v1" apps/web/dist
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm audit --json --audit-level=high

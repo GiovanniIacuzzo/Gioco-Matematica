@@ -49,3 +49,68 @@
   rivelazione in Chrome. Tempi cumulativi in `DELIVERY_CHECKS.md`.
 - Prossimo collaudo facoltativo su browser o dispositivo differente:
   `npm run preview` dopo la build, poi prova manuale di mouse, tocco e tastiera.
+
+## Dimostrazione scolastica
+
+- Desktop su `8ddb5c9` con `.gitignore` modificato. Il riferimento locale
+  `origin/main` e GitHub puntano a `5e2cb44`. Il lavoro procede su
+  `school-demo` nel workspace scrivibile, creato dal riferimento remoto
+  già scaricato. La cartella Desktop è fuori dal perimetro scrivibile.
+- macOS 26.5.1 arm64, Node 24.7.0 (Homebrew), npm 11.5.1, CMake 4.5.1,
+  AppleClang 21, Python 3.12.2. nvm presente senza installazioni Node al
+  percorso predefinito. `.nvmrc` e CI fissati alla 24.22.3 già usata
+  sul runner. Emscripten 4.0.10 mantenuto come riferimento.
+- `npm audit --json` tentato: ENOTFOUND sul registro. Vite è una dipendenza
+  diretta, aggiornata da 6.4.1 a 7.3.8 con lockfile rigenerato in cache.
+  L'advisory high GHSA-p9ff-h696-f583 comprende 6.4.1. Il successivo
+  GHSA-p4f5-76q4-ffq7 è corretto da Vite 7.3.8. Verifica audit completa in CI.
+- `npm ci --offline --cache /tmp/ruscello-npm --no-audit`, 5 test, build
+  web e regressione ZIP riusciti. Doctor e build Wasm identificano SDK
+  assente. Prossimo incremento: audio, scena, service worker e casi numerici.
+
+- Livello ritoccato, con profilo dell'acqua limitato alla maschera fisica,
+  arte originale separata, audio attivato dall'interazione e volume.
+  Implementata PWA con cache per versione, manifest e icone originali.
+- Prove del canale da 0,125 m alle due risoluzioni superate, senza marcatori
+  nei solidi. I passi respinti ora distinguono pressione e limite di trasporto.
+  Il passo rifiutato dal limite conserva tempo e marcatori.
+- Con Node 24.7.0: npm ci offline, typecheck, 7/7 test, schema e bundle
+  riusciti. Test cache simulata e fixture del bundle confermano che la
+  versione di cache dipende anche dagli artefatti Wasm.
+- La revisione scolastica non è stata trasferita a GitHub. Collo di
+  bottiglia: npm audit senza rete, emcmake assente e CDP locale negato.
+  Ripresa in una shell normale: `npm audit --json`, `npm run build:wasm`,
+  prova `level.mjs --wasm`, poi Chrome con `RUSCELLO_OFFLINE=1` e Safari.
+  Comandi completi in README e bindings/wasm/README.md.
+
+## Pubblicazione school-demo
+
+- I commit locali `b2fd0da`, `59abb6c`, `665ea08` sono stati trasferiti
+  in tre commit con alberi identici tramite GitHub. Revisione iniziale remota
+  `225bc5b35ba68e19baa7c085c2bb8d8f74d3ef5c`. Configurato upstream
+  `github/school-demo` per il ramo locale. Il fetch Git dalla sandbox è
+  ancora bloccato dal DNS locale, perciò la copia locale conserva gli SHA originali.
+- Revisione remota `2df07fb0346e951d978339f8d97466bc3fe03190`, workflow
+  47846651997 riuscito con npm ci, audit (zero advisory), typecheck,
+  contenuti, C++, WebAssembly reale, parità, Chrome e riapertura offline.
+- Incrementi successivi: percorso WebAssembly identificato dal contenuto,
+  integrità della cache, test su due build reali, mute, riflessi e
+  animazione a moto ridotto di sistema, canvas HiDPI, ulteriore prova del
+  passo nativo su ostacolo, avvisi in caso di aggiornamento incompleto.
+- Il run 47847025243 sul commit `49bda2a` ha superato anche la prova di
+  produzione in Chromium e WebKit 27.2: riapertura offline, vittoria da
+  tastiera, riavvio touch, grafo audio reale e sostituzione di due cache con
+  rifiuto di una risposta Wasm vecchia nel percorso della nuova build.
+- È disponibile `docs/development/school-demo.md` per clone separato,
+  controllo dello SHA, avvio reale e prova manuale in Safari su macOS.
+- Il run 47847490872 su `f3e4b91` ha verificato anche la scena HiDPI,
+  l'avviso di aggiornamento incompleto e il caso numerico con ostacolo.
+  Le misure di consegna basate su orologi di due contesti sono state
+  sostituite con una stima del round trip al netto del lavoro del Worker.
+- Dopo il timeout WebKit del run 47848410177, il service worker chiama
+  `clients.claim()` dopo l'attivazione e il test usa una normale
+  riapertura. Il run 47849273560 sul commit
+  `86fd42af62f935ac772d0a7d5a7550fd70489c84` è riuscito, inclusi update
+  incompleto, partita touch offline e audit a zero advisory.
+- Prossimo collaudo manuale: avvio sul Mac dell'utente, prova in Safari reale
+  e ascolto da altoparlanti, seguendo `docs/development/school-demo.md`.

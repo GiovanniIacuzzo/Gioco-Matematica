@@ -36,3 +36,12 @@ button.quiet:hover:not(:disabled) { background: #d6e8aa; }
 }
 
 .equation { margin-block: 9px; font-size: 1.1rem; }
+
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.header-actions label { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+.header-actions input { width: clamp(42px, 12vw, 94px); accent-color: #376851; }
+@media (max-width: 520px) {
+  header .header-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .header-actions button { padding: 7px 10px; font-size: .82rem; }
+}
+#offline-notice { margin-block: 10px; color: #3c5a51; font-size: .9rem; }

@@ -80,13 +80,13 @@ Status Simulation::advance(Real dt) noexcept {
     grid.classifyFaces();
     detail::deposit(grid, particles, {dt*config.gravity_m_s2.x, dt*config.gravity_m_s2.y});
     Real divergence = 0;
-    if (!detail::project(grid, dt, divergence)) return Status::internal_error;
+    if (!detail::project(grid, dt, divergence)) return Status::pressure_not_converged;
     const auto withinCfl = [dt](const detail::Faces& f, Real h) {
         return std::all_of(f.value.begin(), f.value.end(),
                            [=](Real v) { return std::abs(v)*dt <= 0.9*h; });
     };
     if (!withinCfl(grid.u,grid.hx) || !withinCfl(grid.v,grid.hy))
-        return Status::invalid_argument;
+        return Status::transport_limit;
     detail::transport(grid, particles, dt);
     state_->classifyLiquid();
     diagnostics_.time_s += dt;

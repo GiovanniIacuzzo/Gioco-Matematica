@@ -7,7 +7,8 @@ extern "C" {
 typedef struct ruscello_handle ruscello_handle;
 typedef enum ruscello_status {
     RUSCELLO_OK = 0, RUSCELLO_INVALID_ARGUMENT = 1, RUSCELLO_NOT_IMPLEMENTED = 2,
-    RUSCELLO_INVALID_STATE = 3, RUSCELLO_INTERNAL_ERROR = 4
+    RUSCELLO_INVALID_STATE = 3, RUSCELLO_INTERNAL_ERROR = 4,
+    RUSCELLO_PRESSURE_NOT_CONVERGED = 5, RUSCELLO_TRANSPORT_LIMIT = 6
 } ruscello_status;
 /* Creation owns one handle. Destroy exactly once; NULL is accepted by destroy.
  * Handles are not thread-safe. Invalid non-NULL/dangling pointers are caller errors.

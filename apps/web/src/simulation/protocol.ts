@@ -15,8 +15,11 @@ export interface Snapshot {
   pond: number;
   peakPond: number;
   divergence: number;
+  markerArea: number;
+  occupiedArea: number;
   physicsMs: number;
   copyMs: number;
+  workerMs: number;
 }
 
 export type EngineRequest = {id: number; command: Command};
