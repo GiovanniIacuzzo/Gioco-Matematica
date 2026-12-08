@@ -188,5 +188,12 @@
 - Verifica completata sul Mac fisico non disponibile in questa sessione:
   ascolto qualitativo dell'audio, Safari reale e telefono reale. Il run
   automatizzato usa WebKit 27.2 su Ubuntu, non Safari macOS.
-- Prossimo passo: committare report, stato, indice e piano aggiornati;
-  push fast-forward su `main` e controllare lo SHA finale remoto.
+- Report, stato, roadmap, indice e piano sono stati pubblicati su `main`
+  nel commit documentale `587d51f153990c08c1af9567eb9d9bbe882b6f8d`.
+  Il riferimento di `main` è stato verificato via API GitHub.
+- Il run 48067578224 del commit documentale ha audit riuscito e al momento
+  non ha ancora terminato il job produzione. Il commit di gioco
+  `905c5320922441b9a8b3dd790cda4ecd08da44b1`, con lo stesso codice e gli
+  stessi test, ha invece il workflow completo 48066470289 riuscito.
+- Prossime verifiche manuali sul Mac: ascolto con altoparlanti, Safari
+  reale e prova su telefono. La procedura è in `development/school-demo.md`.
