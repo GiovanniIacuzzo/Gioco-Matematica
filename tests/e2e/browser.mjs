@@ -157,6 +157,8 @@ try {
     await finishWin();
   }
   assert.ok(await evaluate("!document.querySelector('#screen-note').hidden"));
+  assert.match(await evaluate("document.querySelector('#reveal-title').textContent"),/Quando anche l’ambiente si muove/);
+  assert.match(await evaluate("document.querySelector('#curiosity').textContent"),/Tre paratie/);
   assert.ok(await evaluate("!document.querySelector('#team-finale').hidden"));
   assert.match(await evaluate("document.querySelector('#team-summary').textContent"),/300\/300/);
   assert.equal(timings.length, 4);

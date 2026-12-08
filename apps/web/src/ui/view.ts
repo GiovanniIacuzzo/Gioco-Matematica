@@ -144,7 +144,6 @@ export function createView(root: HTMLElement, preferences: Preferences) {
 
   function teamFinished(session: {teamName:string;levelScores:(number|null)[];total:number;saveState:string}) {
     reveal.hidden=false;
-    for(const id of ['reveal-title','curiosity','measurements','areas','finish-summary','screen-note'])get(id).hidden=true;
     const panel=get('team-finale');panel.hidden=false;
     get('team-summary').textContent=`${session.teamName} · Livello 1 ${session.levelScores[0]}/100 · Livello 2 ${session.levelScores[1]}/100 · Livello 3 ${session.levelScores[2]}/100 · Totale ${session.total}/300. Il percorso è concluso anche se non tutti gli obiettivi sono stati raggiunti.`;
     get('team-save-state').textContent=session.saveState==='saved'?'Salvato su questo computer.':'Salvataggio in attesa. La copia locale è conservata sul dispositivo.';

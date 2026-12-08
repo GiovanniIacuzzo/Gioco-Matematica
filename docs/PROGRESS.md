@@ -271,3 +271,15 @@
 - Riconfermati typecheck, bundle web, CTest 3/3, validazione contenuti e 19 scenari di integrazione sia nativi sia sul modulo Wasm ABI v6 presente nel workspace; risultati e misure corrispondono.
 - La shell corrente non trova `emcc`/`emcmake`: un nuovo `npm run build:wasm` termina correttamente con istruzioni di attivazione. La CI esegue un'installazione pulita di Emscripten 4.0.10 e ricostruisce il modulo prima dell'E2E.
 - I quattro test HTTP locali sono saltati per `listen(127.0.0.1): EPERM`; browser, scrittura end-to-end in cartella temporanea e aggiornamento PWA vanno confermati dalla CI sul commit pubblicato.
+
+### Verifica CI della sessione 0.4
+
+- Push iniziale: `446a1c12992af11eb9123f705b523e93afc073c0`; run 48088814357.
+  Audit GitHub riuscito, zero vulnerabilità ad alta gravità. CI ha eseguito
+  `npm ci` (23/23 test, inclusi i quattro test HTTP), CTest, contenuti,
+  Emscripten 4.0.10 e parità nativo/Wasm su tutti gli scenari.
+- Il test browser ha rilevato che il pannello finale di squadra nascondeva
+  la curiosità del livello 3 e la nota sulle paratie. Corretto mantenendo
+  contemporaneamente visibili spiegazione del livello e totale di squadra;
+  l'E2E ora verifica titolo e contenuto della curiosità finale. Da ripetere
+  sul nuovo SHA: gioco completo, scrittura JSON e PWA Chromium/WebKit.
