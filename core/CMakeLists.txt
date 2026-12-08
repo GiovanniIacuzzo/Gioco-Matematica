@@ -8,6 +8,3 @@ add_library(ruscello_core STATIC
 )
 target_include_directories(ruscello_core PUBLIC include)
 target_link_libraries(ruscello_core PRIVATE ruscello_options)
-if(RUSCELLO_ENABLE_EIGEN)
-  target_link_libraries(ruscello_core PRIVATE Eigen3::Eigen)
-endif()

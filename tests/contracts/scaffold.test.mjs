@@ -77,7 +77,11 @@ test('minimum shovel opens a connected path while maximum removes more soil', ()
 test('asset inventory identifies external assets', () => {
   const manifest = JSON.parse(readFileSync('assets/manifests/assets.json', 'utf8'));
   assert.equal(manifest.schemaVersion, 1);
-  assert.deepEqual(manifest.assets, []);
+  for (const asset of manifest.assets) {
+    assert.equal(asset.provenance, 'original');
+    assert.ok(readFileSync(asset.source).length > 0);
+    assert.equal(readFileSync(asset.runtime).subarray(1,4).toString(), 'PNG');
+  }
 });
 
 test('visual support is clipped by a solid wall and its corners', () => {

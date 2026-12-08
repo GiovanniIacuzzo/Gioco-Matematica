@@ -1,4 +1,7 @@
 {
   "schemaVersion": 1,
-  "assets": []
+  "assets": [
+    {"source":"assets/source/ui/stream_icon.py","runtime":"apps/web/public/icons/stream-192.png","provenance":"original"},
+    {"source":"assets/source/ui/stream_icon.py","runtime":"apps/web/public/icons/stream-512.png","provenance":"original"}
+  ]
 }

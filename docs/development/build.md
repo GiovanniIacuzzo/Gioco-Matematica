@@ -9,8 +9,7 @@ cmake --build build/manual --config Debug
 ctest --test-dir build/manual -C Debug --output-on-failure
 ```
 
-Eigen è opzionale: installare un pacchetto CMake compatibile e impostare
-`-DRUSCELLO_ENABLE_EIGEN=ON`. L'adattatore numerico non è ancora implementato.
+Il solutore usa la libreria standard C++.
 Gli strumenti Python richiedono `python3 -m pip install -r tools/requirements.txt`.
 Il progetto web usa `npm ci`; non sostituire automaticamente le versioni nel lockfile.
 Build native-debug e native-release condividono il codice; native-asan aggiunge controlli
