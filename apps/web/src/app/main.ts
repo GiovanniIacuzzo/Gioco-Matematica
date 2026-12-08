@@ -95,7 +95,7 @@ function record(outcome: Result['outcome'], reason: Result['reason']) {
   if(sharedSession&&sharedSession.state==='active'){
     recordSharedAttempt(sharedSession,'ruscello',campaign.index,{attemptId:identity.id,levelId:level.id,levelVersion:level.levelVersion,
       score:outcome==='error'||outcome==='abandoned'?0:result.total,maximum:100,state:outcome==='error'?'numeric-error':outcome==='abandoned'?'abandoned':'concluded',
-      startedAt:attemptStartedAt,concludedAt:new Date().toISOString(),details:{outcome,reason,collected,initialAreaM2:initialWaterArea,peakPondM2:peakPond,targetAreaM2:level.target.areaM2,simulatedSeconds:snapshot.time}});
+      startedAt:attemptStartedAt,concludedAt:new Date().toISOString(),details:{outcome,reason,collected,initialAreaM2:initialWaterArea,peakPondM2:peakPond,targetAreaM2:level.target.areaM2,simulatedSeconds:snapshot.time,realSeconds:start?Math.max(0,(performance.now()-start)/1000):0}});
     const saved=saveSharedSession(sharedSession);if(!saved)view.get('save-result').textContent='Sessione non salvata: lo spazio locale non è disponibile.';
     else void persistSharedSession(sharedSession);
     if(sharedSession.games.ruscello.status==='completed'){
