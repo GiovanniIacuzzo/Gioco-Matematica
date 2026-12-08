@@ -11,7 +11,8 @@
 | Finalizzazione | Dopo un tentativo valido del livello 3 e almeno un tentativo valido per livello, risultato congelato; rigiocare richiede nuova squadra |
 | Didattica | Tre pannelli distinti a fine tentativo, con misure del core e formule facoltative |
 | Rendering e input | Aspetto approvato preservato; acqua dai marcatori, scavo circolare durante planning e running |
-| Limiti di verifica | Nativo/Wasm e scenari eseguiti localmente. Bind loopback e browser non disponibili in questo sandbox; CI deve confermare HTTP e partita nel browser |
+| Verifiche | Sul commit `55fdefc`: CI verde, CTest 3/3, 23 test, 19 scenari nativi/Wasm, vittoria completa con JSON 300/300, PWA Chromium e WebKit 27.2 |
+| Limiti di verifica | La shell locale non ha Emscripten e nega bind loopback; ricompilazione Wasm, API HTTP end-to-end, browser e PWA sono stati collaudati sul runner CI |
 | Limiti scientifici | Pareti a facce intere, moto tangenziale imposto e passo fisso; nessuna viscosità, tensione superficiale, parete a spessore finito o dinamica di corpo libero |
 
 Report aggiornato in `docs/PROGRESS.md`; modello e risultati delle paratie in `docs/mathematics/sliding-screen.md`.

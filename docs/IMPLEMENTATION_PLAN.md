@@ -9,7 +9,7 @@
 | Curiosità finali | Tre spiegazioni differenti con misure provenienti dal core e formula facoltativa, visibili soltanto dopo ogni tentativo | Implementato; verifica browser CI pendente |
 | Risultati su disco | Servizio Node sul solo loopback, schema versionato, scrittura atomica/idempotente in `results/`, checkpoint e coda browser offline; test su cartelle temporanee | Implementato; test di socket/browser CI pendenti perché il sandbox locale nega bind loopback |
 | Contratti per altri giochi | Identificatori stabili per quattro minigiochi e schema risultati comune; nessuna schermata o logica per gli altri tre | Schema/ID predisposti; altri giochi non implementati |
-| Verifica e consegna | Core nativo/Wasm, scenari, browser, PWA, errori del servizio, aggiornamenti e prestazioni misurati; commit/push fast-forward su `main` | Native e Wasm verificati; pipeline CI avviata dopo push |
+| Verifica e consegna | Core nativo/Wasm, scenari, browser, PWA, errori del servizio, aggiornamenti e prestazioni misurati; commit/push fast-forward su `main` | Completato sul codice `55fdefc`; run GitHub Actions 48098533585 riuscito |
 
 ## Vincoli scientifici e di prodotto
 

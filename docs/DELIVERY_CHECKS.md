@@ -412,3 +412,28 @@ sono in `PROGRESS.md` e `mathematics/sliding-screen.md`.
 - Build del frontend e partita browser di questa revisione devono essere
   verificate sullo SHA corrente dalla CI. Non vengono attribuiti a questa
   revisione i precedenti risultati browser/PWA.
+
+### Baseline completata 0.4 — codice `55fdefc`
+
+Run [48098533585](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48098533585),
+revisione `55fdefcdad64c58d6f8361cf32eccec2e5bf417a`, GitHub Actions
+Ubuntu 24.04, Node 24.22.3 ed Emscripten 4.0.10. Tutti i job sono riusciti:
+`npm ci`, typecheck, 23 test (inclusi i quattro test HTTP), contenuti 3/3,
+CTest 3/3, 19 scenari nativi e Wasm, build WebAssembly e confronto,
+partita completa Chrome, audit senza vulnerabilità e prove PWA in Chromium
+158 e WebKit 27.2.
+
+La partita Chrome ha completato tre livelli con 100 punti ciascuno. Il
+servizio locale ha scritto esattamente un risultato finale verificato
+(300/300) nella directory temporanea di CI; la seconda sessione generata
+per la prova offline è rimasta separata. Il browser ha ricaricato il
+risultato concluso offline, avviato una nuova squadra, eseguito il core
+Wasm dalla cache, cambiato nickname e cancellato i risultati solo dopo
+comando esplicito.
+
+Le prove di produzione Chromium e WebKit hanno verificato caricamento
+online, aggiornamento tra due versioni, rifiuto della coppia incompleta,
+riapertura offline con Wasm, input tastiera e touch, audio dopo gesto,
+volume e mute. La misura combina suite automatica, browser headless e
+server Node su runner Linux; non è una prova Safari macOS né un ascolto
+umano. In locale restano negati socket loopback e disponibilità Emscripten.

@@ -306,3 +306,24 @@
   immutabile della squadra; per provare realmente Worker e Wasm offline
   crea poi una nuova squadra dalla sessione completata. Al riavvio finale
   senza stato fisico, la UI mostra il risultato e non una curiosità vuota.
+
+### Consegna finale campagna squadra 0.4
+
+- Codice verificato su `55fdefcdad64c58d6f8361cf32eccec2e5bf417a`, commit
+  pubblicato su `main`; run [48098533585](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48098533585)
+  verde. Build Node 24.22.3 ed Emscripten 4.0.10; audit senza advisory.
+- CI: `npm ci`, typecheck, 23/23 test (HTTP inclusi), validazione dei tre
+  livelli, CTest 3/3, 19 scenari nativi e Wasm con parità, partita Chrome e
+  test production in Chromium 158 e WebKit 27.2.
+- Chrome ha chiuso la campagna 300/300. Il servizio Node ha scritto un solo
+  JSON finale in `RUSCELLO_RESULTS_DIR` temporanea; la distinta sessione
+  offline è stata conservata separatamente. La pagina conclusa ricaricata
+  offline ha mostrato il risultato, consentito una nuova squadra e caricato
+  il core dalla cache; nickname e cancellazione esplicita sono stati provati.
+- Chromium e WebKit hanno verificato asset, aggiornamento atomico JS/Wasm,
+  offline, audio, mute, tastiera e touch. Safari macOS e ascolto umano non
+  sono stati eseguiti. La shell locale continua a negare bind loopback e non
+  ha Emscripten; la CI ha coperto entrambe le dipendenze.
+- Residui: nessun punteggio anti-cheat perché la simulazione è client-side;
+  i giochi 2–4 hanno solo ID e schema, non codice; risultati di squadre reali
+  si creano soltanto sul computer locale in `<radice-progetto>/results/`.
