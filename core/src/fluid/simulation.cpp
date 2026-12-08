@@ -48,6 +48,21 @@ Status Simulation::setSolid(int col, int row, bool solid) noexcept {
     return Status::ok;
 }
 
+Status Simulation::setScreen(int row, int left, int width, int travel, Real interval) noexcept {
+    if (!state_ || diagnostics_.completed_steps > 0) return Status::invalid_state;
+    auto& g = state_->grid;
+    if (row <= 0 || row >= g.ny || left < 0 || left >= g.nx ||
+        width <= 0 || width > g.nx - left || travel <= 0 || travel > g.nx - left - width ||
+        !std::isfinite(interval) || interval < state_->config.fixed_dt_s)
+        return Status::invalid_argument;
+    g.screen = {row, left, width, travel, left, interval};
+    return Status::ok;
+}
+
+int Simulation::screenLeft() const noexcept {
+    return state_ && state_->grid.screen.width ? state_->grid.screen.left : -1;
+}
+
 Status Simulation::seed(int left, int bottom, int right, int top) noexcept {
     if (!state_ || !state_->particles.empty() || diagnostics_.completed_steps > 0)
         return Status::invalid_state;
@@ -77,6 +92,7 @@ Status Simulation::advance(Real dt) noexcept {
     if (!std::isfinite(dt) || dt <= 0 || dt > config.fixed_dt_s)
         return Status::invalid_argument;
     if (particles.empty()) return Status::invalid_state;
+    grid.screen.update(diagnostics_.time_s);
     grid.classifyFaces();
     detail::deposit(grid, particles, {dt*config.gravity_m_s2.x, dt*config.gravity_m_s2.y});
     Real divergence = 0;
@@ -92,6 +108,14 @@ Status Simulation::advance(Real dt) noexcept {
     diagnostics_.time_s += dt;
     ++diagnostics_.completed_steps;
     diagnostics_.max_divergence_s_inv = divergence;
+    Real sum = 0, maximum = 0;
+    for (const auto& p : particles) {
+        const Real squared = p.velocity.x*p.velocity.x + p.velocity.y*p.velocity.y;
+        sum += squared;
+        maximum = std::max(maximum,squared);
+    }
+    diagnostics_.rms_speed_m_s = std::sqrt(sum / Real(particles.size()));
+    diagnostics_.max_speed_m_s = std::sqrt(maximum);
     return Status::ok;
 }
 

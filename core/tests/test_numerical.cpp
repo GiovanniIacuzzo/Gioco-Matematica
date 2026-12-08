@@ -1,6 +1,7 @@
 #include "ruscello/simulation.hpp"
 #include "../src/linear/pressure_solver.hpp"
 #include "../src/operators/discrete_operators.hpp"
+#include "../src/particles/particle_transfer.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -132,6 +133,32 @@ int main() {
         CHECK(passed > 0);
         std::cout << "Obstacle (dt / " << subdivision << "): received "
                   << passed << " m2, weighted total " << initialArea << " m2\n";
+    }
+
+    {
+        MacGrid plate({2,2,16,16,1.0/120});
+        plate.screen = {8,4,8,2,4,0.15};
+        std::fill(plate.wet.begin(),plate.wet.end(),1);
+        plate.classifyFaces();
+        std::vector<Particle> parcels{{{.82,1.001},{0,-1}}, {{1.02,1.16},{0,-1}}};
+        deposit(plate,parcels,{0,-.08});
+        Real deviation = 0;
+        CHECK(project(plate,1.0/120,deviation));
+        CHECK(deviation < 1e-6);
+        for (int x=4; x<12; ++x) CHECK(plate.v.value[plate.v.index(x,8)] == 0);
+        // Force a transport-stage approach from above. The boundary cannot be crossed.
+        for (auto& v : plate.v.value) v = -1;
+        transport(plate,parcels,1.0/120);
+        CHECK(parcels.size() == 2);
+        CHECK(parcels[0].position.y >= 1);
+        CHECK(parcels[0].velocity.y == 0);
+        plate.screen.update(.30);
+        plate.classifyFaces();
+        CHECK(plate.screen.left == 6);
+        CHECK(!plate.v.blocked[plate.v.index(4,8)]);
+        CHECK(plate.v.blocked[plate.v.index(13,8)]);
+        plate.screen.update(.60);
+        CHECK(plate.screen.left == 4);
     }
 
     auto extreme = config;

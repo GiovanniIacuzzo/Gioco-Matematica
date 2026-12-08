@@ -21,7 +21,8 @@ void negativeLaplacian(const MacGrid& g, const std::vector<Real>& q,
                 return w * (q[i] - (g.liquid(a,b) ? q[std::size_t(g.cell(a,b))] : 0));
             };
             result[i] = flux(x-1,y,wx) + flux(x+1,y,wx)
-                      + flux(x,y-1,wy) + flux(x,y+1,wy);
+                      + (g.screen.blocks(x,y) ? 0 : flux(x,y-1,wy))
+                      + (g.screen.blocks(x,y+1) ? 0 : flux(x,y+1,wy));
         }
     }
 }

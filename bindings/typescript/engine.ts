@@ -1,6 +1,7 @@
 import type { WasmFactory, WasmModule } from './wasm-types';
 
 export type Rect = readonly [number, number, number, number];
+export interface Screen { row: number; left: number; width: number; travel: number; interval: number }
 export interface Domain { widthM: number; heightM: number; nx: number; ny: number }
 
 function check(status: number, operation: string) {
@@ -11,7 +12,7 @@ export class Engine {
   static async load(url: string) {
     const { default: createModule } = await import(/* @vite-ignore */ url) as { default: WasmFactory };
     const wasm = await createModule({ locateFile: name => new URL(name, url).href });
-    if (wasm._ruscello_api_version() !== 3) throw new Error('Versione del motore incompatibile.');
+    if (wasm._ruscello_api_version() !== 4) throw new Error('Versione del motore incompatibile.');
     const pointer = wasm._malloc(4);
     if (!pointer) throw new Error('Memoria insufficiente.');
     try {
@@ -35,10 +36,16 @@ export class Engine {
     check(this.wasm._ruscello_set_solid(this.handle, x, y, Number(solid)), 'Modifica del terreno');
   }
   seed(r: Rect) { check(this.wasm._ruscello_seed(this.handle, ...r), 'Riempimento della vasca'); }
+  screen(s: Screen) {
+    check(this.wasm._ruscello_set_screen(this.handle, s.row, s.left, s.width, s.travel, s.interval), 'Paratia');
+  }
+  screenLeft() { return this.wasm._ruscello_screen_left(this.handle); }
+  rmsSpeed() { return this.wasm._ruscello_rms_speed(this.handle); }
+  maxSpeed() { return this.wasm._ruscello_max_speed(this.handle); }
   step(dt: number) {
     const status = this.wasm._ruscello_advance(this.handle, dt);
-    if (status === 5 || status === 6)
-      throw new Error('La corrente si è fermata. Ricomincia e prova un passaggio più ampio.');
+    if (status === 5) throw new Error('Errore numerico: il calcolo della pressione non è convergente.');
+    if (status === 6) throw new Error('Errore numerico: il passo supera il limite di trasporto.');
     check(status, 'Passo della simulazione');
   }
   area(r: Rect) { return this.wasm._ruscello_area(this.handle, ...r); }

@@ -11,7 +11,8 @@ void stencil(const MacGrid& g, const Faces& f, Vec2 p, Visit visit) {
     const int left = int(std::floor(x)), bottom = int(std::floor(y));
     for (int j = bottom; j <= bottom + 1; ++j)
         for (int i = left; i <= left + 1; ++i)
-            if (i >= 0 && j >= 0 && i < f.width && j < f.height)
+            if (i >= 0 && j >= 0 && i < f.width && j < f.height &&
+                !g.screen.separates(p.x / g.hx, p.y / g.hy, i+f.offsetX, j+f.offsetY))
                 visit(f.index(i,j), (1-std::abs(x-i)) * (1-std::abs(y-j)));
 }
 
@@ -69,7 +70,7 @@ void transport(const MacGrid& g, std::vector<Particle>& particles, Real dt) {
             col = targetCol;
         }
         const int targetRow = int(std::floor(y/g.hy));
-        if (g.wall(col,targetRow)) {
+        if (g.wall(col,targetRow) || (row != targetRow && g.screen.blocks(col,std::max(row,targetRow)))) {
             p.position.y = y < p.position.y ? (row + 1e-6)*g.hy : (row + 1 - 1e-6)*g.hy;
             p.velocity.y = 0;
         } else {

@@ -12,7 +12,7 @@ typedef enum ruscello_status {
 } ruscello_status;
 /* Creation owns one handle. Destroy exactly once; NULL is accepted by destroy.
  * Handles are not thread-safe. Invalid non-NULL/dangling pointers are caller errors.
- * No C++ exception crosses this ABI. API version 3. */
+ * No C++ exception crosses this ABI. API version 4. */
 uint32_t ruscello_api_version(void);
 ruscello_status ruscello_create(ruscello_handle** out_handle);
 void ruscello_destroy(ruscello_handle* handle);
@@ -33,6 +33,11 @@ double ruscello_area(const ruscello_handle* h, double left, double bottom,
                      double right, double top);
 double ruscello_max_divergence(const ruscello_handle* h);
 /* Interleaved x,y in metres, stable marker order until reset. Caller owns output. */
+ruscello_status ruscello_set_screen(ruscello_handle* h, int32_t row, int32_t left,
+                                        int32_t width, int32_t travel, double interval);
+int32_t ruscello_screen_left(const ruscello_handle* h);
+double ruscello_rms_speed(const ruscello_handle* h);
+double ruscello_max_speed(const ruscello_handle* h);
 uint32_t ruscello_marker_count(const ruscello_handle* h);
 ruscello_status ruscello_copy_markers(const ruscello_handle* h, float* output, uint32_t float_capacity);
 #ifdef __cplusplus

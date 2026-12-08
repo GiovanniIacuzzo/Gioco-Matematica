@@ -37,7 +37,7 @@ void MacGrid::classifyFaces() {
     for (int y = 0; y <= ny; ++y) {
         for (int x = 0; x < nx; ++x) {
             const auto i = v.index(x, y);
-            v.blocked[i] = wall(x, y - 1) || wall(x, y);
+            v.blocked[i] = wall(x, y - 1) || wall(x, y) || screen.blocks(x,y);
             v.active[i] = !v.blocked[i] && (liquid(x, y - 1) || liquid(x, y));
         }
     }

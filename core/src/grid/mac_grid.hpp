@@ -1,5 +1,6 @@
 #pragma once
 #include "ruscello/config.hpp"
+#include "../boundaries/sliding_screen.hpp"
 #include <cstddef>
 #include <vector>
 
@@ -18,6 +19,7 @@ struct MacGrid {
     int nx, ny;
     Real hx, hy;
     Faces u, v;
+    SlidingScreen screen;
     std::vector<unsigned char> solid, wet;
     std::vector<Real> pressure, residual, direction, product;
 

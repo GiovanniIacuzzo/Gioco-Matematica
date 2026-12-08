@@ -7,6 +7,10 @@ export interface WasmModule {
   _free(ptr: number): void;
   _ruscello_marker_count(handle: number): number;
   _ruscello_copy_markers(handle: number, output: number, capacity: number): number;
+  _ruscello_set_screen(handle: number, row: number, left: number, width: number, travel: number, interval: number): number;
+  _ruscello_screen_left(handle: number): number;
+  _ruscello_rms_speed(handle: number): number;
+  _ruscello_max_speed(handle: number): number;
   _ruscello_api_version(): number;
   _ruscello_create(outPtr: number): number;
   _ruscello_destroy(handle: number): void;

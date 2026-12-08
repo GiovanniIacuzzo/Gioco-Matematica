@@ -6,5 +6,5 @@ target_link_options(ruscello_wasm PRIVATE
   "-sMODULARIZE=1" "-sEXPORT_ES6=1" "-sENVIRONMENT=web,worker,node"
   "-sALLOW_MEMORY_GROWTH=1"
   "-sEXPORTED_RUNTIME_METHODS=['HEAPU8','HEAPU32','HEAPF32']"
-  "-sEXPORTED_FUNCTIONS=['_malloc','_free','_ruscello_api_version','_ruscello_create','_ruscello_destroy','_ruscello_reset','_ruscello_advance','_ruscello_time_seconds','_ruscello_solver_available','_ruscello_set_solid','_ruscello_seed','_ruscello_solids','_ruscello_liquid','_ruscello_area','_ruscello_max_divergence','_ruscello_marker_count','_ruscello_copy_markers']"
+  "-sEXPORTED_FUNCTIONS=['_malloc','_free','_ruscello_api_version','_ruscello_create','_ruscello_destroy','_ruscello_reset','_ruscello_advance','_ruscello_time_seconds','_ruscello_solver_available','_ruscello_set_solid','_ruscello_seed','_ruscello_solids','_ruscello_liquid','_ruscello_area','_ruscello_max_divergence','_ruscello_marker_count','_ruscello_copy_markers','_ruscello_set_screen','_ruscello_screen_left','_ruscello_rms_speed','_ruscello_max_speed']"
 )

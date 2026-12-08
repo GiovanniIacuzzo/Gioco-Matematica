@@ -9,6 +9,7 @@ struct Diagnostics {
     std::uint64_t completed_steps{0};
     bool solver_available{false};
     Real max_divergence_s_inv{0.0};
+    Real rms_speed_m_s{0.0}, max_speed_m_s{0.0};
 };
 
 class Simulation final {
@@ -17,6 +18,8 @@ public:
     ~Simulation();
     [[nodiscard]] Status reset(const SimulationConfig& config) noexcept;
     [[nodiscard]] Status setSolid(int col, int row, bool solid) noexcept;
+    [[nodiscard]] Status setScreen(int row, int left, int width, int travel, Real interval) noexcept;
+    [[nodiscard]] int screenLeft() const noexcept;
     [[nodiscard]] Status seed(int left, int bottom, int right, int top) noexcept;
     [[nodiscard]] Status advance(Real requested_dt_s) noexcept;
     [[nodiscard]] const Diagnostics& diagnostics() const noexcept { return diagnostics_; }

@@ -17,8 +17,8 @@ int main(int argc, char** argv) {
         std::cout << "{\"solverAvailable\":true,\"timeSeconds\":0}\n";
         return 0;
     }
-    if (flag != "--scenario" && flag != "--trace") {
-        std::cerr << "Usage: ruscello-sim --status | (--scenario | --trace) < scenario.txt\n";
+    if (flag != "--scenario" && flag != "--trace" && flag != "--campaign") {
+        std::cerr << "Usage: ruscello-sim --status | (--scenario | --trace | --campaign) < scenario.txt\n";
         return 2;
     }
     SimulationConfig config;
@@ -35,6 +35,12 @@ int main(int argc, char** argv) {
     int left, bottom, right, top;
     if (!(std::cin >> left >> bottom >> right >> top) ||
         sim.seed(left,bottom,right,top) != Status::ok) return 2;
+    if (flag == "--campaign") {
+        int row, x, width, travel;
+        Real interval;
+        if (!(std::cin >> row >> x >> width >> travel >> interval)) return 2;
+        if (width && sim.setScreen(row,x,width,travel,interval) != Status::ok) return 2;
+    }
     std::vector<Bounds2> bounds(static_cast<std::size_t>(regions));
     for (auto& b : bounds)
         if (!(std::cin >> b.min.x >> b.min.y >> b.max.x >> b.max.y)) return 2;
@@ -55,6 +61,22 @@ int main(int argc, char** argv) {
             areas[j] = sim.area(bounds[j]);
             peaks[j] = std::max(peaks[j],areas[j]);
         }
+        if (flag == "--campaign") {
+            auto row = areas;
+            row.push_back(sim.diagnostics().rms_speed_m_s);
+            row.push_back(sim.diagnostics().max_speed_m_s);
+            row.push_back(Real(sim.screenLeft()));
+            trace.push_back(std::move(row));
+            for (std::size_t j = 0; j < sim.markerCount(); ++j) {
+                const auto p = sim.marker(j);
+                if (!(p.x >= 0 && p.x < config.width_m && p.y >= 0 && p.y < config.height_m) ||
+                    sim.solids()[std::size_t(p.y/config.height_m*config.ny)*config.nx +
+                                 std::size_t(p.x/config.width_m*config.nx)]) {
+                    std::cerr << "Marker in solid or outside domain at step " << i << '\n';
+                    return 1;
+                }
+            }
+        }
         if (flag == "--trace") trace.push_back(areas);
     }
     std::cout << std::setprecision(16) << "{\"physicsMs\":" << physicsMs
@@ -63,7 +85,7 @@ int main(int argc, char** argv) {
     for (std::size_t i = 0; i < peaks.size(); ++i)
         std::cout << (i ? "," : "") << peaks[i];
     std::cout << "]";
-    if (flag == "--trace") {
+    if (flag == "--trace" || flag == "--campaign") {
         std::cout << ",\"trace\":[";
         for (std::size_t i = 0; i < trace.size(); ++i) {
             std::cout << (i ? ",[" : "[");

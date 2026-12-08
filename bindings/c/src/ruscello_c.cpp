@@ -4,7 +4,7 @@
 #include <new>
 struct ruscello_handle { ruscello::Simulation simulation; };
 extern "C" {
-uint32_t ruscello_api_version(void) { return 3; }
+uint32_t ruscello_api_version(void) { return 4; }
 ruscello_status ruscello_create(ruscello_handle** out) {
     if (!out) return RUSCELLO_INVALID_ARGUMENT;
     *out = new (std::nothrow) ruscello_handle{};
@@ -65,5 +65,17 @@ ruscello_status ruscello_copy_markers(const ruscello_handle* h, float* output, u
         output[2 * i + 1] = static_cast<float>(position.y);
     }
     return RUSCELLO_OK;
+}
+ruscello_status ruscello_set_screen(ruscello_handle* h, int32_t row, int32_t left,
+                                        int32_t width, int32_t travel, double interval) {
+    return h ? static_cast<ruscello_status>(h->simulation.setScreen(row,left,width,travel,interval))
+             : RUSCELLO_INVALID_ARGUMENT;
+}
+int32_t ruscello_screen_left(const ruscello_handle* h) { return h ? h->simulation.screenLeft() : -1; }
+double ruscello_rms_speed(const ruscello_handle* h) {
+    return h ? h->simulation.diagnostics().rms_speed_m_s : std::numeric_limits<double>::quiet_NaN();
+}
+double ruscello_max_speed(const ruscello_handle* h) {
+    return h ? h->simulation.diagnostics().max_speed_m_s : std::numeric_limits<double>::quiet_NaN();
 }
 }

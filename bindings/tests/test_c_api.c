@@ -4,7 +4,7 @@
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "Failed: %s\n", #expr); return 1; } } while (0)
 int main(void) {
     ruscello_handle* h = NULL;
-    CHECK(ruscello_api_version() == 3);
+    CHECK(ruscello_api_version() == 4);
     CHECK(ruscello_create(NULL) == RUSCELLO_INVALID_ARGUMENT);
     CHECK(ruscello_create(&h) == RUSCELLO_OK && h != NULL);
     CHECK(ruscello_advance(h, 0.01) == RUSCELLO_INVALID_STATE);
