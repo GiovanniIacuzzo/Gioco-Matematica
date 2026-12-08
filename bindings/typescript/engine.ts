@@ -11,7 +11,7 @@ export class Engine {
   static async load(url: string) {
     const { default: createModule } = await import(/* @vite-ignore */ url) as { default: WasmFactory };
     const wasm = await createModule({ locateFile: name => new URL(name, url).href });
-    if (wasm._ruscello_api_version() !== 2) throw new Error('Versione del motore incompatibile.');
+    if (wasm._ruscello_api_version() !== 3) throw new Error('Versione del motore incompatibile.');
     const pointer = wasm._malloc(4);
     if (!pointer) throw new Error('Memoria insufficiente.');
     try {
@@ -23,6 +23,9 @@ export class Engine {
       wasm._free(pointer);
     }
   }
+
+  private markerBuffer = 0;
+  private markerCapacity = 0;
 
   private constructor(private wasm: WasmModule, private handle: number) {}
   reset(d: Domain, dt: number) {
@@ -41,12 +44,25 @@ export class Engine {
   area(r: Rect) { return this.wasm._ruscello_area(this.handle, ...r); }
   time() { return this.wasm._ruscello_time_seconds(this.handle); }
   divergence() { return this.wasm._ruscello_max_divergence(this.handle); }
-  masks(size: number) {
-    const soil = this.wasm._ruscello_solids(this.handle);
-    const water = this.wasm._ruscello_liquid(this.handle);
-    return {
-      soil: this.wasm.HEAPU8.slice(soil, soil + size),
-      water: this.wasm.HEAPU8.slice(water, water + size),
-    };
+  soil(size: number) {
+    const ptr = this.wasm._ruscello_solids(this.handle);
+    return this.wasm.HEAPU8.slice(ptr, ptr + size);
+  }
+  occupiedCells(size: number) {
+    const ptr = this.wasm._ruscello_liquid(this.handle);
+    return this.wasm.HEAPU8.subarray(ptr, ptr + size).reduce((sum, wet) => sum + wet, 0);
+  }
+  markers() {
+    const length = 2 * this.wasm._ruscello_marker_count(this.handle);
+    if (length > this.markerCapacity) {
+      const replacement = this.wasm._malloc(length * Float32Array.BYTES_PER_ELEMENT);
+      if (!replacement) throw new Error('Memoria marcatori insufficiente.');
+      this.wasm._free(this.markerBuffer);
+      this.markerBuffer = replacement;
+      this.markerCapacity = length;
+    }
+    check(this.wasm._ruscello_copy_markers(this.handle, this.markerBuffer, length), 'Copia dei marcatori');
+    const start = this.markerBuffer >>> 2;
+    return this.wasm.HEAPF32.slice(start, start + length);
   }
 }

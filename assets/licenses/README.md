@@ -14,3 +14,6 @@ I PNG originali del manifest a 192 e 512 px sono rigenerabili con
 `python3 assets/source/ui/stream_icon.py`. Le immagini ottimizzate sono
 in `apps/web/public/icons`. L'audio dell'acqua è sintetizzato via Web Audio
 in `apps/web/src/audio/audio.ts` e non incorpora registrazioni esterne.
+
+La pala e i dettagli della scena verticale sono disegnati in Canvas
+nei sorgenti del renderer. Non sono state introdotte risorse di terzi.

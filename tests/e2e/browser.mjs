@@ -1,3 +1,4 @@
+import { route } from '../fixtures/vertical-routes.mjs';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -77,19 +78,19 @@ try {
   assert.ok(await evaluate(hidden));
   await evaluate("document.querySelector('canvas').scrollIntoView({block:'center'})");
   const rect = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
+  assert.ok(Math.abs(rect.width / rect.height - 9 / 16) < .02);
   const pixel = `(() => {
     const canvas = document.querySelector('canvas');
-    const x = Math.floor(canvas.width * 22.5 / 64);
-    const y = Math.floor(canvas.height * (1 - 22.5 / 36));
+    const x = Math.floor(canvas.width * 24 / 36);
+    const y = Math.floor(canvas.height * (1 - 44 / 64));
     return canvas.getContext('2d').getImageData(x, y, 1, 1).data.join(',');
   })()`;
   const soilColour = await evaluate(pixel);
-  const y = rect.bottom - rect.height * 22.5 / 36;
-  const start = rect.left + rect.width * 17.5 / 64;
-  const end = rect.left + rect.width * 24.5 / 64;
-  await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, x: start, y});
-  await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, x: end, y});
-  await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, x: end, y});
+  const point = ([x,y]) => ({x: rect.left + rect.width * x / 36, y: rect.bottom - rect.height * y / 64});
+  await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...point(route[0])});
+  for (const waypoint of route.slice(1, -1))
+    await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, ...point(waypoint)});
+  await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, ...point(route.at(-1))});
   await waitFor(`${pixel} !== ${JSON.stringify(soilColour)}`);
   await evaluate("document.querySelector('#open').click()");
   await waitFor(revealed);

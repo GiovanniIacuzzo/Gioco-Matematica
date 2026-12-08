@@ -4,7 +4,7 @@
 #include <new>
 struct ruscello_handle { ruscello::Simulation simulation; };
 extern "C" {
-uint32_t ruscello_api_version(void) { return 2; }
+uint32_t ruscello_api_version(void) { return 3; }
 ruscello_status ruscello_create(ruscello_handle** out) {
     if (!out) return RUSCELLO_INVALID_ARGUMENT;
     *out = new (std::nothrow) ruscello_handle{};
@@ -52,5 +52,18 @@ double ruscello_max_divergence(const ruscello_handle* h) {
     return h && h->simulation.diagnostics().completed_steps ?
         h->simulation.diagnostics().max_divergence_s_inv :
         std::numeric_limits<double>::quiet_NaN();
+}
+uint32_t ruscello_marker_count(const ruscello_handle* h) {
+    return h ? static_cast<uint32_t>(h->simulation.markerCount()) : 0;
+}
+ruscello_status ruscello_copy_markers(const ruscello_handle* h, float* output, uint32_t capacity) {
+    const auto count = ruscello_marker_count(h);
+    if (!h || (count && !output) || capacity < 2 * count) return RUSCELLO_INVALID_ARGUMENT;
+    for (uint32_t i = 0; i < count; ++i) {
+        const auto position = h->simulation.marker(i);
+        output[2 * i] = static_cast<float>(position.x);
+        output[2 * i + 1] = static_cast<float>(position.y);
+    }
+    return RUSCELLO_OK;
 }
 }

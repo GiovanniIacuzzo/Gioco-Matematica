@@ -114,3 +114,15 @@
   incompleto, partita touch offline e audit a zero advisory.
 - Prossimo collaudo manuale: avvio sul Mac dell'utente, prova in Safari reale
   e ascolto da altoparlanti, seguendo `docs/development/school-demo.md`.
+
+## Iterazione verticale su main
+
+- Integrato il ramo scolastico già collaudato. La copia di lavoro era
+  pulita. Il main locale precedente e quello remoto avevano lo stesso
+  albero. Le copie esterne al workspace non sono state modificate.
+- SDK 4.0.10 già presente. Build Wasm locale riuscita con cache SDK
+  trasferita in una cartella scrivibile. Chrome locale continua a
+  terminare con codice 134 e Vite locale non può aprire il socket
+  loopback (EPERM). E2E affidato al runner GitHub.
+- Livello 9:16, pala circolare, API v3, ricostruzione grafica dai
+  marcatori e cinque scenari nativi/Wasm verificati direttamente.

@@ -2,20 +2,21 @@
   "schemaVersion": 2,
   "id": "first-stream",
   "status": "playable",
-  "domain": {"widthM": 8, "heightM": 4.5, "nx": 64, "ny": 36},
+  "domain": {"widthM": 4.5, "heightM": 8, "nx": 36, "ny": 64},
   "terrain": [
-    [0, 0, 64, 5], [0, 5, 3, 35], [62, 5, 64, 14],
-    [3, 5, 17, 22], [17, 5, 25, 20], [25, 5, 30, 17],
-    [30, 5, 35, 14], [35, 5, 40, 11], [40, 5, 46, 8]
+    [0, 0, 36, 3], [0, 3, 2, 63], [34, 3, 36, 63],
+    [2, 51, 8, 54], [22, 51, 34, 54],
+    [2, 54, 8, 63], [22, 54, 24, 63],
+    [12, 35, 25, 38], [21, 3, 23, 14], [6, 21, 13, 24]
   ],
-  "diggable": [17, 20, 25, 33],
-  "dam": [16, 22, 17, 35],
-  "initialWater": [3, 22, 16, 32],
+  "diggable": [2, 10, 34, 51],
+  "dam": [8, 51, 22, 54],
+  "initialWater": [8, 54, 22, 62],
   "collectibles": [
-    {"name": "Ghianda", "region": [20, 20, 24, 25]},
-    {"name": "Foglia", "region": [33, 14, 38, 21]},
-    {"name": "Pigna", "region": [45, 5, 51, 13]}
+    {"name": "Ghianda", "region": [20, 43, 26, 48]},
+    {"name": "Foglia", "region": [26, 29, 32, 34]},
+    {"name": "Pigna", "region": [25, 16, 29, 21]}
   ],
-  "target": {"region": [46, 5, 62, 14], "areaM2": 1.1},
+  "target": {"region": [23, 3, 34, 13], "areaM2": 1.0},
   "presentation": {"title": "Il primo ruscello", "theme": "woodland"}
 }

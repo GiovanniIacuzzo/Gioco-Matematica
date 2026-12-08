@@ -1,16 +1,23 @@
 # Il primo ruscello
 
-Livello laterale da 64 × 36 celle. Durante la pianificazione un pennello
-di cinque celle per lato rimuove solo le celle autorizzate del terrapieno.
-L'apertura toglie la diga, blocca lo scavo e fa partire il tempo fisico.
+La riserva è in cima a una griglia di 36 × 64 celle (4,5 × 8 m).
+Il terrapieno tra diga e bacino è quasi interamente scavabile. Le
+rocce grigie, le pareti e la separazione fra le due cavità sono fisse.
+Il fondo sinistro può trattenere acqua lontano dal castoro. La
+paratia centrale devia il getto nei due lati se manca un canale.
 
-Ghianda, foglia e pigna si raccolgono al primo ingresso di un marcatore
-nella rispettiva regione. Per vincere servono tutti gli oggetti e almeno
-1,1 m² di acqua nel laghetto entro 720 sottopassi a 120 Hz. La vittoria
-prevale se l'obiettivo è raggiunto all'ultimo passo. La partita si ferma
-alla vittoria o allo scadere dei sei secondi fisici.
+Prima dell'apertura si scava con una pala da 0,42 m di raggio.
+Un gesto rimuove le celle editabili i cui centri ricadono entro il
+raggio del segmento. I bordi illustrati rispettano la stessa maschera
+che il core usa per le collisioni. Dopo l'apertura il terreno resta fisso.
 
-Il contenuto v2 in `content/levels/01-first-stream.json` descrive rettangoli
-semiaperti di celle e misura del bersaglio. Il core possiede la geometria
-risultante. Il renderer riceve le maschere e colloca gli oggetti sopra
-le regioni che rappresentano. Il riavvio ricrea la geometria iniziale.
+Un percorso di esempio parte dal centro della diga, piega verso la
+ghianda e aggira a destra la roccia centrale. Passa per foglia e pigna
+e poi raggiunge il laghetto. Si può passare più a destra e rientrare
+nella parte bassa. I percorsi di test sono in
+`tests/fixtures/vertical-routes.mjs`.
+
+Le regioni dei tre oggetti sono rettangoli semiaperti. Un oggetto è
+raccolto quando entra nella sua regione almeno un marcatore.
+Si vince raccogliendoli tutti e portando almeno 1 m² di area pesata
+nel laghetto entro sei secondi fisici.

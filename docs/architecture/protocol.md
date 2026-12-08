@@ -20,3 +20,14 @@ I passi rifiutati lasciano invariati marcatori e tempo. La divergenza
 dell'API C è NaN finché nessun passo è completato. La misura temporale del
 Worker comprende separatamente i passi e le copie delle maschere. La
 latenza dei messaggi comprende anche l'attesa, le misure e le regole.
+
+## Istantanee verticali e API C v3
+
+L'istantanea passa la maschera solida autorevole e le coordinate x,y
+intercalate in un buffer Float32, in metri. L'API C copia in memoria
+fornita dal chiamante e rifiuta buffer insufficienti. Il Worker
+riutilizza memoria lineare Wasm e trasferisce la copia con transfer list.
+L'ordinamento dei marcatori è stabile fino al reset. La maschera
+occupata resta nel core e serve solo alla misura finale, non al disegno.
+Il renderer interpola soltanto istantanee successive in fase running,
+scartando il riferimento precedente al riavvio e ai cambi di fase.

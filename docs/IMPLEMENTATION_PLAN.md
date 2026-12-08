@@ -24,3 +24,10 @@ test frontend e i casi nativi sono passati. La generazione della cache
 di produzione è verificata con fixture, inclusa la revisione dopo modifica.
 Rimangono il verdetto di audit remoto e il collaudo browser della revisione
 con WebAssembly reale. Vedere DELIVERY_CHECKS per i risultati distinti.
+
+## Iterazione verticale
+
+Livello 36 × 64 con geometria provata contro cinque percorsi, piantina
+visiva dal core, pala circolare e API v3 per marcatori. Accettazione:
+parità nativo/Wasm, controllo guadagni e costi del renderer su Chrome,
+scavo touch e aggiornamento PWA su produzione Chromium/WebKit.

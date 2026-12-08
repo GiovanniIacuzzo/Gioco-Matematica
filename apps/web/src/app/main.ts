@@ -3,7 +3,7 @@ import { StreamAudio } from '../audio/audio';
 import { registerOffline } from '../platform/offline';
 import rawLevel from '../../../../content/levels/01-first-stream.json';
 import { dt, timeLimit } from '../game/session';
-import type { Level } from '../game/session';
+import type { Level, Stroke } from '../game/session';
 import { createRenderer } from '../rendering/renderer';
 import { PhysicsClient } from '../simulation/client';
 import type { Command, Snapshot } from '../simulation/protocol';
@@ -19,7 +19,7 @@ root.innerHTML = `
       <div class="hud"><span id="objects">Oggetti 0 / 3</span><label>Laghetto <progress id="pond" value="0" max="1"></progress></label></div>
     </div>
     <div class="controls"><div><p id="status" role="status">Sto preparando il ruscello…</p>
-    <p id="hint">Scava nella terra chiara per aprire un passaggio lungo la discesa.</p></div>
+    <p id="hint">Scava dalla diga, aggira la roccia e guida l’acqua al laghetto.</p></div>
     <button id="open" disabled>Apri la diga <span aria-hidden="true">→</span></button></div>
     <p id="offline-notice" role="status" hidden></p>
     <section id="reveal" hidden aria-labelledby="reveal-title">
@@ -66,22 +66,25 @@ const client = new PhysicsClient();
 declare const __RUSCELLO_ENGINE_PATH__: string;
 const moduleUrl = new URL(`${__RUSCELLO_ENGINE_PATH__}/ruscello.js`, document.baseURI).href;
 let snapshot: Snapshot | undefined;
-let cursor: [number, number] = [level.diggable[0], level.diggable[1] + 2];
-let pending: [number, number][] = [];
+let cursor: [number, number] = [(level.dam[0] + level.dam[2]) / 2, level.diggable[3] - .5];
+let pending: Stroke[] = [];
 let lastPoint: [number, number] | undefined;
+let previous: Snapshot | undefined;
+let arrived = 0;
 let activePointer: number | undefined;
 let inFlight = false;
 let action: 'open' | 'reset' | undefined;
 let failed = false;
 let ready = false;
 let start = 0;
-let physics = 0, copies = 0, delivery = 0, rendered = 0, trips = 0, ticks = 0;
+let physics = 0, copies = 0, delivery = 0, rendered = 0, trips = 0, ticks = 0, frames = 0, bytes = 0;
 const format = new Intl.NumberFormat('it', {maximumFractionDigits: 3});
 
 function redraw() {
   const before = performance.now();
-  scene(snapshot, cursor);
+  scene(snapshot, cursor, previous, arrived);
   rendered += performance.now() - before;
+  frames++;
 }
 
 function syncControls() {
@@ -93,15 +96,17 @@ async function request(command: Command) {
   inFlight = true;
   if (command.type === 'reset' || command.type === 'init') {
     pending = [];
-    cursor = [level.diggable[0], level.diggable[1] + 2];
+    cursor = [(level.dam[0] + level.dam[2]) / 2, level.diggable[3] - .5];
     lastPoint = undefined;
     activePointer = undefined;
     reveal.hidden = true;
-    physics = copies = delivery = rendered = trips = ticks = 0;
+    physics = copies = delivery = rendered = trips = ticks = frames = bytes = 0;
   }
   try {
     const result = await client.request(command);
+    previous = snapshot?.phase === 'running' && result.snapshot.phase === 'running' ? snapshot : undefined;
     snapshot = result.snapshot;
+    arrived = performance.now();
     ready = true;
     failed = false;
     const { phase, collected, pond: area } = snapshot;
@@ -113,7 +118,7 @@ async function request(command: Command) {
     if (command.type === 'open') {
       audio.start();
       start = performance.now();
-      rendered = 0;
+      rendered = frames = 0;
     }
     if (command.type === 'tick') {
       physics += snapshot.physicsMs;
@@ -121,6 +126,7 @@ async function request(command: Command) {
       trips += result.roundTripMs;
       delivery += result.deliveryMs;
       ticks++;
+      bytes += snapshot.soil.byteLength + snapshot.markers.byteLength;
     }
     const count = collected.filter(Boolean).length;
     objects.textContent = `Oggetti ${count} / 3`;
@@ -133,19 +139,19 @@ async function request(command: Command) {
     }[phase];
     if (status.textContent !== message) status.textContent = message;
     const instruction = {
-      planning: 'Scava nella terra chiara per aprire un passaggio lungo la discesa.',
+      planning: 'Scava dalla diga, aggira la roccia e guida l’acqua al laghetto.',
       running: 'Osserva la corrente e i tre oggetti lungo il percorso.',
       won: 'Hai raccolto la ghianda, la foglia e la pigna.',
-      lost: 'Ricomincia e prova a scavare un passaggio più vicino al fondo della vasca.',
+      lost: 'Ricomincia e traccia un canale verso il laghetto, passando per i tre oggetti.',
     }[phase];
     if (hint.textContent !== instruction) hint.textContent = instruction;
     const ended = phase === 'won' || phase === 'lost';
     reveal.hidden = !ended;
-    redraw();
+    if (!previous || ended) redraw();
     if (ended) {
       measurements.textContent = `In ${format.format(snapshot.time)} s il laghetto ha raggiunto ${format.format(snapshot.peakPond)} m² d’acqua. La divergenza massima nelle celle liquide all’ultimo passo è ${snapshot.divergence.toExponential(2)} s⁻¹.`;
       areas.textContent = `I marcatori rappresentano ${format.format(snapshot.markerArea)} m² d’acqua. Le celle che li contengono coprono ${format.format(snapshot.occupiedArea)} m². Più marcatori possono trovarsi nella stessa cella.`;
-      console.info('Ruscello timings (ms)', { physics, copies, delivery, rendering: rendered, roundTrips: trips, ticks });
+      console.info('Ruscello timings (ms)', { physics, copies, delivery, rendering: rendered, roundTrips: trips, ticks, frames, bytes });
     }
   } catch (error) {
     failed = true;
@@ -160,20 +166,15 @@ async function request(command: Command) {
 }
 
 function queuePoint(point: [number, number]) {
-  const from = lastPoint ?? point;
-  const steps = Math.max(1, Math.abs(point[0] - from[0]), Math.abs(point[1] - from[1]));
-  for (let i = 1; i <= steps; i++) pending.push([
-    Math.round(from[0] + (point[0] - from[0]) * i / steps),
-    Math.round(from[1] + (point[1] - from[1]) * i / steps),
-  ]);
+  pending.push([lastPoint ?? point, point]);
   lastPoint = cursor = point;
 }
 
 function pointer(event: PointerEvent): [number, number] {
   const rect = canvas.getBoundingClientRect();
-  const x = Math.floor((event.clientX - rect.left) * level.domain.nx / rect.width);
-  const y = Math.floor((rect.bottom - event.clientY) * level.domain.ny / rect.height);
-  return [Math.max(0, Math.min(level.domain.nx - 1, x)), Math.max(0, Math.min(level.domain.ny - 1, y))];
+  const x = (event.clientX - rect.left) * level.domain.nx / rect.width;
+  const y = (rect.bottom - event.clientY) * level.domain.ny / rect.height;
+  return [Math.max(0, Math.min(level.domain.nx, x)), Math.max(0, Math.min(level.domain.ny, y))];
 }
 
 canvas.addEventListener('pointerdown', event => {
@@ -228,13 +229,14 @@ function frame(now: number) {
   if (!inFlight && action === 'reset') void request({type: 'reset'});
   else if (!inFlight && !failed && snapshot) {
     if (snapshot.phase === 'planning' && pending.length)
-      void request({type: 'dig', points: pending.splice(0)});
+      void request({type: 'dig', strokes: pending.splice(0)});
     else if (action === 'open') void request({type: 'open'});
     else if (snapshot.phase === 'running') {
       const due = Math.floor((Math.min(timeLimit, (now - start) / 1000) - snapshot.time) / dt + 1e-8);
       if (due > 0) void request({type: 'tick', steps: Math.min(due, 6)});
     }
   }
+  if (previous && snapshot?.phase === 'running' && now - arrived <= 45) redraw();
   requestAnimationFrame(frame);
 }
 

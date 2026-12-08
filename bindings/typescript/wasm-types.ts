@@ -1,9 +1,12 @@
 /** API C v2, Wasm32. Borrowed pointers remain inside the physics worker. */
 export interface WasmModule {
+  HEAPF32: Float32Array;
   HEAPU32: Uint32Array;
   HEAPU8: Uint8Array;
   _malloc(bytes: number): number;
   _free(ptr: number): void;
+  _ruscello_marker_count(handle: number): number;
+  _ruscello_copy_markers(handle: number, output: number, capacity: number): number;
   _ruscello_api_version(): number;
   _ruscello_create(outPtr: number): number;
   _ruscello_destroy(handle: number): void;
