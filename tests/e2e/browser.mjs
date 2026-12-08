@@ -91,8 +91,10 @@ try {
   assert.ok(Math.abs(rect.width / rect.height - 9 / 16) < .02);
   const pixel = `(() => {
     const canvas = document.querySelector('canvas');
-    const x = Math.floor(canvas.width * 24 / 36);
-    const y = Math.floor(canvas.height * (1 - 44 / 64));
+    // Sample the centre of a cell traversed by the route. Sampling on the
+    // cell edge can hit the neighbouring, untouched soil after rasterization.
+    const x = Math.floor(canvas.width * 24.5 / 36);
+    const y = Math.floor(canvas.height * (1 - 44.5 / 64));
     return canvas.getContext('2d').getImageData(x, y, 1, 1).data.join(',');
   })()`;
   const soilColour = await evaluate(pixel);
