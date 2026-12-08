@@ -33,7 +33,7 @@ let identity: ReturnType<Player['newIdentity']> | undefined;
 let inFlight = false, failed = false, recorded = false;
 let action: 'open' | 'finish' | 'reset' | 'settle' | undefined;
 let arrived = 0, start = 0;
-const blankMetrics = () => ({physics:0,copies:0,delivery:0,rendering:0,roundTrips:0,ticks:0,frames:0,bytes:0,edits:0});
+const blankMetrics = () => ({physics:0,copies:0,delivery:0,rendering:0,roundTrips:0,ticks:0,frames:0,bytes:0,edits:0,dragTicks:0});
 let metrics = blankMetrics();
 
 function paint() {
@@ -84,6 +84,7 @@ function record(outcome: Result['outcome'], reason: Result['reason']) {
 
 async function request(command: Command) {
   const owner = session;
+  const dragged = shovel.dragging();
   const editCount = 'cells' in command ? command.cells.length : 0;
   inFlight = true;
   const resetting = command.type === 'reset' || command.type === 'init';
@@ -132,6 +133,7 @@ async function request(command: Command) {
       metrics.roundTrips += result.roundTripMs;
       metrics.delivery += result.deliveryMs;
       metrics.edits += editCount;
+      if (dragged) metrics.dragTicks++;
       metrics.ticks++;
       metrics.bytes += snapshot.soil.byteLength + snapshot.markers.byteLength;
     }

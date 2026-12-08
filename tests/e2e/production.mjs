@@ -121,6 +121,9 @@ try {
   monitor(page);
   await page.goto(url);
   await ready(page);
+  assert.equal(await page.locator('#player-name').textContent(), 'Nicolò');
+  assert.equal(await page.locator('#mute').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#volume').inputValue(), '80');
   await page.setViewportSize({width: 530, height: 740});
   const board = page.locator('canvas');
   await board.focus();

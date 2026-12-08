@@ -94,7 +94,7 @@ try {
     return canvas.getContext('2d').getImageData(x, y, 1, 1).data.join(',');
   })()`;
   const soilColour = await evaluate(pixel);
-  async function dig(path) {
+  async function dig(path, hold = false) {
     await evaluate("document.querySelector('canvas').scrollIntoView({block:'center'})");
     const box = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
     const at = ([x,y]) => ({x: box.left + box.width * x / 36, y: box.bottom - box.height * y / 64});
@@ -105,6 +105,13 @@ try {
       await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, ...at(waypoint)});
       // Each sparse waypoint represents a browser input sample on a separate frame.
       await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+    }
+    if (hold) {
+      const [x,y] = path.at(-1);
+      for (let i=0; i<75; i++) {
+        await send('Input.dispatchMouseEvent', {type:'mouseMoved',buttons:1,...at([x + (i%2)*.24,y])});
+        await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+      }
     }
     await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, ...at(path.at(-1))});
   }
@@ -120,7 +127,7 @@ try {
   await waitFor(`${pixel} !== ${JSON.stringify(soilColour)}`);
   await evaluate("document.querySelector('#open').click()");
   await waitFor("!document.querySelector('#finish').hidden");
-  await dig(route.slice(4));
+  await dig(route.slice(4), true);
   await finishWin();
   assert.match(await evaluate("document.querySelector('#areas').textContent"), /marcatori/);
   const after = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
@@ -137,7 +144,7 @@ try {
   }
   assert.ok(await evaluate("!document.querySelector('#screen-note').hidden"));
   assert.equal(timings.length, 4);
-  assert.ok(timings[1].edits > 0);
+  assert.ok(timings[1].edits > 0 && timings[1].dragTicks > 10);
   assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
   assert.ok(await evaluate("!document.querySelector('#player-name b')"));
   const resultsCount = "Object.keys(localStorage).filter(k => k.startsWith('ruscello:result:v1:')).length";
@@ -169,7 +176,15 @@ try {
       assert.ok(await evaluate('Boolean(navigator.serviceWorker.controller)'));
       assert.equal(await evaluate(resultsCount), 5);
       assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
-      console.log('Offline navigation initialized the real WebAssembly engine.');
+      await evaluate("document.querySelector('#change-player').click()");
+      await waitFor("document.querySelector('#player-dialog').open");
+      await evaluate("document.querySelector('#nickname').value = 'Ada'; document.querySelector('#player-form').requestSubmit()");
+      await waitFor(planning);
+      assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Ada');
+      assert.equal(await evaluate(resultsCount), 5);
+      await evaluate("document.querySelector('#clear-results').click()");
+      await waitFor(`${resultsCount} === 0`);
+      console.log('Offline restored the engine, nickname, and results; player change and explicit deletion passed.');
     } finally {
       await send('Network.emulateNetworkConditions', {
         offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,

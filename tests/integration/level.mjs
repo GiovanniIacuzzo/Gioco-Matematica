@@ -148,6 +148,7 @@ for (const [index, file] of files.entries()) {
       for (let i=0; i<steps; i++) {
         if (i===editStep) assert.equal(wasm._ruscello_excavate(handle,cells,scheduled.length),0);
         assert.equal(wasm._ruscello_advance(handle,dt),0);
+        assert.equal(wasm._ruscello_area(handle,...regions[4]),1.75);
         for (const [j,rect] of regions.entries())
           assert.ok(Math.abs(wasm._ruscello_area(handle,...rect)-reference.trace[i][j]) <= .00390625);
       }

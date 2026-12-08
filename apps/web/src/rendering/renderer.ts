@@ -164,7 +164,7 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
       collectible(c, index, (left + right) * sx / 2, (ny - (bottom + cap) / 2) * sy,
         !!snapshot.collected[index]);
     });
-    if (cursor && phase === 'planning') {
+    if (cursor && (phase === 'planning' || phase === 'running')) {
       const x = cursor[0] * sx, y = (ny - cursor[1]) * sy;
       const rx = radius * width / widthM, ry = radius * height / heightM;
       c.save();
