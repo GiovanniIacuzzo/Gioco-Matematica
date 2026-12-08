@@ -100,6 +100,7 @@ try {
   const soilColour = await evaluate(pixel);
   async function dig(path, hold = false) {
     await evaluate("document.querySelector('canvas').scrollIntoView({block:'center'})");
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
     const box = await evaluate("document.querySelector('canvas').getBoundingClientRect().toJSON()");
     const at = ([x,y]) => ({x: box.left + box.width * x / 36, y: box.bottom - box.height * y / 64});
     const first = at(path[0]);

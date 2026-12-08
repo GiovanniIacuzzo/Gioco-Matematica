@@ -295,3 +295,8 @@
   ora il collaudo attende esplicitamente `navigator.serviceWorker.controller`
   prima di togliere la rete. L'offline continua a verificare la ricarica
   effettiva senza connessione e l'uso del Wasm dalla cache.
+- La terza CI sullo SHA `7c96666` ha passato le verifiche di core/Wasm,
+  ma una nuova acquisizione E2E ha mancato il pixel di scavo subito dopo
+  `scrollIntoView`. Il test ora attende due frame prima di misurare il
+  rettangolo del Canvas e generare le coordinate del trascinamento; resta
+  obbligatoria la conferma del terreno modificato.
