@@ -96,8 +96,11 @@ try {
     const first = at(path[0]);
     assert.equal(await evaluate(`document.elementFromPoint(${first.x}, ${first.y})?.tagName`), 'CANVAS');
     await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...at(path[0])});
-    for (const waypoint of path.slice(1, -1))
+    for (const waypoint of path.slice(1, -1)) {
       await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, ...at(waypoint)});
+      // Each sparse waypoint represents a browser input sample on a separate frame.
+      await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+    }
     await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', buttons: 0, ...at(path.at(-1))});
   }
   async function finishWin() {

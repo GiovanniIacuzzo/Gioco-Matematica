@@ -242,9 +242,14 @@ canvas.addEventListener('pointerdown', event => {
 });
 canvas.addEventListener('pointermove', event => {
   if (snapshot?.phase !== 'planning' || failed || action !== undefined) return;
-  cursor = pointer(event);
-  if (activePointer === event.pointerId) queuePoint(cursor);
-  else redraw();
+  const point = pointer(event);
+  if (activePointer === event.pointerId) {
+    for (const sample of event.getCoalescedEvents?.() ?? []) queuePoint(pointer(sample));
+    queuePoint(point);
+  } else {
+    cursor = point;
+    redraw();
+  }
 });
 canvas.addEventListener('pointerup', event => {
   if (activePointer !== event.pointerId) return;
