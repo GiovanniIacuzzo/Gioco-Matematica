@@ -7,8 +7,10 @@ gli oggetti valgono 10 punti ciascuno. Raggiungi la soglia e raccogli
 i tre oggetti, poi premi **Termina gioco** o attendi la quiete nei
 livelli con ostacoli fissi. La matematica appare a fine tentativo.
 
-La versione 0.2.0 introduce una campagna con la lamina scorrevole e
-usa l'ABI C/Wasm v4. Vedere [Regole e livelli](docs/game/design.md)
+La versione 0.3.0 conserva la campagna e consente di scavare durante
+il flusso. Scegli un nickname per giocare. Preferenze e risultati
+restano sul dispositivo e puoi cancellare i risultati dal pannello.
+L'ABI C/Wasm v5 protegge la geometria fissa. Vedere [Regole e livelli](docs/game/design.md)
 e [Controlli della consegna](docs/DELIVERY_CHECKS.md).
 
 ## Core nativo
@@ -83,5 +85,3 @@ Per la parità numerica e il collaudo con Chrome vedere [WebAssembly](bindings/w
 - [Provenienza delle illustrazioni](assets/licenses/README.md)
 
 La licenza del progetto è ancora da definire. Vedere [Politica di licenza](LICENSE_POLICY.md).
-
-Per ricreare lo ZIP dei sorgenti, esegui `python3 tools/package_source.py ../Gioco-Matematica-sorgenti.zip`.

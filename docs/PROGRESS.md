@@ -158,3 +158,35 @@
 - Interfaccia divisa in vista, navigazione, sessione del giocatore,
   input e storage. Il browser conserva i dati locali per tentativo.
 - Prossimo riscontro: prove GitHub Actions della revisione completa.
+
+- Sullo SHA remoto `a561d3fc58aa00b5ed65b28e95869e3159958505`, il run
+  48029749181 ha superato audit, build Wasm/parità e partita in Chrome;
+  il test di produzione si è fermato in WebKit prima della prova audio,
+  perché una pagina riaperta non era ancora controllata dal service worker.
+- Corretto il test: se il worker è attivo ma WebKit non ha ancora preso
+  controllo della nuova pagina, il test aspetta `navigator.serviceWorker.ready`,
+  ricarica e richiede comunque un controller prima di procedere. Non salta
+  le verifiche di cache/offline. Commit remoto `98413945c3a0a5ebd5d264172ed919524709b094`;
+  run 48065739913 in corso. Audit npm sul runner riuscito.
+- Verifica locale sul codice: `npm test` 15/15, typecheck, contenuti 3/3,
+  build web, CTest Release 3/3 e tredici scenari nativo/Wasm riusciti. Il caso
+  di scavo in corsa rimuove 104 celle al passo 115; area pesata 1,75 m²
+  invariata nella prova e vittoria a 1,58984375 m² con tutti gli oggetti.
+- Il run 48065739913 ha superato audit e Wasm ma ha fallito prima del test
+  di produzione: il campione pixel del test Chrome era sul bordo della cella,
+  quindi la rasterizzazione poteva osservare terra adiacente intatta. Il
+  test ora campiona il centro della cella attraversata.
+- Commit remoto `905c5320922441b9a8b3dd790cda4ecd08da44b1` contiene entrambe
+  le correzioni esclusivamente di test; run 48066470289 concluso verde.
+  Ha superato audit (zero advisory), `npm ci`, test, convalida contenuti,
+  CTest, Emscripten 4.0.10, confronto nativo/Wasm, Chrome completo e build
+  di produzione con Chromium 159 e WebKit 27.2.
+- Sul trascinamento durante il moto: 52 celle confermate, 152 tick con
+  input attivo, 159 passi fisici e 162 frame. Riusciti anche vittoria,
+  sconfitta, riavvio, passaggio indietro/avanti, nickname, archivio
+  idempotente, cambio giocatore, audio, cache offline e aggiornamento misto.
+- Verifica completata sul Mac fisico non disponibile in questa sessione:
+  ascolto qualitativo dell'audio, Safari reale e telefono reale. Il run
+  automatizzato usa WebKit 27.2 su Ubuntu, non Safari macOS.
+- Prossimo passo: committare report, stato, indice e piano aggiornati;
+  push fast-forward su `main` e controllare lo SHA finale remoto.

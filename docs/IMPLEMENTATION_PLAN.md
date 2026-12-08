@@ -2,46 +2,31 @@
 
 | Attività | Criterio di accettazione | Stato |
 |---|---|---|
-| Riprodurre CMake, CTest, npm e validazione | Toolchain ed esiti registrati | CMake riprodotto. Lockfile e build web verificati sul runner |
-| Specificare il modello | Operatori, frontiera e soglie disponibili prima del codice numerico | Completato |
-| Implementare e verificare core | Geometria, proiezione, equilibrio, trasporto e bilanci in nativo | Completato per i casi documentati |
-| Compilare il medesimo core su Wasm | Stesse misure entro un marcatore e stesse regole | Superato sul runner con Emscripten 4.0.10 |
-| Collegare il primo livello | Scavo, apertura, tre raccolte, vittoria, riavvio e rivelazione in browser | Superato in nativo e in Chrome headless |
-| Misurare e consegnare | Tempi separati, limiti, verifiche e ZIP sorgente | Misure native e web registrate. Archivio pronto |
+| Ricostruire dipendenze e stato Git | Verificare CMake, import, worker, contenuti, test e CI prima della pulizia; preservare il lavoro | Completato. Motivazioni in `architecture/dependency-review.md` |
+| Ridurre duplicazioni e segnaposto | Conservare i moduli attivi, rimuovere soltanto i file inerti e documentare le risorse originali | Completato nel commit `9024a9e` remoto |
+| Separare le responsabilità frontend | Nickname, archivio, navigazione, input, vista e sessione con test di contratto | Completato |
+| Identità e risultati locali | Nickname Unicode facoltativo, preferenze, archivio versionato idempotente, classifiche per livello/regole, cancellazione esplicita | Completato e testato in Node e produzione browser |
+| Scavo in simulazione | Lotto atomico al confine del passo, soli terreni editabili, continuità del tratto, bilancio del liquido e invalidazione della quiete | Completato in core C, nativo, Wasm e Worker |
+| Suono | Sintesi originale, guadagno smussato in base alla velocità, feedback, volume/mute e rilascio risorse | Implementato; grafo osservato nel browser. Ascolto qualitativo umano ancora da fare |
+| PWA, aggiornamento e compatibilità | Offline da cache di produzione, rifiuto di coppie JS/Wasm miste, update e Chromium/WebKit | Il run 480657 ha rivelato due fragilità nei test browser, corrette sul commit `905c532`; verifica in corso |
+| Consegna verificata | Native release/sanitizer, tredici casi nativo/Wasm, test frontend, contenuti, audit e browser sulla stessa revisione | Tutto tranne il run completo Chromium/WebKit sul commit `905c532`; esiti in `DELIVERY_CHECKS.md` |
 
-## Incrementi per la dimostrazione scolastica
+## Criteri mantenuti
 
-| Incremento | Accettazione |
-|---|---|
-| Copia e avvio | Base remota verificata, modifiche del Desktop preservate, regressione ZIP, diagnostica e build fail-fast |
-| Toolchain | Node 24 e SDK dichiarati, lockfile riproducibile, esiti dell'audit documentati |
-| Livello | Impatto grafico, input accessibile, audio attivato dall'utente, rivelazione a fine tentativo |
-| Offline | Precache atomico e aggiornamento versionato comprendono Worker e Wasm |
-| Verifica | Casi numerici stretti, test offline, build e report distinguono il collaudo attuale dalla 0.1.0 |
+- Il core C++20 resta autonomo dal browser e autorevole per solidi, fluido,
+  misure e raccolta. TypeScript coordina regole e presentazione.
+- Lo scavo rimuove soltanto celle autorizzate e si applica prima di un passo.
+  Il renderer attende la geometria confermata dal core.
+- La quiete considera velocità dei marcatori, persistenza simulata, coda
+  di input e ostacoli periodici. Scavo e conclusione manuale sono ordinati
+  nel Worker per sessione.
+- Nessun errore numerico o abbandono è registrato come risultato valido.
+- I dati dei giocatori restano nel browser e non sono versionati.
 
-La regressione ZIP, il preflight della coppia Wasm, npm ci dalla cache, i
-test frontend e i casi nativi sono passati. La generazione della cache
-di produzione è verificata con fixture, inclusa la revisione dopo modifica.
-Rimangono il verdetto di audit remoto e il collaudo browser della revisione
-con WebAssembly reale. Vedere DELIVERY_CHECKS per i risultati distinti.
+## Prossimo passo
 
-## Iterazione verticale
-
-Livello 36 × 64 con geometria provata contro cinque percorsi, piantina
-visiva dal core, pala circolare e API v3 per marcatori. Accettazione:
-parità nativo/Wasm, controllo guadagni e costi del renderer su Chrome,
-scavo touch e aggiornamento PWA su produzione Chromium/WebKit.
-
-## Tre livelli e conclusione
-
-Ordine di consegna: interfaccia a tre aree, pala regolabile, punteggio e
-quiete fisica, livello con rocce, lamina scorrevole, collaudo su tre livelli
-in nativo/Wasm e browser. Per la lamina verificare prima impermeabilità
-sulla faccia e assenza di perdita dei marcatori.
-
-## Rifinitura locale
-
-Verifica dipendenze prima di rimuovere i segnaposto. Separazione pannello,
-input, identità, navigazione e archivio. ABI v5 per scavo monotono e
-controllato. Verifiche native e Wasm su bilancio, ostacoli e nuova quiete,
-più browser per nickname, classifica, navigazione e gioco offline.
+Leggere il risultato del workflow [48066470289](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48066470289).
+Se passa, completare il report, verificare il commit documentale su `main`
+e annotare i limiti manuali. Se fallisce, usare i log del job per correggere
+la causa e rilanciare prima della consegna. Safari reale, ascolto su
+altoparlanti e prova su telefono restano verifiche sul dispositivo.

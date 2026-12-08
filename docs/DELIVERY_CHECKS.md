@@ -294,3 +294,106 @@ Sono tempi di un solo run, non di una misura GPU, e i numeri relativi
 alla messaggistica comprendono attesa e scheduling. La comparazione
 misurata a percorso e numero di passi costanti è quella nativa sopra.
 Safari reale e valutazione visiva manuale non sono stati eseguiti.
+
+## Rifinitura 0.3.0
+
+- CTest locale Release e ASan/UBSan 3/3. Il contratto C v5 rifiuta
+  atomicamente un lotto che contiene una roccia, accetta una cella
+  autorizzata, rende innocua la ripetizione del lotto e verifica il
+  bilancio al passo successivo.
+- Tredici scenari nativo/Wasm. Nel nuovo caso, 104 celle vengono
+  liberate al passo 115. Fino a quel momento il laghetto non riceve
+  acqua. Poi il tentativo raggiunge 1,58984375 m² nel bacino e tutti
+  gli oggetti. Area pesata totale 1,75 m² durante la prova, nessun
+  marcatore nativo in un solido o fuori dal dominio. Parità delle
+  misure regionali entro il peso di un marcatore.
+- Quindici test Node e convalida dei tre livelli. Includono dati locali
+  malformati, indisponibilità e quota, salvataggio idempotente, separazione
+  per regole e livello, reset degli input e quiete dopo lo scavo.
+- Diecimila segmenti sovrapposti su una piccola regione hanno richiesto
+  circa 30–34 ms in Node su Apple M2. L'insieme dei corrispondenti indici
+  unici è rimasto sotto 100 celle. È una prova della deduplicazione,
+  non un benchmark del dispositivo di input o del browser.
+- Il [run 48028647240](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48028647240)
+  su `87f62bbe5cbbfb3e1c761b41cc0bf969c4f4c5cc` ha registrato 104 celle
+  applicate e 155 batch inviati mentre il puntatore era in cattura
+  durante il flusso. Il collaudo ha vinto, cambiato livello, abbandonato
+  su conferma e verificato che riapertura offline, cambio di nome e
+  cancellazione esplicita abbiano l'effetto previsto sullo storage.
+
+L'archivio è composto da una chiave per tentativo con UUID, nickname,
+livello, versione di regole, componenti, raccolta, esito, motivo e data
+ISO. I dati sconosciuti o malformati sono ignorati dalla classifica e
+non causano un blocco. La cancellazione rimuove le chiavi dei risultati
+di tutte le versioni e conserva le preferenze.
+
+### Revisione di integrazione finale
+
+- Sul commit `a561d3fc58aa00b5ed65b28e95869e3159958505`, run
+  [48029749181](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48029749181):
+  audit, build WebAssembly e confronto nativo/Wasm riusciti. Chrome ha
+  superato partita, controlli, audio, cambio di versione e riapertura
+  offline. La fase WebKit si è fermata prima dell'audio: dopo la prima
+  navigazione il service worker risultava attivo ma la nuova pagina
+  restava non controllata per 30 s.
+- Corretta la precondizione del collaudo: in assenza di controller il test
+  attende che la registrazione sia pronta, ricarica una volta e richiede
+  ancora un controller. Le prove successive continuano a usare rete offline
+  e cache di produzione reali.
+- Il run [48065739913](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48065739913)
+  sul commit `98413945c3a0a5ebd5d264172ed919524709b094` ha superato audit,
+  Wasm/parità, ma ha fallito nell'E2E Chrome prima del test di produzione.
+  Il test campionava esattamente sul bordo di una cella, rendendo il pixel
+  dipendente dalla rasterizzazione. Ora campiona il centro della cella.
+- Commit `905c5320922441b9a8b3dd790cda4ecd08da44b1` include questa correzione
+  e il fallback di navigazione del test WebKit. Il run
+  [48066470289](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48066470289)
+  è riuscito interamente. Il report audit sul runner Ubuntu 24.04 ha
+  rilevato zero vulnerabilità (`npm audit --json`).
+- Sul codice locale dopo la modifica del test: build web, 15 test Node,
+  convalida dei tre livelli, CTest Release 3/3 e tredici scenari nativo/Wasm
+  passati. La vittoria verificata sul primo livello conserva 1,58984375 m²
+  nel bacino e raccoglie tre oggetti. Safari reale e ascolto umano non sono
+  stati eseguiti.
+
+### Baseline completata su `905c532`
+
+Run [48066470289](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48066470289),
+commit `905c5320922441b9a8b3dd790cda4ecd08da44b1`, Ubuntu 24.04 x86-64,
+Node 24.22.3 ed Emscripten 4.0.10. Tutti i job sono riusciti:
+`npm ci`, typecheck, 15 test Node, validazione dei tre livelli, CTest
+Release 3/3, integrazione nativa, build WebAssembly e confronto, gioco
+completo, test PWA in Chromium 159 e WebKit 27.2, audit zero advisory.
+
+L'E2E Chrome ha verificato nickname trattato come testo, classifica locale,
+tutti i livelli, ritorno al livello 2, matematica nascosta prima della fine,
+input durante la simulazione e conclusione. Nel tratto con scavo attivo:
+52 celle applicate in 152 tick di trascinamento, 159 tick fisici e 162
+frame. In quella partita i costi cumulativi sono stati 269,1 ms di fisica,
+3,4 ms di copie, 463,4 ms di consegna/scheduling e 187,6 ms di rendering;
+936192 byte trasferiti. La consegna include attese del browser e non è
+tempo puro di trasferimento.
+
+La prova PWA di produzione, in entrambi i motori, ha caricato online,
+riaperto e vinto offline con Wasm, ha ripristinato il nickname e le
+preferenze, verificato volume/mute e respinto una coppia di aggiornamento
+mista prima di attivare e usare la coppia completa. L'audio è stato
+osservato tramite nodi Web Audio reali: texture da 19 e 13 secondi,
+transizioni di guadagno, mute, stop, riavvio e segnale di esito. Questa è
+una verifica funzionale del grafo, non una valutazione umana della qualità
+sonora.
+
+Tempi cumulativi delle partite production E2E, in ms, stesso runner
+Ubuntu 24.04 x86-64; sono campioni singoli con lunghezza partita diversa.
+
+| Browser | Tentativo | Fisica | Copie | Consegna/scheduling | Rendering | Passi | Frame |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Chromium 159 | online | 249,0 | 3,8 | 436,9 | 194,9 | 195 | 197 |
+| Chromium 159 | offline | 154,0 | 1,2 | 256,7 | 114,5 | 113 | 115 |
+| WebKit 27.2 | online | 295 | 12 | 1609 | 401 | 190 | 194 |
+| WebKit 27.2 | offline | 189 | 6 | 907 | 177 | 115 | 121 |
+
+Sono misure di un runner condiviso, non confronti di prestazione tra
+browser né misure su Mac. Safari reale, ascolto con altoparlanti e prova
+su telefono non sono stati eseguiti. La prova manuale è descritta in
+[`development/school-demo.md`](development/school-demo.md).

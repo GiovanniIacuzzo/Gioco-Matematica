@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+Nickname, preferenze, archivio locale, ritorno al livello precedente
+e audio modulato dal flusso. Lo scavo rimuove terra anche durante il
+moto tramite ABI C v5. Rimossi i segnaposto individuati dalla revisione
+delle dipendenze.
+
 ## 0.2.0
 
 Tre livelli verticali con deviazioni e lamina scorrevole nelle facce della

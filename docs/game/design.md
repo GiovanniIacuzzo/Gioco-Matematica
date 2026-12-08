@@ -9,7 +9,7 @@ paratia centrale devia il getto nei due lati se manca un canale.
 Prima dell'apertura si scava con una pala di raggio regolabile, fino a 0,32 m.
 Un gesto rimuove le celle editabili i cui centri ricadono entro il
 raggio del segmento. I bordi illustrati rispettano la stessa maschera
-che il core usa per le collisioni. Dopo l'apertura il terreno resta fisso.
+che il core usa per le collisioni. Si può continuare a scavare durante il flusso.
 
 Un percorso di esempio parte dal centro della diga, piega verso la
 ghianda e aggira a destra la roccia centrale. Passa per foglia e pigna
@@ -50,3 +50,21 @@ soglia equivale a meno di mezza cella al secondo, la seconda intercetta
 anche pochi marcatori in moto a circa una cella al secondo. Un solo
 superamento azzera la persistenza. La lamina periodica esclude l'arresto
 automatico. Gli errori fisici sono esposti come errori, con riavvio.
+
+## Uso durante il flusso
+
+Si può scavare prima e dopo l'apertura. La pala funziona con il
+medesimo raggio fisico su mouse, touch e tastiera. Il tratto viene
+raggruppato per celle e applicato prima del prossimo passo. Il
+terreno visibile cambia dopo la risposta del core. Lo scavo effettivo
+azzera la quiete e concede 0,6 s di reazione simulata prima del nuovo
+conteggio. Concludendo manualmente si applicano gli input già accolti
+e si congela senza un altro passo fisico.
+
+Il nickname viene memorizzato soltanto se si sceglie di ricordarlo.
+Le preferenze restano sul dispositivo. I record sono versionati per
+tentativo e la classifica usa solo gli esiti validi del livello e della
+versione di regole corrente. Si ordina per punteggio decrescente, data
+crescente e identificatore. Un abbandono o un errore resta distinto
+dai risultati validi. La cancellazione è esplicita e lascia intatte
+le preferenze.

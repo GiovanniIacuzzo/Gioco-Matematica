@@ -11,5 +11,6 @@
 | S06 · Primo livello | Controllo nativo e partita completa in Chrome superati |
 | S07 · Grafica | Rendering misurato in Chrome. Revisione visiva su altri dispositivi aperta |
 | S08 · Didattica | Rivelazione e riavvio verificati in Chrome |
-
-Audio e PWA rimangono sviluppi separati.
+| S09 · Campagna | Tre livelli, lamina mobile, punteggio e quiete verificati |
+| S10 · Rifinitura locale | Scavo durante il flusso, archivio locale e navigazione bidirezionale |
+| S11 · Controlli manuali | Ascolto e controllo visivo su Safari e telefoni reali da ripetere sul dispositivo |

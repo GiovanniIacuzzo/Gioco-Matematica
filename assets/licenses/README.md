@@ -17,3 +17,8 @@ in `apps/web/src/audio/audio.ts` e non incorpora registrazioni esterne.
 
 La pala e i dettagli della scena verticale sono disegnati in Canvas
 nei sorgenti del renderer. Non sono state introdotte risorse di terzi.
+
+La versione 0.3 usa due texture periodiche generate in memoria e
+brevi segnali Web Audio originali. Non carica campioni o soundtrack.
+Il guadagno è smussato in funzione della velocità RMS. Le icone PNG
+restano le sole risorse raster del manifest.

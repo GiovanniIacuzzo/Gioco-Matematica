@@ -6,15 +6,14 @@
 | bindings | API C, WebAssembly e wrapper TypeScript |
 | apps/web | Interfaccia, regole, renderer, Worker |
 | apps/sim-cli | Esecuzione nativa senza grafica |
-| content | Livello v2, materiali, configurazioni e testi |
+| content | Tre livelli v2 e materiali di riferimento |
 | assets | Sorgenti e risorse ottimizzate |
 | schemas | Contratti dei dati |
 | tests | Contratti, integrazione e prova browser |
-| benchmarks | Strumenti e riferimenti per misure riproducibili |
+| benchmarks | Riferimenti per misure riproducibili |
 | tools | Script di supporto |
 | docs | Specifiche e decisioni |
 
 Griglia, differenze finite, pressione e trasferimento particellare sono
-moduli interni, coordinati da Simulation. I file segnaposto originali
-dei restanti moduli restano nel repository come punti di estensione.
+moduli interni, coordinati da Simulation. La [revisione delle dipendenze](dependency-review.md) documenta la rimozione dei segnaposto.
 Le interfacce pubbliche sono in core/include/ruscello.
