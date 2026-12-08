@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { visibleNeighbor } from '../../apps/web/src/rendering/liquid.ts';
+import { crossesScreen, visibleNeighbor } from '../../apps/web/src/rendering/liquid.ts';
 import { Attempt, digStroke, dt, minimumShovelM, outcome, score, shovelRadiusM } from '../../apps/web/src/game/session.ts';
 
 test('level declares one compact course and three opportunities for collection', () => {
@@ -85,4 +85,11 @@ test('visual support is clipped by a solid wall and its corners', () => {
   assert.equal(visibleNeighbor(soil, 3, 0, 0, 1, 0), false);
   assert.equal(visibleNeighbor(soil, 3, 0, 0, 1, 1), false);
   assert.equal(visibleNeighbor(soil, 3, 0, 0, 0, 1), true);
+});
+
+test('visual interpolation and smoothing cannot connect through the mobile plate', () => {
+  const edge = {row: 10, left: 3, right: 7};
+  assert.ok(crossesScreen(edge, 5, 9.5, 5.3, 10.5));
+  assert.ok(!crossesScreen(edge, 8, 9.5, 8.3, 10.5));
+  assert.ok(!crossesScreen(edge, 5, 10.5, 5, 11));
 });

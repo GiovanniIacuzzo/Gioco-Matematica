@@ -9,6 +9,14 @@ export function visibleNeighbor(soil: Uint8Array, nx: number, x: number, y: numb
   return !soil[ty * nx + tx] && (tx === x || ty === y || (!soil[y * nx + tx] && !soil[ty * nx + x]));
 }
 
+interface ScreenEdge { row: number; left: number; right: number }
+
+export function crossesScreen(screen: ScreenEdge | undefined, ax: number, ay: number, bx: number, by: number) {
+  if (!screen || (ay < screen.row) === (by < screen.row)) return false;
+  const x = ax + (bx-ax) * (screen.row-ay) / (by-ay);
+  return x >= screen.left && x < screen.right;
+}
+
 export function particleLayer(d: Domain) {
   const {nx, ny} = d;
   const w = nx * samplesPerCell, h = ny * samplesPerCell;
@@ -36,13 +44,13 @@ export function particleLayer(d: Domain) {
   }
 
   return (markers: Float32Array, soil: Uint8Array, previous?: Float32Array, blend = 1,
-      screen?: {row: number; left: number; right: number}) => {
+      screen?: ScreenEdge) => {
     field.fill(0);
     for (let i = 0; i < markers.length; i += 2) {
       let x = markers[i]! * sx, y = markers[i + 1]! * sy;
       if (previous?.length === markers.length && blend < 1) {
         const ax = previous[i]! * sx, ay = previous[i + 1]! * sy;
-        if (clearSegment(soil, ax, ay, x, y)) {
+        if (clearSegment(soil, ax, ay, x, y) && !crossesScreen(screen, ax, ay, x, y)) {
           x = ax + blend * (x - ax);
           y = ay + blend * (y - ay);
         }
@@ -59,13 +67,7 @@ export function particleLayer(d: Domain) {
           const r2 = yy + ((k + .5) / samplesPerCell - x) ** 2;
           if (r2 >= supportSquared || !visibleNeighbor(soil, nx, cx, cy,
             Math.floor(k / samplesPerCell), Math.floor(j / samplesPerCell))) continue;
-          if (screen) {
-            const gy = (j+.5)/samplesPerCell, gx = (k+.5)/samplesPerCell;
-            if ((y < screen.row) !== (gy < screen.row)) {
-              const crossing = x + (gx-x) * (screen.row-y) / (gy-y);
-              if (crossing >= screen.left && crossing < screen.right) continue;
-            }
-          }
+          if (crossesScreen(screen, x, y, (k+.5)/samplesPerCell, (j+.5)/samplesPerCell)) continue;
           const index = (h - 1 - j) * w + k;
           field[index] = field[index]! + (1 - r2 / supportSquared) ** 2;
         }
