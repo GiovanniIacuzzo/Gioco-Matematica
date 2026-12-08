@@ -11,13 +11,14 @@ export function forest(c: CanvasRenderingContext2D, width: number, height: numbe
   sky.addColorStop(1, '#f7e5b7');
   c.fillStyle = sky;
   c.fillRect(0, 0, width, height);
-  const glow = c.createRadialGradient(775, 97, 42, 775, 97, 145);
+  const sunX = width * .78;
+  const glow = c.createRadialGradient(sunX, 97, 42, sunX, 97, 145);
   glow.addColorStop(0, '#fff0bd9e');
   glow.addColorStop(1, '#fff0bd00');
   c.fillStyle = glow;
-  c.fillRect(600, 0, 360, 250);
-  oval(c, '#f9edc3', 775, 97, 46, 46);
-  for (const [x, y, scale] of [[95, 78, 1], [325, 117, .65], [905, 155, .8]] as const) {
+  c.fillRect(sunX - 160, 0, 320, 250);
+  oval(c, '#f9edc3', sunX, 97, 46, 46);
+  for (const [x, y, scale] of [[width * .11, 78, 1], [width * .34, 117, .65], [width * .89, 155, .8]] as const) {
     oval(c, '#eff3d9aa', x, y, 65 * scale, 10 * scale);
     oval(c, '#eff3d9aa', x - 12 * scale, y - 10 * scale, 32 * scale, 14 * scale);
   }
@@ -26,12 +27,12 @@ export function forest(c: CanvasRenderingContext2D, width: number, height: numbe
     c.beginPath();
     c.moveTo(0, height);
     for (let x = 0; x <= width; x += 16)
-      c.lineTo(x, 230 + layer * 72 + Math.sin(x / 132 + layer) * 55 + Math.cos(x / 61) * 12);
+      c.lineTo(x, 230 + layer * (height / 7.5) + Math.sin(x / 132 + layer) * 55 + Math.cos(x / 61) * 12);
     c.lineTo(width, height);
     c.fill();
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i <= width / 48; i++) {
       const x = 7 + i * 48 + (i * 13 + layer * 19) % 25;
-      const bottom = 300 + layer * 74 + Math.sin(x / 132 + layer) * 46;
+      const bottom = 300 + layer * (height / 7.4) + Math.sin(x / 132 + layer) * 46;
       const top = bottom - 65 - (i * 23) % 92;
       c.beginPath();
       c.moveTo(x, top);

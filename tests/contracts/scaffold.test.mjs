@@ -16,8 +16,8 @@ test('a circular dab excludes square corners and a rapid stroke stays connected'
   const level = JSON.parse(readFileSync('content/levels/01-first-stream.json', 'utf8'));
   const dab = new Set();
   digStroke(level, [[26.5, 25.5], [26.5, 25.5]], (x, y) => dab.add(`${x},${y}`));
-  assert.ok(dab.has('29,25'));
-  assert.ok(!dab.has('29,28'));
+  assert.ok(dab.has('28,25'));
+  assert.ok(!dab.has('28,27'));
   const stroke = new Set();
   digStroke(level, [[28.5, 48], [28.5, 11]], (x, y) => stroke.add(`${x},${y}`));
   for (let y = 11; y < 48; y++) assert.ok(stroke.has(`28,${y}`));

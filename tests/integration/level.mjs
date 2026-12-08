@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dt, digStroke, eachCell, metres, outcome, stepLimit } from '../../apps/web/src/game/session.ts';
 
-import { route, alternate, wrong } from '../fixtures/vertical-routes.mjs';
+import { route, alternate, wrong, touchPoints } from '../fixtures/vertical-routes.mjs';
 
 const level = JSON.parse(readFileSync(new URL('../../content/levels/01-first-stream.json', import.meta.url)));
 const d = level.domain;
@@ -21,6 +21,8 @@ function solids(path) {
     eachCell(level.diggable, remove);
     for (const rect of level.terrain)
       eachCell(rect, (x, y) => result.set(y * d.nx + x, [x, y]));
+  } else if (path === 'touch') {
+    for (const point of touchPoints(route)) digStroke(level, [point, point], remove);
   } else {
     for (let i = 1; i < path.length; i++) digStroke(level, [path[i-1], path[i]], remove);
   }
@@ -51,7 +53,7 @@ function evaluate(rows) {
 }
 
 for (const [label, path, win] of [
-  ['Intatto', [], false], ['Canale guidato', route, true], ['Variante', alternate, true],
+  ['Intatto', [], false], ['Canale guidato', route, true], ['Variante', alternate, true], ['Tocchi', 'touch', true],
   ['Scavo nel fondo cieco', wrong, false], ['Rimozione totale', 'all', false],
 ]) {
   const terrain = solids(path);

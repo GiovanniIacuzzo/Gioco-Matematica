@@ -151,7 +151,7 @@ async function request(command: Command) {
     if (ended) {
       measurements.textContent = `In ${format.format(snapshot.time)} s il laghetto ha raggiunto ${format.format(snapshot.peakPond)} m² d’acqua. La divergenza massima nelle celle liquide all’ultimo passo è ${snapshot.divergence.toExponential(2)} s⁻¹.`;
       areas.textContent = `I marcatori rappresentano ${format.format(snapshot.markerArea)} m² d’acqua. Le celle che li contengono coprono ${format.format(snapshot.occupiedArea)} m². Più marcatori possono trovarsi nella stessa cella.`;
-      console.info('Ruscello timings (ms)', { physics, copies, delivery, rendering: rendered, roundTrips: trips, ticks, frames, bytes });
+      console.info('Ruscello timings (ms)', JSON.stringify({ physics, copies, delivery, rendering: rendered, roundTrips: trips, ticks, frames, bytes }));
     }
   } catch (error) {
     failed = true;

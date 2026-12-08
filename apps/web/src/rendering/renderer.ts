@@ -52,10 +52,7 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level) {
   background.width = width;
   background.height = height;
   const backdrop = background.getContext('2d')!;
-  backdrop.save();
-  backdrop.scale(width / 1024, height / 576);
-  forest(backdrop, 1024, 576);
-  backdrop.restore();
+  forest(backdrop, width, height);
 
   const terrain = document.createElement('canvas');
   terrain.width = width;

@@ -19,8 +19,7 @@ ws.addEventListener('message', ({data}) => {
   const message = JSON.parse(data);
   if (message.method === 'Runtime.consoleAPICalled') {
     const [label, metrics] = message.params.args;
-    if (label?.value === 'Ruscello timings (ms)') timings.push(Object.fromEntries(
-      metrics.preview.properties.map(item => [item.name, Number(item.value)])));
+    if (label?.value === 'Ruscello timings (ms)') timings.push(JSON.parse(metrics.value));
   }
   const callback = pending.get(message.id);
   if (callback) {
@@ -100,7 +99,8 @@ try {
   assert.match(await evaluate("document.querySelector('#areas').textContent"), /marcatori/);
   assert.equal(await evaluate("document.querySelector('#objects').textContent"), 'Oggetti 3 / 3');
   assert.equal(timings.length, 2);
-  assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0));
+  assert.ok(timings.every(sample => sample.rendering >= 0 && sample.roundTrips > 0 && sample.physics >= 0 && sample.delivery >= 0 &&
+    sample.frames > 0 && sample.bytes === sample.ticks * 5888));
   console.log({timings});
   if (process.env.RUSCELLO_OFFLINE === '1') {
     await waitFor("(async () => !!(await navigator.serviceWorker.getRegistration())?.active)()");

@@ -34,7 +34,7 @@ export function outcome(step: number, amount: number, goal: number, collected: r
 
 export type Point = readonly [number, number];
 export type Stroke = readonly [Point, Point];
-export const shovelRadiusM = 0.42;
+export const shovelRadiusM = 0.32;
 
 export function inside([left, bottom, right, top]: Rect, x: number, y: number) {
   return x >= left && x < right && y >= bottom && y < top;

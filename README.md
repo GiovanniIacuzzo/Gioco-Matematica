@@ -1,6 +1,6 @@
 # Ruscello
 
-Puzzle 2D a un livello. Scava nella terra chiara, apri la diga e porta
+Puzzle 2D verticale a un livello. Scava nella terra chiara, apri la diga e porta
 l'acqua al laghetto. La corrente raccoglie ghianda, foglia e pigna. La
 spiegazione matematica appare al termine del tentativo.
 
@@ -58,8 +58,8 @@ npm run dev:game
 loopback. `npm run build:wasm` genera solo il motore. `npm run dev` apre
 l'anteprima dell'interfaccia con i comandi della partita disabilitati.
 
-Apri l'indirizzo stampato da Vite. Con mouse o tocco trascina lungo la base
-della terra chiara, dalla diga verso la discesa. Con la tastiera porta il
+Apri l'indirizzo stampato da Vite. Con mouse o tocco scava dalla diga, passa per la ghianda, aggira a destra
+la roccia centrale e porta l’acqua verso il laghetto attraverso gli altri oggetti. Con la tastiera porta il
 focus sulla scena, sposta il cursore con le frecce e scava con Spazio. Premi
 **Apri la diga** e osserva la corrente. **Ricomincia** ripristina il livello.
 

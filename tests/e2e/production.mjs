@@ -1,4 +1,4 @@
-import { route } from '../fixtures/vertical-routes.mjs';
+import { route, touchPoints } from '../fixtures/vertical-routes.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
@@ -78,14 +78,8 @@ async function touchTrench(page) {
   const board = page.locator('canvas');
   await board.scrollIntoViewIfNeeded();
   const box = await board.boundingBox();
-  for (let i = 1; i < route.length; i++) {
-    const [ax, ay] = route[i-1], [bx, by] = route[i];
-    const count = Math.ceil(Math.hypot(ax-bx, ay-by) / 2);
-    for (let j = 0; j <= count; j++) {
-      const x = ax + (bx-ax) * j/count, y = ay + (by-ay) * j/count;
-      await board.tap({position: {x: box.width * x / 36, y: box.height * (1-y/64)}});
-    }
-  }
+  for (const [x, y] of touchPoints(route))
+    await board.tap({position: {x: box.width * x / 36, y: box.height * (1-y/64)}});
 }
 
 try {

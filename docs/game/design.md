@@ -6,7 +6,7 @@ rocce grigie, le pareti e la separazione fra le due cavità sono fisse.
 Il fondo sinistro può trattenere acqua lontano dal castoro. La
 paratia centrale devia il getto nei due lati se manca un canale.
 
-Prima dell'apertura si scava con una pala da 0,42 m di raggio.
+Prima dell'apertura si scava con una pala da 0,32 m di raggio.
 Un gesto rimuove le celle editabili i cui centri ricadono entro il
 raggio del segmento. I bordi illustrati rispettano la stessa maschera
 che il core usa per le collisioni. Dopo l'apertura il terreno resta fisso.
