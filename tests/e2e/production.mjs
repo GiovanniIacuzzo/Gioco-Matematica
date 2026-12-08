@@ -236,6 +236,7 @@ try {
   await page.locator('#add-curve').click();
   await page.locator('#launch').click();
   await page.waitForFunction(() => document.querySelector('#score-line')?.textContent?.includes('Punteggio 100/100'));
+  await page.locator('#marble-math').waitFor({state:'visible',timeout:45000});
   assert.ok(await page.locator('#marble-math').isVisible());
   console.log('A mixed production update was rejected, then a complete update activated and won offline with touch at 390 px.');
   await delay(50);
