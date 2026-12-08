@@ -104,10 +104,11 @@ async function marblePixels(page) {
     };
     const ballX = Number(canvas.dataset.ballX), ballY = Number(canvas.dataset.ballY);
     return {
-      grid: has(2, 2, .035, (r, g, b, a) => a > 0 && r > 42 && g > 62 && b > 85),
-      star: has(3.6, 5.7, .13, (r, g, b, a) => a > 0 && r > 215 && g > 145 && g < 250 && b < 155),
-      preview: has(5, 5, .12, (r, g, b, a) => a > 0 && r > 155 && g > 160 && b > 170),
-      ball: has(ballX, ballY, .09, (r, g, b, a) => a > 0 && r > 230 && g > 225 && b > 215),
+      whiteBackground: has(.5, .5, .04, (r, g, b, a) => a > 0 && r > 248 && g > 248 && b > 248),
+      grid: has(2, 2, .035, (r, g, b, a) => a > 0 && r > 180 && r < 247 && g > 195 && b > 210),
+      star: has(3.6, 5.7, .13, (r, g, b, a) => a > 0 && r > 210 && g > 140 && g < 230 && b < 130),
+      preview: has(5, 5, .12, (r, g, b, a) => a > 0 && r > 70 && r < 185 && g > 90 && b > 105),
+      ball: has(ballX, ballY, .09, (r, g, b, a) => a > 0 && r < 110 && g > 80 && b > 150),
       scaleX: sx, scaleY: sy, ballX, ballY
     };
   });
@@ -209,7 +210,7 @@ try {
     const radius = Math.ceil(size * .11 / 10 * scale);
     const data = ctx.getImageData(cx - radius, cy - radius, radius * 2 + 1, radius * 2 + 1).data;
     for (let i = 0; i < data.length; i += 4)
-      if (data[i] > 190 && data[i + 1] > 135 && data[i + 1] < 230 && data[i + 2] < 160) return true;
+      if (data[i] > 170 && data[i] < 245 && data[i + 1] > 80 && data[i + 1] < 170 && data[i + 2] < 100) return true;
     return false;
   });
   assert.ok(solidCurve, `Added Marble curve is not visible in ${engine}`);
