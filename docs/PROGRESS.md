@@ -442,3 +442,10 @@
 - Non sono state modificate fisica, livelli, punteggi o Ruscello. La verifica
   è automatizzata su browser headless; non è stata fatta un'ispezione umana
   diretta delle schermate né una prova Safari macOS.
+- Il commit documentale corrente `af64cedb606d7d93ce1a89555f9a5db5421ca3ac`
+  ha una run CI verde [48144595127](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48144595127)
+  al retry del job `playable`: l'esecuzione iniziale era uscita con codice 7
+  nello script E2E Ruscello senza stack o messaggio applicativo, prima di
+  avviare Marble. Il retry sullo stesso SHA ha passato partita, pixel test,
+  Chromium/WebKit, PWA e audit; i log hanno confermato entrambe le sessioni
+  E2E di produzione. Non sono stati modificati test o timeout per il retry.
