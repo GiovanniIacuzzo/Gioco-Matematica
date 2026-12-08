@@ -37,6 +37,7 @@ int main(){
   for(int i=0;i<64;i++){const double a=from+(to-from)*i/64,b=from+(to-from)*(i+1)/64;append(a,f(a),b,f(b),0);}return out;};
  std::vector<Segment> ramp=sample(1,9,[](double x){return 7.5-.5*x;});
  Simulation levelOne(c,{1.2,9},ramp,{{3.6,5.7},{6.1,4.45},{8.2,3.4}},{{{8.7,.2},{8.7,3.1}}});
+ Simulation checkpointOne(c,{1.2,9},ramp,{{3.6,5.7},{6.1,4.45},{8.2,3.4}},{{{8.7,.2},{8.7,3.1}}});checkpointOne.step(60);std::cout<<std::setprecision(12)<<"CHECKPOINT marble-01 "<<checkpointOne.state().position.x<<" "<<checkpointOne.state().position.y<<" "<<checkpointOne.state().velocity.x<<" "<<checkpointOne.state().velocity.y<<"\n";
  for(int i=0;i<30000&&levelOne.state().running;i++)levelOne.step();
  require(std::all_of(levelOne.state().stars.begin(),levelOne.state().stars.end(),[](bool x){return x;}));
  std::cout<<std::setprecision(12)<<"SCENARIO marble-01 "<<levelOne.state().position.x<<" "<<levelOne.state().position.y<<" "<<levelOne.state().time<<" ";for(bool x:levelOne.state().stars)std::cout<<x;std::cout<<"\n";
@@ -44,6 +45,7 @@ int main(){
  Simulation wrongOne(c,{1.2,9},{},{{3.6,5.7},{6.1,4.45},{8.2,3.4}},{{{8.7,.2},{8.7,3.1}}});for(int i=0;i<5000&&wrongOne.state().running;i++)wrongOne.step();require(wrongOne.state().lost&&countStars(wrongOne.state())==0);
  auto bowl=sample(1,9,[](double x){return .1*(x-5)*(x-5)+6;});
  Simulation levelTwo(c,{1.2,9},bowl,{{2.8,6.484},{5.3,6.009},{8,6.9}},{{{4.1,3.8},{4.1,5.6}},{{7.2,.3},{7.2,2.7}}});
+ Simulation checkpointTwo(c,{1.2,9},bowl,{{2.8,6.484},{5.3,6.009},{8,6.9}},{{{4.1,3.8},{4.1,5.6}},{{7.2,.3},{7.2,2.7}}});checkpointTwo.step(60);std::cout<<std::setprecision(12)<<"CHECKPOINT marble-02 "<<checkpointTwo.state().position.x<<" "<<checkpointTwo.state().position.y<<" "<<checkpointTwo.state().velocity.x<<" "<<checkpointTwo.state().velocity.y<<"\n";
  for(int i=0;i<30000&&levelTwo.state().running;i++)levelTwo.step();
  require(std::all_of(levelTwo.state().stars.begin(),levelTwo.state().stars.end(),[](bool x){return x;}));
  std::cout<<std::setprecision(12)<<"SCENARIO marble-02 "<<levelTwo.state().position.x<<" "<<levelTwo.state().position.y<<" "<<levelTwo.state().time<<" ";for(bool x:levelTwo.state().stars)std::cout<<x;std::cout<<"\n";
@@ -52,6 +54,7 @@ int main(){
  auto track1=sample(1,3.5,[](double x){return 7.8-.5*x;});auto track2=sample(3.5,6.5,[](double x){return 6.05-.45*(x-3.5);});auto track3=sample(6.5,9.5,[](double x){return 4.7-.55*(x-6.5);});
  track1.insert(track1.end(),track2.begin(),track2.end());track1.insert(track1.end(),track3.begin(),track3.end());
  Simulation levelThree(c,{1.2,9},track1,{{2.6,6.5},{5,5.375},{8.4,3.655}},{{{2.5,.2},{2.5,5.9}},{{4,.3},{4,5.5}},{{7.9,.3},{7.9,3.4}}});
+ Simulation checkpointThree(c,{1.2,9},track1,{{2.6,6.5},{5,5.375},{8.4,3.655}},{{{2.5,.2},{2.5,5.9}},{{4,.3},{4,5.5}},{{7.9,.3},{7.9,3.4}}});checkpointThree.step(60);std::cout<<std::setprecision(12)<<"CHECKPOINT marble-03 "<<checkpointThree.state().position.x<<" "<<checkpointThree.state().position.y<<" "<<checkpointThree.state().velocity.x<<" "<<checkpointThree.state().velocity.y<<"\n";
  for(int i=0;i<30000&&levelThree.state().running;i++)levelThree.step();
  require(std::all_of(levelThree.state().stars.begin(),levelThree.state().stars.end(),[](bool x){return x;}));
  std::cout<<std::setprecision(12)<<"SCENARIO marble-03 "<<levelThree.state().position.x<<" "<<levelThree.state().position.y<<" "<<levelThree.state().time<<" ";for(bool x:levelThree.state().stars)std::cout<<x;std::cout<<"\n";

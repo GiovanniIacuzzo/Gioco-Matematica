@@ -222,6 +222,13 @@ try {
   assert.ok(await page.locator('#reveal').isHidden());
   await page.locator('#finish').click();
   await phase(page, 'ha il suo laghetto');
+  await page.locator('#return-to-menu').click();
+  await page.locator('.game-card.marble button').click();
+  await page.locator('#launch').waitFor();
+  await page.locator('#add-curve').click();
+  await page.locator('#launch').click();
+  await page.waitForFunction(() => document.querySelector('#score-line')?.textContent?.includes('Punteggio 100/100'));
+  assert.ok(await page.locator('#marble-math').isVisible());
   console.log('A mixed production update was rejected, then a complete update activated and won offline with touch at 390 px.');
   await delay(50);
 } finally {
