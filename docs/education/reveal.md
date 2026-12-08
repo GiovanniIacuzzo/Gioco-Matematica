@@ -5,7 +5,8 @@ dove si fermerà l'acqua. Premi **Ricomincia**, scava alla base del
 terrapieno chiaro e apri la diga un'altra volta.
 
 Dopo il tentativo, mostra sul proiettore la correzione di velocità e la
-divergenza. Le celle con marcatori disegnano l'acqua. L'area pesata somma
+divergenza. Le posizioni dei marcatori disegnano l’acqua con una ricostruzione smussata.
+L’area pesata somma
 invece la quota assegnata a ciascun marcatore. Se due marcatori arrivano
 nella stessa cella, contano entrambi nell'area pesata e la cella conta una
 volta nella superficie occupata. Usa i valori mostrati per chiedere alla

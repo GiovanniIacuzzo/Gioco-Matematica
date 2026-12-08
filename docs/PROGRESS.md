@@ -126,3 +126,9 @@
   loopback (EPERM). E2E affidato al runner GitHub.
 - Livello 9:16, pala circolare, API v3, ricostruzione grafica dai
   marcatori e cinque scenari nativi/Wasm verificati direttamente.
+- Main remoto aggiornato in fast-forward tramite il connettore GitHub.
+  Revisione di gioco collaudata `fe029a61ef294f08efe5579e9cff5a615b6b1db1`,
+  run 48018863697 riuscito. Verifiche release, ASan/UBSan, parità,
+  desktop, touch verticale e PWA concluse. Misure in DELIVERY_CHECKS.
+- Prossimo riscontro utile: confronto visivo manuale in Safari su Mac,
+  soprattutto al bordo della roccia centrale e dopo il riavvio.

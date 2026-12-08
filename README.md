@@ -25,8 +25,9 @@ alle misure del core nativo. Su Windows vedere [Compilazione](docs/development/b
 
 ## Gioco in locale
 
-Per clonare il ramo in una cartella separata e provare Safari e la cache,
-vedi [Provare school-demo su Mac](docs/development/school-demo.md).
+Per provare `main` in una cartella separata, clona il repository con
+`git clone --branch main https://github.com/GiovanniIacuzzo/Gioco-Matematica.git Gioco-Matematica-verticale`.
+Il [collaudo scolastico precedente](docs/development/school-demo.md) resta documentato.
 
 La versione Node 24.22.3 è fissata in `.nvmrc` e usata in CI. Da una shell
 con nvm già caricato, nella radice:

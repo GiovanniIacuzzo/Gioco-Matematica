@@ -163,3 +163,76 @@ I messaggi e l'attesa sono stimati sottraendo dal round trip la durata del
 lavoro nel Worker. Comprendono entrambe le direzioni e lo scheduling.
 Questi campioni dipendono da browser, risoluzione dei timer e carico del
 runner. Non sono un benchmark hardware né una misura del frame rate.
+
+## Livello verticale su main
+
+La griglia passa da 64 × 36 a 36 × 64 celle, quindi mantiene lo stesso
+numero di celle e il passo spaziale di 0,125 m. La riserva contiene
+448 marcatori anziché 520. L'API C v3 esporta coordinate Float32 in
+ordine stabile. Una risposta di avanzamento contiene 3.584 byte di
+coordinate e 2.304 byte di maschera solida, per 5.888 byte complessivi
+nei buffer trasferiti, esclusi i metadati del messaggio.
+
+**Esiti nativi, confermati in Wasm** entro un marcatore per ogni misura
+regionale a ogni passo. Tutti gli scenari mantengono 1,75 m² pesati
+nei 720 passi campionati.
+
+| Scenario | Esito | Oggetti | Area al termine della partita | Picco a 6 s di prova |
+|---|---|---:|---:|---:|
+| Terreno intatto | Sconfitta | 0 | 0 m² | 0 m² |
+| Canale guidato | Vittoria al passo 230 | 3 | 1,0078125 m² | 1,58984375 m² |
+| Canale alternativo | Vittoria al passo 236 | 3 | 1,00390625 m² | 1,59765625 m² |
+| Sequenza di tocchi | Vittoria al passo 230 | 3 | 1,0078125 m² | 1,58984375 m² |
+| Canale verso cavità sinistra | Sconfitta | 0 | 0 m² | 0 m² |
+| Rimozione totale della terra | Sconfitta | 3 | 0,4921875 m² | 0,4921875 m² |
+
+Il picco della prova può superare quello di partita perché la CLI
+completa l'orizzonte di misura dopo il primo passo vincente. La
+rimozione totale lascia scorrere parte del getto nella cavità
+sinistra e disperde il resto attorno alla paratia. La prova finale
+misura 1,109375 m² nella cavità sinistra a 6 s. La condizione di
+vittoria richiede almeno 1 m² nel bacino del castoro. Nessuna penalità
+dipende dall'area scavata.
+
+Il renderer precedente colorava la maschera MAC cella per cella.
+Il nuovo ricostruisce un campo da un kernel compatto su quattro
+campioni per cella per asse e usa l'alpha del campo come contorno.
+Sono stati preferiti questo campo e la combinazione di contributi
+a cerchi indipendenti, per evitare una superficie granulare senza
+aggiungere marcatori o soluzioni di pressione. Il supporto non può
+oltrepassare una cella solida o tagliare l'angolo di una roccia. La
+composizione è ritagliata sulla maschera aperta. La banda del contorno
+approssima la superficie e può estendersi a un campione vicino a un
+marcatore. Le misure e la raccolta restano nel core.
+
+In locale sono passati CTest Release e ASan/UBSan (3/3), build Wasm
+Emscripten 4.0.10, confronto dei sei scenari, validazione e otto test
+Node. L'avvio locale per osservazione è stato tentato. Chrome headless
+esce con 134 e il server Vite riceve EPERM sul socket loopback. Il
+collaudo interattivo automatico usa browser reali headless in CI.
+La revisione estetica manuale prima/dopo resta aperta.
+
+Il [run 48018863697](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48018863697)
+sul commit `fe029a61ef294f08efe5579e9cff5a615b6b1db1` è riuscito.
+Chrome ha verificato rapporto 9:16, scavo rapido, modifica della
+superficie visibile, sconfitta, riavvio e vittoria. Chromium e WebKit
+automatizzati hanno giocato offline a 390 px con tocchi e hanno
+verificato il ricambio PWA fra due build con coppie JS/Wasm distinte.
+Il contenuto incompatibile è stato respinto e il nuovo precache integro
+ha consentito una partita offline.
+
+Campioni cumulativi di una partita vinta in Ubuntu 24.04 x86-64 su
+GitHub Actions, Node 24.22.3, Emscripten 4.0.10. Chrome headless e
+Playwright 1.65.2 con Chromium e WebKit. Il tempo dei messaggi include
+attesa e scheduling, mentre la misura Canvas include ricostruzione e
+disegno lato applicazione. WebKit ha granularità dei timer più grossolana.
+
+| Prova | Fisica Wasm | Copia | Messaggi e attesa | Rendering | Fotogrammi | Byte trasferiti |
+|---|---:|---:|---:|---:|---:|---:|
+| Chrome, trascinamento | 165,3 ms | 1,7 ms | 203 ms | 113,2 ms | 117 | 683.008 |
+| Chromium, touch offline | 153,9 ms | 1,5 ms | 156,9 ms | 89,3 ms | 117 | 683.008 |
+| WebKit, touch offline | 163 ms | sotto la granularità | 387 ms | 105 ms | 123 | 718.336 |
+
+Il costo applicativo medio di ricostruzione e rendering nel campione
+Chrome è 0,97 ms per disegno. I tempi dipendono dal runner e non
+misurano presentazione GPU o frame rate su dispositivi reali.
