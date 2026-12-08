@@ -289,3 +289,9 @@
   (uno perso e tre vittorie), non cinque. Corretto il numero atteso anche
   nelle prove offline; il prodotto conserva lo storico senza creare un
   tentativo artificiale al riavvio di una partita già terminata.
+- La ripetizione del run 48090089824 ha superato la partita completa,
+  pannello finale con curiosità L3, sessione e quattro record. Nel test
+  offline il Worker era attivo ma la pagina non era ancora controllata:
+  ora il collaudo attende esplicitamente `navigator.serviceWorker.controller`
+  prima di togliere la rete. L'offline continua a verificare la ricarica
+  effettiva senza connessione e l'uso del Wasm dalla cache.

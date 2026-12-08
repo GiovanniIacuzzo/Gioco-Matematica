@@ -173,6 +173,7 @@ try {
   console.log({timings});
   if (process.env.RUSCELLO_OFFLINE === '1') {
     await waitFor("(async () => !!(await navigator.serviceWorker.getRegistration())?.active)()");
+    await waitFor('Boolean(navigator.serviceWorker.controller)');
     const oldDocument = await evaluate('performance.timeOrigin');
     await send('Network.enable');
     await send('Network.emulateNetworkConditions', {
