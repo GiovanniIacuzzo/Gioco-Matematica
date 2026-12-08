@@ -381,3 +381,34 @@
 - `npm run doctor`: Node 24.7.0 (atteso `.nvmrc` 24.22.3), CMake 4.5.1, Python 3.12.2, clang 21; `emcc`/`emcmake` assenti. Il bundle locale pertanto non comprende il nuovo Wasm e non prova il gioco reale.
 - `npm audit --json` fallito per DNS del registro npm (`ENOTFOUND registry.npmjs.org`); verificare il job audit su GitHub.
 - Prima di dichiarare completato: eseguire sul commit pubblicato la CI con Emscripten 4.0.10, test HTTP, parità nativo/Wasm, partita Chrome dei due giochi, scrittura JSON e PWA Chromium/WebKit. Correggere e ripubblicare qualsiasi errore sul nuovo SHA.
+
+### Verifica della revisione pubblicata
+
+- Sul run precedente `48125781630` la suite completa e l'audit passavano, ma
+  l'E2E offline controllava la spiegazione matematica subito dopo che il
+  punteggio aveva raggiunto 100: il punteggio è disponibile prima che quiete
+  fisica o uscita dal dominio concludano il tentativo. Il test è stato corretto
+  aspettando il pannello effettivamente visibile, senza cambiare il gioco.
+- Commit pubblicato su `main`: `e5f70142d18a0afbf307d7cde88c334f5a15caeb`.
+  Run [48127907444](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48127907444)
+  completato con entrambi i job verdi: npm audit zero advisory; 29/29 test
+  Node (inclusi i quattro HTTP), typecheck, validazione, CTest 4/4, core
+  Ruscello e Marble, Wasm reale e partite complete.
+- Chrome ha completato Ruscello e tutti i livelli Marble, finalizzando una sola
+  sessione condivisa 600/600; il servizio ha confermato un unico JSON. La prova
+  production ha verificato aggiornamento completo/incompleto, riapertura
+  offline con Marble Wasm, acqua e scavo touch e audio Ruscello in Chromium 159
+  e WebKit 27.2.
+- Il confronto nativo/Wasm coincide allo checkpoint iniziale (Δstato
+  `2.84e−15`) e negli esiti stelle/perdita in tutti e tre i percorsi. A fine
+  traiettoria collision-rich la differenza di posizione è rispettivamente
+  `0.0393 m`, `2.08 m`, `0.0461 m`; i contatti ripetuti amplificano differenze
+  floating point. Non viene dichiarata equivalenza delle traiettorie complete.
+- La correzione di attesa del test è stata committata come `e5f7014`; typecheck,
+  `npm test` locale (25 pass, 4 skip `EPERM` loopback), CTest 4/4 e
+  `git diff --check` sono stati ripetuti. Il sandbox locale continua a non
+  poter eseguire il servizio HTTP o avere Emscripten; CI ha eseguito entrambi.
+- Restano non svolti: Safari macOS reale e valutazione umana dell'audio. La
+  prova WebKit è automatizzata e non sostituisce Safari. Il risultato CI va
+  letto al link sopra sullo SHA indicato; per gli ulteriori aggiornamenti
+  documentali controllare il run del commit successivo.

@@ -442,5 +442,39 @@ umano. In locale restano negati socket loopback e disponibilità Emscripten.
 
 - Baseline: `ca895c4f89692b2112bb3d03002c9dff86eb8495`, tree `758d03868fa48ebd5c9a04bec4b83eb8a5f445e0`.
 - In locale: typecheck/build web, contenuti 3/3, 25 test Node passati, quattro test HTTP saltati per `EPERM`, CTest 4/4 e controlli di sintassi E2E passati.
-- Non ancora dimostrati su questa revisione: compilazione Wasm Marble, confronto nativo/Wasm, partite nei browser e scrittura del risultato da parte del servizio. Richiedono Emscripten 4.0.10 e bind loopback, assenti/negati nel sandbox corrente.
-- `npm audit --json` non ha raggiunto il registry (`ENOTFOUND registry.npmjs.org`); non è un esito senza advisory. Registrare qui SHA, run GitHub Actions e advisory dopo il push e il controllo della CI.
+- Non verificabili in questa shell: HTTP del servizio (`listen EPERM`) e compilazione locale Emscripten; entrambi sono stati verificati nel runner, vedi il rapporto sul run `48127907444` sotto.
+- L'audit locale non ha raggiunto il registry (`ENOTFOUND registry.npmjs.org`); l'audit sul runner GitHub ha riportato zero advisory.
+
+## Verifica finale Marble Star Challenge
+
+Sul commit `e5f70142d18a0afbf307d7cde88c334f5a15caeb`, il run
+[48127907444](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48127907444)
+è terminato con job `playable` e `audit` riusciti. Ambiente GitHub Actions
+Ubuntu 24.04 x86-64, Node 24.22.3, Emscripten 4.0.10; audit npm: zero
+vulnerabilità. `npm ci`, typecheck, test e validazione contenuti superati;
+29/29 test Node (quattro test HTTP inclusi) e CTest Release 4/4.
+
+La build compila entrambi i core Wasm. I test nativi/Wasm Marble hanno raccolto
+le tre stelle e concordato su perdita in tutti i tre scenari; lo stato ai
+primi 60 tick differisce di `2.84e−15`. Le traiettorie finali con collisioni
+ripetute sono sensibili alle differenze floating point: Δpos finale L1 `0.0393
+m`, L2 `2.08 m`, L3 `0.0461 m`; questa suite non dimostra equivalenza
+step-by-step dopo la divergenza dei contatti.
+
+Chrome ha completato le tre partite di Marble e verificato con il servizio
+locale Node una sessione condivisa finalizzata una sola volta a 600/600 con
+un solo file JSON. In produzione, Chromium 159 e WebKit 27.2 hanno verificato
+primo caricamento, update misto rifiutato, update completo, cache/offline,
+riapertura con il vero core Marble Wasm, scavo touch e audio di Ruscello.
+Campioni cumulativi Ruscello (ms): Chromium, tentativi online/offline,
+fisica `422/379`, copia `4/4`, consegna+scheduling `470/707`, Canvas `301/353`;
+WebKit `474/449`, `5/3`, `1476/1974`, `522/401`. Le misure sono singoli run
+su runner condiviso e non confronti di prestazione fra browser.
+
+Il test offline è stato corretto per attendere la conclusione effettiva del
+tentativo prima di aspettarsi la curiosità; il punteggio di 100 viene mostrato
+durante la simulazione. La correzione è coperta dal run sopra. Safari reale su
+macOS, ascolto umano e prova su telefono non sono stati eseguiti. Il servizio
+HTTP non è avviabile nel sandbox locale (`listen EPERM`), perciò la scrittura
+effettiva è stata verificata sul runner in una directory temporanea, non sui
+risultati reali delle squadre.
