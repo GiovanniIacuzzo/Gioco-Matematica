@@ -101,6 +101,14 @@ try {
   monitor(page);
   await page.goto(url);
   await ready(page);
+  // WebKit can finish installing a worker without taking control of a newly
+  // opened page until its next navigation. Reload only in that case; this
+  // keeps the following offline checks against a genuinely controlled page.
+  if (!await page.evaluate(() => Boolean(navigator.serviceWorker.controller))) {
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload();
+    await ready(page);
+  }
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.locator('#open').click();
   await page.waitForFunction(() => audioLog.resumed && audioLog.runs === 2);
