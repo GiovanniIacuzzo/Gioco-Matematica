@@ -478,3 +478,30 @@ macOS, ascolto umano e prova su telefono non sono stati eseguiti. Il servizio
 HTTP non è avviabile nel sandbox locale (`listen EPERM`), perciò la scrittura
 effettiva è stata verificata sul runner in una directory temporanea, non sui
 risultati reali delle squadre.
+
+## Regressione rendering Marble
+
+Il commit `b332144dc9574e5451392cd1237a180266941752` è verificato dal run
+[48143575232](https://github.com/GiovanniIacuzzo/Gioco-Matematica/actions/runs/48143575232),
+con entrambi i job verdi. Il test E2E controlla i pixel del canvas in tutti i
+tre livelli Chromium: griglia, stella attesa, pallina, anteprima, curva fisica
+aggiunta, simbolo orientato e testi degli assi. A DPR 2 il test cambia il
+viewport e verifica un canvas non quadrato, il margine superiore e il clipping
+di una curva costante y=11 fuori dal dominio. Misura il backing store rispetto
+alle dimensioni CSS anziché confrontare screenshot esatti. In Chromium e
+WebKit il test di produzione controlla anche contenuti prima del lancio,
+curva aggiunta e posizione visibile della pallina dopo l'avvio.
+
+La prima run della correzione, `48141758531`, ha passato i pixel test Chrome
+ma trovato una doppia dichiarazione globale nel test CDP; il test è stato
+isolato in scope e la run `48142357350` è passata. È poi stata aggiunta la
+prova pixel in WebKit e verificata nella run 44 sopra. Il rendering nuovo
+supera dunque controlli automatici in Chromium 159 e WebKit 27.2. Non è stato
+possibile fare un confronto visivo manuale in questa sessione; Safari macOS
+reale non è stato provato.
+
+Localmente la compilazione TypeScript/web, 25 test Node, sintassi E2E e
+`git diff --check` sono passati. Quattro test HTTP sono saltati perché il
+sandbox rifiuta `listen(127.0.0.1)`; Emscripten non è installato localmente.
+La CI sul runner ha compilato i moduli Wasm e completato E2E/PWA. Nessun test
+fisico o benchmark aggiuntivo è stato introdotto in questa iterazione.

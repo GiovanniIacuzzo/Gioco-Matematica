@@ -412,3 +412,33 @@
   prova WebKit è automatizzata e non sostituisce Safari. Il risultato CI va
   letto al link sopra sullo SHA indicato; per gli ulteriori aggiornamenti
   documentali controllare il run del commit successivo.
+
+## Correzione del grafico Marble
+
+- Baseline verificata: `main` puntava a
+  `da052ca72c6be38db0749504477205ed33a48bae`; worktree locale pulito e run 40/41
+  CI verdi. La causa era l'origine trasformata impostata su `oy` anziché sul
+  fondo del grafico. Con y invertita, i punti a y positivo venivano disegnati
+  sopra il canvas.
+- `draw()` ora trasla all'origine inferiore `oy + size`, conserva `oy` per il
+  bordo alto, limita il disegno al quadrato fisico 0–10 e orienta la stella con
+  una trasformazione locale. Le etichette degli assi sono disegnate dopo il
+  ripristino del contesto, quindi restano diritte. DPR segue sia il resize sia
+  la variazione della media query `resolution`.
+- Aggiunti test raster browser: verifica di griglia, prima stella, pallina,
+  anteprima, curva aggiunta, simbolo della stella, etichette x/y; verifica del
+  margine e clipping con canvas non quadrato e curva y=11. Chrome emula DPR 2,
+  ridimensiona il viewport e controlla i contenuti in tutti e tre i livelli;
+  Chromium e WebKit controllano anche la pallina dopo l'avvio nel test PWA.
+- La prima run (42) ha scoperto una doppia dichiarazione `const` nel contesto
+  CDP del test, dopo che i pixel principali erano passati. Il test è stato
+  corretto con scope locali e la run 43 è verde. La run 44 sul commit finale
+  `b332144dc9574e5451392cd1237a180266941752` è verde, inclusi i controlli pixel
+  Chromium/WebKit e l'audit.
+- Localmente: `npm run typecheck`, `npm run build`, `npm test` (25 pass, 4 skip
+  per `listen EPERM` loopback), `node --check` dei due E2E e `git diff --check`
+  riusciti. La shell non dispone di `emcmake` e non consente il browser loopback;
+  Wasm e browser reali sono stati verificati sul runner CI.
+- Non sono state modificate fisica, livelli, punteggi o Ruscello. La verifica
+  è automatizzata su browser headless; non è stata fatta un'ispezione umana
+  diretta delle schermate né una prova Safari macOS.
