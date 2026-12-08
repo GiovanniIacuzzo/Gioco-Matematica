@@ -81,6 +81,37 @@ async function phase(page, text) {
 async function active(page) {
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active);
 }
+async function marblePixels(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector('#marble-board');
+    const context = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect();
+    const size = Math.min(rect.width, rect.height);
+    const ox = (rect.width - size) / 2;
+    const oy = rect.height - size;
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    const point = (x, y) => [Math.round((ox + size * x / 10) * sx), Math.round((oy + size - size * y / 10) * sy)];
+    const has = (x, y, worldRadius, predicate) => {
+      const [cx, cy] = point(x, y);
+      const radius = Math.max(2, Math.ceil(size * worldRadius / 10 * Math.max(sx, sy)));
+      const x0 = Math.max(0, cx - radius), y0 = Math.max(0, cy - radius);
+      const x1 = Math.min(canvas.width, cx + radius + 1), y1 = Math.min(canvas.height, cy + radius + 1);
+      const pixels = context.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+      for (let i = 0; i < pixels.length; i += 4)
+        if (predicate(pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3])) return true;
+      return false;
+    };
+    const ballX = Number(canvas.dataset.ballX), ballY = Number(canvas.dataset.ballY);
+    return {
+      grid: has(2, 2, .035, (r, g, b, a) => a > 0 && r > 42 && g > 62 && b > 85),
+      star: has(3.6, 5.7, .13, (r, g, b, a) => a > 0 && r > 215 && g > 145 && g < 250 && b < 155),
+      preview: has(5, 5, .12, (r, g, b, a) => a > 0 && r > 155 && g > 160 && b > 170),
+      ball: has(ballX, ballY, .09, (r, g, b, a) => a > 0 && r > 230 && g > 225 && b > 215),
+      scaleX: sx, scaleY: sy, ballX, ballY
+    };
+  });
+}
 function monitor(page) {
   page.on('console', message => { if (message.text().includes('Ruscello timings')) console.log(message.text()); });
   page.on('pageerror', error => console.log('Page error:', error.message));
@@ -166,8 +197,29 @@ try {
   await page.locator('.game-card.marble button').waitFor();
   await page.locator('.game-card.marble button').click();
   await page.locator('#launch').waitFor();
+  let boardPixels = await marblePixels(page);
+  for (const part of ['grid', 'star', 'preview', 'ball']) assert.ok(boardPixels[part], `Missing Marble ${part} in ${engine}: ${JSON.stringify(boardPixels)}`);
   await page.locator('#add-curve').click();
+  await page.locator('[data-param="q"]').fill('6.5');
+  const solidCurve = await page.evaluate(() => {
+    const canvas = document.querySelector('#marble-board'), ctx = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect(), size = Math.min(rect.width, rect.height);
+    const scale = canvas.width / rect.width;
+    const cx = Math.round(size * .5 * scale), cy = Math.round(size * .5 * scale);
+    const radius = Math.ceil(size * .11 / 10 * scale);
+    const data = ctx.getImageData(cx - radius, cy - radius, radius * 2 + 1, radius * 2 + 1).data;
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] > 190 && data[i + 1] > 135 && data[i + 1] < 230 && data[i + 2] < 160) return true;
+    return false;
+  });
+  assert.ok(solidCurve, `Added Marble curve is not visible in ${engine}`);
   await page.locator('#launch').click();
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#marble-board');
+    return Number(canvas?.dataset.simTime) > .08 && Math.abs(Number(canvas?.dataset.ballY) - 9) > .01;
+  });
+  boardPixels = await marblePixels(page);
+  assert.ok(boardPixels.ball, `Moving Marble ball is not visible in ${engine}: ${JSON.stringify(boardPixels)}`);
   await page.waitForFunction(() => document.querySelector('#score-line')?.textContent?.includes('Punteggio 100/100'));
   await page.locator('#marble-math').waitFor({state:'visible',timeout:45000});
   assert.ok(await page.locator('#marble-math').isVisible());
