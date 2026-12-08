@@ -342,7 +342,7 @@ if (uiOnly)
 else if (teamSession?.state==='completed') {
   player.nickname=teamSession.teamName;
   view.get('player-name').textContent=teamSession.teamName;
-  view.teamFinished(teamSession);
+  view.teamFinished(teamSession,false);
   view.get('level-name').textContent='Ruscello · percorso completato';
 } else if (teamSession?.state==='active') {
   player.nickname=teamSession.teamName;

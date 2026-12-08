@@ -300,3 +300,9 @@
   `scrollIntoView`. Il test ora attende due frame prima di misurare il
   rettangolo del Canvas e generare le coordinate del trascinamento; resta
   obbligatoria la conferma del terreno modificato.
+- La CI 28 (`48097725129`) ha completato la partita ma non ha caricato il
+  core dopo la ricarica offline: il test si aspettava un livello nuovo dopo
+  una sessione già finalizzata. Ora il recupero verifica il riepilogo
+  immutabile della squadra; per provare realmente Worker e Wasm offline
+  crea poi una nuova squadra dalla sessione completata. Al riavvio finale
+  senza stato fisico, la UI mostra il risultato e non una curiosità vuota.

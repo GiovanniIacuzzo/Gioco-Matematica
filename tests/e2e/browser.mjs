@@ -182,12 +182,13 @@ try {
     });
     try {
       await send('Page.reload');
-      await waitFor(`performance.timeOrigin !== ${oldDocument} && ${planning}`);
-      assert.ok(await evaluate(hidden));
+      await waitFor(`performance.timeOrigin !== ${oldDocument} && !document.querySelector('#team-finale').hidden`);
+      assert.match(await evaluate("document.querySelector('#team-summary').textContent"),/300\/300/);
+      assert.ok(await evaluate("document.querySelector('#curiosity').hidden"));
       assert.ok(await evaluate('Boolean(navigator.serviceWorker.controller)'));
       assert.equal(await evaluate(resultsCount), 4);
       assert.equal(await evaluate("document.querySelector('#player-name').textContent"), 'Élo <b>');
-      await evaluate("document.querySelector('#change-player').click()");
+      await evaluate("document.querySelector('#new-team').click()");
       await waitFor("document.querySelector('#player-dialog').open");
       await evaluate("document.querySelector('#nickname').value = 'Ada'; document.querySelector('#player-form').requestSubmit()");
       await waitFor(planning);
