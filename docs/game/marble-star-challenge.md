@@ -108,7 +108,11 @@ contatto piano/inclinato, impatto iniziale veloce, raggio finito, raccolta
 swept, raffinamento temporale e percorsi dei tre livelli. `marble-functions`
 controlla parser, input non valido, singolarità, errore geometrico e punteggio.
 `tests/integration/marble-wasm.mjs` confronta stelle, posizione e tempo con
-lo stesso scenario nativo. `tests/e2e/marble.mjs` usa il modulo Wasm in browser;
+lo stesso scenario nativo. Il confronto dello stato a 60 passi (prima dei
+contatti) è stretto; a fine livello verifica identità delle stelle e registra
+posizione e durata senza imporre parità, perché sequenze di urti ripetuti sono
+sensibili a differenze floating-point e tali quantità non determinano il
+punteggio. `tests/e2e/marble.mjs` usa il modulo Wasm in browser;
 la prova di produzione usa anche WebKit e ricarica offline.
 
 Non sono implementati attrito viscoso, rotazione, corpi multipli, ostacoli
