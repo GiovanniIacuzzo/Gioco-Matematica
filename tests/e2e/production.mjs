@@ -169,6 +169,7 @@ try {
   await page.locator('#add-curve').click();
   await page.locator('#launch').click();
   await page.waitForFunction(() => document.querySelector('#score-line')?.textContent?.includes('Punteggio 100/100'));
+  await page.locator('#marble-math').waitFor({state:'visible',timeout:45000});
   assert.ok(await page.locator('#marble-math').isVisible());
   await page.close();
   page = await context.newPage();
