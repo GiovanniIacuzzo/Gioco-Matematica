@@ -68,7 +68,7 @@ async function ready(page) {
   await page.waitForFunction(() => document.querySelector('#open')?.disabled === false);
 }
 async function enterRuscello(page){
-  if(await page.locator('#team-form').count()){
+  if(await page.locator('#team-name').isVisible()){
     await page.locator('#team-name').fill('Nicolò');
     await page.getByRole('button',{name:'Inizia la sessione'}).click();
   }
