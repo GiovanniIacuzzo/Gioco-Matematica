@@ -8,7 +8,7 @@ import {marbleLevels} from '../../games/marble/web/levels.ts';
 
 const nativePath=process.argv[2]??'build/native-release/games/marble/tests/marble-numerical-tests';
 const native=spawnSync(resolve(nativePath),[],{encoding:'utf8'});assert.equal(native.status,0,native.stderr);
-const refs=Object.fromEntries(native.stdout.split('\n').filter(x=>x.startsWith('SCENARIO ')).map(line=>{const [id,x,y,time,stars]=line.split(' ').slice(1);return [id,{x:Number(x),y:Number(y),time:Number(time),stars}];}));
+const refs=Object.fromEntries(native.stdout.split('\n').filter(x=>x.startsWith('SCENARIO ')).map(line=>{const [id,x,y,time,stars,lost]=line.split(' ').slice(1);return [id,{x:Number(x),y:Number(y),time:Number(time),stars,lost:lost==='1'}];}));
 const checkpoints=Object.fromEntries(native.stdout.split('\n').filter(x=>x.startsWith('CHECKPOINT ')).map(line=>{const [id,x,y,vx,vy]=line.split(' ').slice(1);return [id,{x:Number(x),y:Number(y),vx:Number(vx),vy:Number(vy)}];}));
 assert.equal(Object.keys(refs).length,3,'native scenarios did not report all levels');
 assert.equal(Object.keys(checkpoints).length,3,'native scenarios did not report all checkpoints');
@@ -27,6 +27,7 @@ for(let i=0;i<marbleLevels.length;i++){
  assert.ok(!state.running,`${level.id} failed to settle within the test horizon`);
  assert.ok(state.stars.every(Boolean),`${level.id}: Wasm did not collect every reference star: ${state.stars}`);
  const ref=refs[level.id];assert.equal(state.stars.map(Number).join(''),ref.stars);
- console.log(`${level.id}: stars ${state.stars.map(Number).join('')} · early Δstate ${checkpointError.toExponential(2)} · final Δpos ${Math.hypot(state.x-ref.x,state.y-ref.y).toExponential(2)} · Δt ${Math.abs(state.time-ref.time).toExponential(2)} s`);
+ assert.equal(state.lost,ref.lost,`${level.id}: native/Wasm terminal outcome differs`);
+ console.log(`${level.id}: stars ${state.stars.map(Number).join('')} · lost ${state.lost} · early Δstate ${checkpointError.toExponential(2)} · final Δpos ${Math.hypot(state.x-ref.x,state.y-ref.y).toExponential(2)} · Δt ${Math.abs(state.time-ref.time).toExponential(2)} s`);
  engine.dispose();
 }
