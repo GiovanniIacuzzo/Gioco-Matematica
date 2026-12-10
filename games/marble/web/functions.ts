@@ -2,6 +2,24 @@ export type Expr = { kind:'num'; value:number } | {kind:'x'} | {kind:'parameter'
   {kind:'binary';op:'+'|'-'|'*'|'/';left:Expr;right:Expr} | {kind:'power';left:Expr;right:Expr} |
   {kind:'call';name:'sin'|'cos'|'sqrt'|'abs';value:Expr};
 export interface Curve {id:string; expression:string; from:number; to:number; segments:[number,number,number,number][];}
+export const curveJoinTolerance=.16;
+/** Join curve ends that are already within one ball radius. The shared point
+ * is used by both rendering and the native/Wasm collision geometry. */
+export function joinNearbyCurveEndpoints(curves:Curve[],tolerance=curveJoinTolerance):Curve[]{
+  const joined=curves.map(curve=>({...curve,segments:curve.segments.map(segment=>[...segment] as [number,number,number,number])}));
+  const endpoints=(curve:Curve)=>[
+    {point:[curve.segments[0]![0],curve.segments[0]![1]] as [number,number],set:(x:number,y:number)=>{curve.segments[0]![0]=x;curve.segments[0]![1]=y;}},
+    {point:[curve.segments.at(-1)![2],curve.segments.at(-1)![3]] as [number,number],set:(x:number,y:number)=>{curve.segments.at(-1)![2]=x;curve.segments.at(-1)![3]=y;}}
+  ];
+  for(let i=0;i<joined.length;i++)for(let j=i+1;j<joined.length;j++){
+    const left=endpoints(joined[i]!),right=endpoints(joined[j]!);
+    for(const a of left)for(const b of right){
+      const distance=Math.hypot(a.point[0]-b.point[0],a.point[1]-b.point[1]);
+      if(distance>1e-9&&distance<=tolerance){const x=(a.point[0]+b.point[0])/2,y=(a.point[1]+b.point[1])/2;a.set(x,y);b.set(x,y);}
+    }
+  }
+  return joined;
+}
 const allowedVars=new Set(['x','m','q','a','h','k','A','w','p']);
 function tokenize(source:string){
   if(source.length>160)throw new Error('Formula troppo lunga (massimo 160 caratteri).');

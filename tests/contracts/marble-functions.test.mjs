@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileFormula,evaluate,sampleCurve} from '../../games/marble/web/functions.ts';
+import {compileFormula,evaluate,joinNearbyCurveEndpoints,sampleCurve} from '../../games/marble/web/functions.ts';
 import {scoreStars} from '../../games/marble/web/rules.ts';
 
 test('limited function parser evaluates families without dynamic JavaScript',()=>{
@@ -25,6 +25,19 @@ test('sampled geometry is finite, bounded in error, and cuts singularities',()=>
   const discontinuous=sampleCurve('d',compileFormula('1/x'),-2,2);
   assert.ok(discontinuous.segments.every(([x1,,x2])=>!(x1<0&&x2>0)));
   assert.throws(()=>sampleCurve('bad',compileFormula('x'),4,4),/Intervallo/);
+});
+
+test('nearby function endpoints become one shared physical/rendered junction',()=>{
+  const first=sampleCurve('first',compileFormula('x+2'),1,3);
+  const second=sampleCurve('second',compileFormula('-x+8.08'),3.05,5);
+  const [a,b]=joinNearbyCurveEndpoints([first,second]);
+  const end=a.segments.at(-1),start=b.segments[0];
+  assert.deepEqual([end[2],end[3]],[start[0],start[1]]);
+  assert.notDeepEqual([end[2],end[3]],[3,5]);
+  const distant=sampleCurve('distant',compileFormula('x+5'),3.05,5);
+  const [unchanged,other]=joinNearbyCurveEndpoints([first,distant]);
+  assert.deepEqual(unchanged.segments,first.segments);
+  assert.deepEqual(other.segments,distant.segments);
 });
 
 test('star scoring is exact at maximum and proportional for partial attempts',()=>{

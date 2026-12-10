@@ -40,7 +40,14 @@ divide ogni curva fino a errore verticale stimato ≤ 0,002 unità e ampiezza
 orizzontale ≤ 0,04, con massimo 4096 segmenti per curva. Formula invalida
 non cambia le curve già applicate.
 
-Ogni livello limita il numero di curve. Una curva che passa a meno di 0,32 m
+Ogni livello limita il numero di curve. Quando gli estremi di due tratti
+distano al massimo 0,16 m (il raggio della pallina), il frontend li aggancia
+al loro punto medio comune prima di disegnare e passare la polilinea al core.
+Il valore è limitato al raggio del disco per chiudere piccole imprecisioni di
+inserimento senza collegare tratti distinti. La stessa coordinata condivisa è
+usata dal renderer e dal core nativo/Wasm; gli estremi collegati non mostrano
+più i terminali tondi delle superfici indipendenti. Tratti più lontani restano
+separati. Ogni livello limita il numero di curve. Una curva che passa a meno di 0,32 m
 dal centro iniziale viene rifiutata. I segmenti sono superfici solide a due
 lati con estremi finiti. Curve che si incrociano costituiscono l'unione dei
 segmenti; il core risolve i contatti nell'ordine deterministico ricevuto.
