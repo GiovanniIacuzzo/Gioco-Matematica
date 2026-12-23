@@ -56,7 +56,7 @@ function buildWasm() {
 
 function runGameServer(viteMode) {
   const serviceEnv = mode === 'marble'
-    ? {...process.env, RUSCELLO_RESULTS_DIR: process.env.RUSCELLO_RESULTS_DIR || 'results/practice'}
+    ? {...process.env, VITE_MARBLE_ONLY:'1', RUSCELLO_RESULTS_DIR: process.env.RUSCELLO_RESULTS_DIR || 'results/practice'}
     : process.env;
   const service = spawn(process.execPath,['tools/results/service.mjs'],{stdio:'inherit',env:serviceEnv});
   const viteArgs = ['node_modules/vite/bin/vite.js',...(viteMode?[viteMode]:[]),'--config','apps/web/vite.config.ts',

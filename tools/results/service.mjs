@@ -1,3 +1,4 @@
+import {report} from '../../shared/score.ts';
 import {points as hydroPoints} from '../../games/ruscello/web/hydro/model.ts';
 import {levels as hydroLevels} from '../../games/ruscello/web/hydro/levels.ts';
 import {createServer} from 'node:http';
@@ -5,16 +6,17 @@ import {mkdir, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 
-const MAX_BODY=262144;
+const MAX_BODY=2*1024*1024;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const allowedGames=new Set(['ruscello','game-02','game-03','game-04']);
 const collectionGames=s=>s.maximum===900?['ruscello','marble-star-challenge','curve-architect']:['ruscello','marble-star-challenge'];
 const allowedOrigins=new Set(['http://127.0.0.1:5173','http://127.0.0.1:4173']);
 
 function bad(message,status=400){const e=new Error(message);e.status=status;return e;}
-function comparable(value){const {savedAt,saveState,...session}=value;return JSON.stringify(session);}
+function comparable(value){const {savedAt,saveState,result,...session}=value;return JSON.stringify(session);}
 function advancesCollection(current,next){
-  if(current.schemaVersion!==2||next.schemaVersion!==2)return true;
+  if(current.schemaVersion!==next.schemaVersion)return false;
+  if(current.schemaVersion!==2)return true;
   if(current.teamName!==next.teamName||current.startedAt!==next.startedAt)return false;
   for(const gameId of collectionGames(current)){const a=current.games[gameId],b=next.games[gameId];if(!a||!b)return false;
     if(a.status==='completed'&&JSON.stringify(a)!==JSON.stringify(b))return false;
@@ -89,7 +91,7 @@ export function validateSession(s) {
 
 export function validateCollectionSession(s){
   if(!s||s.schemaVersion!==2||s.gameId!=='collection'||!uuid.test(s.sessionId)||typeof s.teamName!=='string'||!s.teamName.trim()||[...s.teamName].length>24||typeof s.codeRevision!=='string'||
-    !['active','completed'].includes(s.state)||!Number.isInteger(s.revision)||s.revision<1||!Number.isFinite(Date.parse(s.startedAt))||
+    !['active','completed'].includes(s.state)||!Number.isSafeInteger(s.revision)||s.revision<1||!Number.isFinite(Date.parse(s.startedAt))||
     s.maximum!==(s.games?.['curve-architect']?900:600)||!Number.isInteger(s.total)||s.total<0||s.total>s.maximum||!s.games||typeof s.games!=='object')throw bad('Collection session structure is invalid.');
   let total=0;const globalAttemptIds=new Set();
   const hydro=s.games.ruscello?.scoringVersion==='hydro-v2';
@@ -110,7 +112,7 @@ export function validateCollectionSession(s){
           const bonus=goal&&got===max?25/(1+.25*Math.max(0,used-par)):0;
           if(a.score!==Math.round(Math.round((60*got/max+(goal?15:0)+bonus)*100)/100))throw bad('Curve Architect score mismatch.');
         }else if(gameId==='marble-star-challenge'){
-          const got=a.details.collectedStars,max=a.details.maximumStars;if(!Number.isInteger(got)||!Number.isInteger(max)||max<1||got<0||got>max||a.score!==Math.floor(100*got/max))throw bad('Marble score does not match collected stars.');
+          const got=a.details.collectedStars,max=a.details.maximumStars;if(!Number.isInteger(got)||!Number.isInteger(max)||max!==3||got<0||got>max||a.score!==Math.floor(100*got/max))throw bad('Marble score does not match collected stars.');
         }else if(hydro){
           const l=hydroLevels[versionIndex], d=a.details;
           if(!Array.isArray(d.litres)||d.litres.length!==l.targets.length||
@@ -133,7 +135,7 @@ export function validateCollectionSession(s){
 
 export async function writeSessionAtomically(directory,id,value) {
   const temp=join(directory,`.${randomUUID()}.tmp`), target=join(directory,`${id}.json`);
-  try { await writeFile(temp,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600}); await rename(temp,target); }
+  try { await writeFile(temp,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600,flush:true}); await rename(temp,target); }
   catch(e) { await rm(temp,{force:true}).catch(()=>{}); throw e; }
 }
 
@@ -147,10 +149,14 @@ export function createResultsServer({resultsDirectory,write=writeSessionAtomical
     if(req.url!=='/api/results'||req.method!=='POST'){res.writeHead(404);res.end();return;}
     if(!origin||!allowedOrigins.has(origin)){res.writeHead(403);res.end('Origin not allowed');return;}
     if(req.headers['content-type']?.split(';')[0]!=='application/json'){res.writeHead(415);res.end('JSON required');return;}
-    let raw='';
+    let raw='',size=0;
+    req.setEncoding('utf8');
     try {
-      for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>MAX_BODY)throw bad('Request too large.',413);}
-      const session=validateSession(JSON.parse(raw));
+      for await(const chunk of req){raw+=chunk;size+=Buffer.byteLength(chunk);if(size>MAX_BODY)throw bad('Request too large.',413);}
+      let payload;
+      try{payload=JSON.parse(raw)}catch{throw bad('Invalid JSON.')}
+      const session=validateSession(payload);
+      if(session.schemaVersion===2)delete session.result;
       await mkdir(directory,{recursive:true});
       const key=session.sessionId;
       const prior=locks.get(key)??Promise.resolve();
@@ -171,6 +177,14 @@ export function createResultsServer({resultsDirectory,write=writeSessionAtomical
           if(!advancesCollection(current,session))throw bad('Session update removes or changes saved results.',409);
         }
         const value={...session,saveState:'saved',savedAt:new Date().toISOString()};
+        if(session.schemaVersion===2){
+          value.result=report(session,process.env.VITE_MARBLE_ONLY==='1');
+          if(current){
+            const backup=join(directory,'.previous');
+            await mkdir(backup,{recursive:true});
+            await writeSessionAtomically(backup,key,current);
+          }
+        }
         await write(directory,key,value);
       });
       locks.set(key,operation);

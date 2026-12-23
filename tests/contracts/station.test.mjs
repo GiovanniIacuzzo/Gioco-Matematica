@@ -63,9 +63,9 @@ test('A delayed result and an archive retry cannot overwrite the next team', asy
     pending = persistSharedSession(a);
   archiveTeam();
   const b = beginTeam('B');
-  release(Response.json({ saved: true, revision: 1 }));
+  release(Response.json({ saved: true, sessionId: a.sessionId, revision: 1 }));
   assert.equal(await pending, false);
-  globalThis.fetch = async () => Response.json({ saved: true, revision: 2 });
+  globalThis.fetch = async () => Response.json({ saved: true, sessionId: a.sessionId, revision: 2 });
   await syncArchived();
   assert.deepEqual(readSharedSession(), b);
   assert.equal(JSON.parse(store.getItem(storageKey + ':archive:' + a.sessionId)).saveState, 'saved');
@@ -81,4 +81,18 @@ test('Unreadable data is preserved, and quota errors do not erase the active rec
   };
   assert.throws(archiveTeam, /Spazio/);
   assert.equal(readSharedSession().sessionId, s.sessionId);
+});
+test('Concurrent edits and unrelated acknowledgements never replace a saved revision', async (t) => {
+  station(t);
+  const s = beginTeam('Newton');
+  const other = structuredClone(s);
+  other.teamName = 'Altro';
+  assert.equal(saveSharedSession(other), false);
+  globalThis.fetch = async () =>
+    Response.json({ saved: true, sessionId: crypto.randomUUID(), revision: s.revision });
+  assert.equal(await persistSharedSession(s), false);
+  assert.equal(readSharedSession().saveState, 'pending');
+  globalThis.fetch = async () => Response.json({ saved: true, sessionId: s.sessionId, revision: s.revision });
+  assert.equal(await persistSharedSession(s), true);
+  assert.equal(readSharedSession().saveState, 'saved');
 });

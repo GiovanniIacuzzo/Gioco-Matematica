@@ -1,3 +1,4 @@
+import { report } from './score.ts';
 import { gameCatalog, type CatalogGameId } from './catalog.ts';
 export interface SharedAttempt {
   attemptId: string;
@@ -70,9 +71,13 @@ export function newSharedSession(teamName: string, id = crypto.randomUUID()): Sh
   };
 }
 export function readSharedSession(): SharedSession | undefined {
+  const raw = rawSession()?.raw;
+  if (!raw) return;
+  return parseSession(raw);
+}
+export function parseSession(raw: string): SharedSession | undefined {
   try {
-    const raw = rawSession()?.raw,
-      x = JSON.parse(raw ?? 'null');
+    const x = JSON.parse(raw);
     if (
       !x ||
       x.schemaVersion !== 2 ||
@@ -82,21 +87,22 @@ export function readSharedSession(): SharedSession | undefined {
       !x.teamName.trim() ||
       [...x.teamName].length > 24 ||
       !['active', 'completed'].includes(x.state) ||
-      !Number.isInteger(x.revision) ||
+      !Number.isSafeInteger(x.revision) ||
+      x.revision < 1 ||
       x.maximum !== (x.games?.['curve-architect'] ? 900 : 600) ||
       !Number.isInteger(x.total) ||
       !x.games
     )
       return undefined;
     if (x.maximum === 600 && x.state === 'active') {
-      x.games['curve-architect'] = newSharedSession(x.teamName,x.sessionId).games['curve-architect'];
+      x.games['curve-architect'] = newSharedSession(x.teamName, x.sessionId).games['curve-architect'];
       x.maximum = 900;
       x.revision++;
       x.saveState = 'pending';
     }
     let total = 0;
-    for (const {id} of gameCatalog) {
-      if (x.maximum===600 && id==='curve-architect') continue;
+    for (const { id } of gameCatalog) {
+      if (x.maximum === 600 && id === 'curve-architect') continue;
       const g = x.games[id];
       if (
         !g ||
@@ -113,7 +119,12 @@ export function readSharedSession(): SharedSession | undefined {
         return undefined;
       const scores = g.levelScores as (number | null)[];
       const sum = scores.reduce<number>((n, v) => n + (v ?? 0), 0);
-      if (sum !== g.total) return undefined;
+      if (
+        scores.some((v) => v !== null && (!Number.isInteger(v) || v < 0 || v > 100)) ||
+        sum !== g.total ||
+        (g.status === 'completed') !== scores.every((v) => v !== null)
+      )
+        return undefined;
       for (let i = 0; i < 3; i++) {
         const selected = g.selectedAttemptIds[i],
           score = g.levelScores[i];
@@ -161,6 +172,20 @@ function rawSession() {
 export function hasSessionData() {
   return !!rawSession();
 }
+function same(a: SharedSession, b: SharedSession) {
+  return JSON.stringify({ ...a, saveState: null }) === JSON.stringify({ ...b, saveState: null });
+}
+function notice(message: string, session?: SharedSession) {
+  if (typeof window !== 'undefined' && window.dispatchEvent)
+    window.dispatchEvent(new CustomEvent('station-save', { detail: { message, session } }));
+}
+export function temporary() {
+  try {
+    return rawSession()?.store === window.sessionStorage;
+  } catch {
+    return false;
+  }
+}
 export function saveSharedSession(s: SharedSession) {
   // Existing games and delayed callbacks must never reactivate a detached team.
   const current = readSharedSession();
@@ -168,17 +193,33 @@ export function saveSharedSession(s: SharedSession) {
     !current ||
     current.sessionId !== s.sessionId ||
     current.revision > s.revision ||
+    (current.revision === s.revision && !same(current, s)) ||
+    (current.state === 'completed' && !same(current, s)) ||
+    (Object.keys(current.games) as CatalogGameId[]).some((id) => {
+      const prev = current.games[id],
+        next = s.games[id];
+      if (!next || prev.attempts.length > next.attempts.length) return true;
+      if (prev.status === 'completed') return JSON.stringify(prev) !== JSON.stringify(next);
+      return prev.attempts.some((a, i) => JSON.stringify(a) !== JSON.stringify(next.attempts[i]));
+    }) ||
     (current.state === 'completed' && s.state !== 'completed')
   )
     return false;
   try {
-    rawSession()!.store.setItem(KEY, JSON.stringify(s));
+    if (current.saveState === 'saved' && current.revision === s.revision) {
+      s.saveState = 'saved';
+      return true;
+    }
+    const store = rawSession()!.store;
+    store.setItem(KEY, JSON.stringify(s));
     return true;
   } catch {
     return false;
   }
 }
 export function beginTeam(name: string) {
+  name = name.trim();
+  if (!name || [...name].length > 24) throw Error('Scegli un nome da 1 a 24 caratteri.');
   if (rawSession()) throw Error('Una squadra è già presente. Usa Cambia squadra.');
   const s = newSharedSession(name);
   for (const store of stores()) {
@@ -218,7 +259,9 @@ export function backupData() {
       if (
         k === KEY ||
         k.startsWith(archivePrefix) ||
-        k === 'marble:arena:2' || k === 'hydro:arena:v2' || k === 'curve-architect-v1-app' ||
+        k === 'marble:arena:2' ||
+        k === 'hydro:arena:v2' ||
+        k === 'curve-architect-v1-app' ||
         k === 'ruscello:collection:history:v1'
       )
         data[k] = store.getItem(k)!;
@@ -232,7 +275,16 @@ export function recordSharedAttempt(
   levelIndex: number,
   attempt: SharedAttempt,
 ) {
-  if (s.state !== 'active' || levelIndex < 0 || levelIndex > 2) return false;
+  if (
+    !Number.isInteger(attempt.score) ||
+    attempt.score < 0 ||
+    attempt.score > 100 ||
+    !Number.isInteger(levelIndex) ||
+    s.state !== 'active' ||
+    levelIndex < 0 ||
+    levelIndex > 2
+  )
+    return false;
   const g = s.games[gameId],
     i = levelIndex;
   if (g.status === 'completed' || g.attempts.some((a) => a.attemptId === attempt.attemptId)) return false;
@@ -257,6 +309,7 @@ export function recordSharedAttempt(
   s.total = Object.values(s.games).reduce((n, x) => n + x.total, 0);
   s.revision++;
   s.saveState = 'pending';
+  if (report(s, KEY === 'marble:practice:v1').complete) finalizeSharedSession(s);
   return true;
 }
 export function finalizeSharedSession(s: SharedSession) {
@@ -268,9 +321,11 @@ export function finalizeSharedSession(s: SharedSession) {
   return true;
 }
 export function scoreSummary(s: SharedSession) {
-  return gameCatalog.filter(game=>s.games[game.id]).map((game) => ({ game, participation: s.games[game.id] }));
+  return gameCatalog
+    .filter((game) => s.games[game.id])
+    .map((game) => ({ game, participation: s.games[game.id] }));
 }
-async function send(s: SharedSession) {
+async function send(s: SharedSession, foreground = false) {
   const revision = s.revision;
   try {
     const r = await fetch('/api/results', {
@@ -279,19 +334,67 @@ async function send(s: SharedSession) {
       body: JSON.stringify(s),
       signal: AbortSignal.timeout(6000),
     });
-    if (!r.ok) return false;
+    if (!r.ok) {
+      if (
+        foreground &&
+        readSharedSession()?.sessionId === s.sessionId &&
+        readSharedSession()?.revision === revision &&
+        [400, 409, 413].includes(r.status)
+      )
+        notice(
+          r.status === 409
+            ? 'Conflitto tra versioni. Esporta la copia prima di ricaricare.'
+            : 'Il servizio ha rifiutato il risultato. Esporta la copia.',
+          s,
+        );
+      return false;
+    }
     const x = await r.json();
-    return x.saved === true && x.revision === revision && s.revision === revision;
+    return (
+      x.saved === true && x.sessionId === s.sessionId && x.revision === revision && s.revision === revision
+    );
   } catch {
     return false;
   }
 }
+export async function restoreResult(raw: string) {
+  if (rawSession()) throw Error('Cambia squadra prima di aprire un file.');
+  const parsed = JSON.parse(raw);
+  const { savedAt, result, ...body } = parsed;
+  if (body.schemaVersion !== 2 || body.gameId !== 'collection')
+    throw Error('Apri il JSON di una singola squadra, non l’archivio della postazione.');
+  const s = parseSession(JSON.stringify(body));
+  if (!s || s.maximum !== body.maximum || s.revision !== body.revision)
+    throw Error('Scegli un file di sessione della raccolta compatibile.');
+  s.saveState = 'pending';
+  if (!(await send(s)))
+    throw Error('Ripristino non confermato. Controlla il servizio, il file e la sua revisione.');
+  if (rawSession()) throw Error('Una squadra è già presente.');
+  s.saveState = 'saved';
+  for (const store of stores()) {
+    try {
+      store.setItem(KEY, JSON.stringify(s));
+      return s;
+    } catch {
+      /* Try next store */
+    }
+  }
+  throw Error('Spazio insufficiente per ripristinare il file.');
+}
 export async function persistSharedSession(s: SharedSession) {
-  if (!saveSharedSession(s) || !(await send(s))) return false;
+  if (!saveSharedSession(s)) {
+    notice('Salvataggio locale non riuscito. Esporta la prova prima di uscire.', s);
+    return false;
+  }
+  notice('pending');
+  if (!(await send(s, true))) return false;
   const current = readSharedSession();
   if (current?.sessionId !== s.sessionId || current.revision !== s.revision) return false;
   const saved = saveSharedSession({ ...s, saveState: 'saved' });
-  if (saved) s.saveState = 'saved';
+  if (saved) {
+    s.saveState = 'saved';
+    notice('saved');
+  }
   return saved;
 }
 let syncing = false;

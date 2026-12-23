@@ -1,3 +1,4 @@
+import { grade } from '../../../../shared/score.ts';
 import { lesson } from './lesson.ts';
 import '../../../../shared/track/track.css';
 import './style.css';
@@ -205,8 +206,8 @@ $('classic').onclick = () => {
     panel(
       'Tutorial concluso',
       '<p>Risultato definitivo · ' +
-        progress.total +
-        '/300</p><button id="more" class="primary">Esplora le sfide →</button>',
+        grade(progress.total) +
+        '</p><button id="more" class="primary">Esplora le sfide →</button>',
     );
     $('more').onclick = selectLevel;
   } else navigate(0, 0);
@@ -251,7 +252,8 @@ function move(step: number) {
 }
 $('prev-level').onclick = () => move(-1);
 $('next-level').onclick = () => move(1);
-$('continue').onclick = () => (mode === 0 && progress.status === 'completed' ? selectLevel() : move(1));
+$('continue').onclick = () =>
+  mode === 0 && progress.status === 'completed' ? $('back-menu').click() : move(1);
 $('retry').onclick = () => {
   if (mode === 0 && progress.status === 'completed') selectLevel();
   else $('restart').click();
@@ -402,7 +404,7 @@ function account() {
   txt(
     'progress',
     mode === 0
-      ? 'Tutorial · ' + progress.total + '/300 · Sessione comune'
+      ? 'Tutorial · ' + grade(progress.total) + ' · Sessione comune'
       : mode === 1
         ? 'Esplora · Record ' + (team().best[index]?.points ?? '—') + '/100'
         : 'Torneo · ' + Object.values(r?.results ?? {}).reduce((a, b) => a + b.points, 0) + '/300',
@@ -653,7 +655,7 @@ function complete(f: Flow) {
   const done = mode === 0 && progress.status === 'completed';
   $('marble-game-finale').hidden = !done;
   $('retry').hidden = done;
-  txt('marble-game-summary', session.teamName + ' · ' + progress.total + '/300. Tutorial concluso.');
+  txt('marble-game-summary', session.teamName + ' · ' + grade(progress.total) + '. Tutorial concluso.');
   txt(
     'math-title',
     result.complete
@@ -692,7 +694,9 @@ function complete(f: Flow) {
   txt(
     'continue',
     done
-      ? 'Esplora →'
+      ? session.state === 'completed'
+        ? 'Vedi risultato →'
+        : 'Torna ai giochi →'
       : index === sequence().at(-1)
         ? mode === 2
           ? 'Riepilogo →'

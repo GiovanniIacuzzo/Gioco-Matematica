@@ -1,3 +1,4 @@
+import { report } from '../../../../shared/score';
 import {
   archiveTeam,
   backupData,
@@ -43,6 +44,14 @@ export function installRecovery() {
     get('info').textContent = ending
       ? 'Il punteggio attuale diventerà definitivo. Potrai avviare una nuova squadra dal menu.'
       : 'Conserva i risultati registrati e torna alla scelta della squadra. Il lancio in corso e le modifiche non confermate andranno persi. Una gara interrotta non entra in classifica.';
+    if (before?.state === 'active') {
+      const r = report(before, import.meta.env.VITE_MARBLE_ONLY === '1');
+      if (!r.complete)
+        get('info').textContent +=
+          ' Le prove mancanti (' +
+          (r.count - r.played) +
+          ') valgono zero. La sessione verrà chiusa come parziale.';
+    }
     get('error').textContent = '';
     get('confirm').textContent = ending
       ? 'Conferma conclusione'
@@ -94,7 +103,13 @@ export function installRecovery() {
     try {
       const next = JSON.parse(e.newValue ?? 'null'),
         previous = JSON.parse(e.oldValue ?? 'null');
-      if (!next || !previous || next.sessionId !== previous.sessionId || next.state !== previous.state)
+      if (
+        !next ||
+        !previous ||
+        next.sessionId !== previous.sessionId ||
+        next.state !== previous.state ||
+        next.revision !== previous.revision
+      )
         location.replace(home());
     } catch {
       location.replace(home());

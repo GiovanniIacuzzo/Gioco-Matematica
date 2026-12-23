@@ -1,3 +1,4 @@
+import { grade } from '../../../shared/score.ts';
 import './marble.css';
 import { hints } from './hints.ts';
 import { marbleLevels } from './levels.ts';
@@ -44,7 +45,11 @@ if (!round) {
 }
 type Mode = 'classic' | 'explore' | 'tournament';
 let mode: Mode = round ? 'tournament' : tutorialDone || requested === 'explore' ? 'explore' : 'classic',
-  index = round?.index ?? 0;
+  index =
+    round?.index ??
+    (mode === 'classic'
+      ? Math.max(0, session?.games[gameId].levelScores.findIndex((v) => v === null) ?? 0)
+      : 0);
 let flight: Flight | undefined,
   trail: Point[][] = [],
   started = 0,
@@ -114,7 +119,7 @@ function labels() {
   $('tip').textContent = mode === 'classic' ? m.curiosity : hints[stage()]!;
   $('progress').textContent =
     mode === 'classic'
-      ? 'Tutorial · ' + (session?.games[gameId].total ?? 0) + '/300 · Sessione comune'
+      ? 'Tutorial · ' + grade(session?.games[gameId].total ?? 0) + ' · Sessione comune'
       : mode === 'explore'
         ? 'Record ' +
           (records[index]?.points ?? '—') +
@@ -139,7 +144,12 @@ function labels() {
   button('restart').disabled = closed() || tutorialOver;
   button('retry').disabled = closed();
   button('hint').disabled = mode === 'tournament';
-  button('continue').hidden = index === count() - 1 || tutorialOver;
+  button('continue').hidden = index === count() - 1 && !tutorialOver;
+  button('continue').textContent = tutorialOver
+    ? session?.state === 'completed'
+      ? 'Vedi risultato →'
+      : 'Torna ai giochi →'
+    : 'Continua →';
   button('results').textContent =
     mode === 'tournament' ? 'Classifica · Concludi gara' : 'Risultati di esplorazione';
 }
@@ -273,7 +283,7 @@ function finish(reason: string) {
   $('marble-game-finale').hidden = !done;
   if (done)
     $('marble-game-summary').textContent =
-      team + ' · ' + session!.games[gameId].total + '/300. Esplora altre 30 sfide o avvia un torneo.';
+      team + ' · ' + grade(session!.games[gameId].total) + '. Tutorial concluso.';
   edit.lock(closed());
   labels();
   draw();
@@ -363,7 +373,11 @@ button('retry').onclick = () => {
   else retry();
 };
 button('prev-level').onclick = () => navigate(mode, index - 1);
-button('continue').onclick = button('next-level').onclick = () => navigate(mode, index + 1);
+button('continue').onclick = () =>
+  mode === 'classic' && session?.games[gameId].status === 'completed'
+    ? button('back-menu').click()
+    : navigate(mode, index + 1);
+button('next-level').onclick = () => navigate(mode, index + 1);
 button('hint').onclick = () => {
   $('tip').hidden = !$('tip').hidden;
 };

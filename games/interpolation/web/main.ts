@@ -1,3 +1,4 @@
+import { grade } from '../../../shared/score.ts';
 import '../../../shared/track/track.css';
 import { mount } from '../../../shared/track/view.ts';
 import { readSharedSession, recordSharedAttempt, persistSharedSession } from '../../../shared/session.ts';
@@ -199,8 +200,8 @@ $('classic').onclick = () => {
     panel(
       'Tutorial concluso',
       '<p>Risultato definitivo · ' +
-        progress.total +
-        '/300</p><button id="more" class="primary">Esplora le sfide →</button>',
+        grade(progress.total) +
+        '</p><button id="more" class="primary">Esplora le sfide →</button>',
     );
     $('more').onclick = selectLevel;
   } else navigate(0, 0);
@@ -245,7 +246,8 @@ function move(step: number) {
 }
 $('prev-level').onclick = () => move(-1);
 $('next-level').onclick = () => move(1);
-$('continue').onclick = () => (mode === 0 && progress.status === 'completed' ? selectLevel() : move(1));
+$('continue').onclick = () =>
+  mode === 0 && progress.status === 'completed' ? $('back-menu').click() : move(1);
 $('retry').onclick = () => {
   if (mode === 0 && progress.status === 'completed') selectLevel();
   else $('restart').click();
@@ -298,7 +300,7 @@ function meter() {
   txt(
     'progress',
     mode === 0
-      ? 'Tutorial · ' + progress.total + '/300 · Sessione comune'
+      ? 'Tutorial · ' + grade(progress.total) + ' · Sessione comune'
       : mode === 1
         ? 'Esplora · Record ' + (team().best[index]?.points ?? '—') + '/100'
         : 'Torneo · ' +
@@ -617,11 +619,13 @@ function complete(f: Flight) {
   const done = mode === 0 && progress.status === 'completed';
   $('marble-game-finale').hidden = !done;
   $('retry').hidden = done;
-  txt('marble-game-summary', session.teamName + ' · ' + progress.total + '/300. Il tutorial è concluso.');
+  txt('marble-game-summary', session.teamName + ' · ' + grade(progress.total) + '. Il tutorial è concluso.');
   txt(
     'continue',
     done
-      ? 'Esplora le sfide →'
+      ? session.state === 'completed'
+        ? 'Vedi risultato →'
+        : 'Torna ai giochi →'
       : index === sequence().at(-1)
         ? mode === 2
           ? 'Riepilogo gara →'

@@ -1,6 +1,6 @@
 # Giochi di squadra
 
-## Avvio rapido di Marble Star Challenge
+## Avvio della postazione
 
 Da una cartella estratta, con nvm, Python 3, CMake ≥ 3.24 ed Emscripten 4.0.10 già installati, apri il terminale nella directory che contiene `package.json`.
 
@@ -9,36 +9,39 @@ source "$HOME/emsdk/emsdk_env.sh"
 nvm install
 nvm use
 npm ci
-npm run dev:marble
+npm run dev:game
 ```
 
-Apri http://127.0.0.1:5173/ e crea una squadra. Il menu presenta solo Marble. La sessione di prova usa una chiave separata nel browser e salva i JSON in `results/practice/` salvo configurazione esplicita di `RUSCELLO_RESULTS_DIR`. Per cambiare modalità ferma il server con Ctrl+C e avvia `npm run dev:game` per entrambi i giochi.
+Apri [la postazione](http://127.0.0.1:5173/) in una sola scheda. Scegli un nome di fantasia, guarda le tre anteprime e apri un tutorial. Se esiste già una sessione, la pagina mostra direttamente i progressi o il risultato. **Come si gioca** riapre le anteprime.
+
+Dopo la prima installazione bastano l’attivazione di Emscripten, `nvm use 24.22.3` e `npm run dev:game`. Per provare il solo Marble usa `npm run dev:marble`, con memoria separata e risultati in `results/practice/`.
 
 ## Dove lavorare
 
 - [Marble](games/marble/README.md) contiene il gioco, il motore e i test specifici.
-- [Ruscello](games/ruscello/README.md) mantiene simulazione, livelli e interfaccia.
+- [Curve Architect](games/interpolation/web/main.ts) gestisce le sfide di interpolazione.
+- [Hydro Challenge](games/ruscello/web/hydro/main.ts) mantiene simulazione, livelli e interfaccia.
 - [Avvio web](apps/web/src/app/bootstrap.ts) gestisce menu e caricamento.
 - [Struttura](docs/architecture/repository.md) descrive i servizi condivisi.
 
-## Raccolta completa
+## Punteggio e chiusura
 
-Raccolta locale con sessione condivisa e due minigiochi: **Ruscello** e
-**Marble Star Challenge**. Inserisci il nome della squadra nel menu iniziale,
-scegli un gioco e torna al menu per proseguire con l'altro. Una sessione vale
-fino a 600 punti: massimo 300 per gioco e massimo 100 per livello. Ogni gioco
-seleziona il miglior tentativo valido per livello; un livello non giocato
-resta distinto da un punteggio zero.
+Marble Star Challenge, Curve Architect e Hydro Challenge hanno tre prove di tutorial ciascuno. Ogni prova vale da 0 a 100. Vale il miglior tentativo concluso prima della chiusura del tutorial, che avviene quando tutte e tre le prove hanno un risultato. Uno zero è una prova svolta. Un trattino indica una prova mancante. Esplora e Torneo restano separati.
 
-I risultati sono salvati nel browser e, quando il servizio Node è attivo,
-anche come JSON atomico in `<radice-progetto>/results/`. Solo il comando
-esplicito **Concludi sessione** rende immutabile il risultato complessivo.
-I risultati sono locali, non una classifica globale.
+Il voto è la somma dei nove punteggi divisa per nove, arrotondata a un decimale solo alla fine. Per esempio, 720 punti complessivi danno 80/100. Ogni gioco pesa un terzo. Alla nona prova la sessione si chiude automaticamente. **Concludi sessione** e **Cambia squadra** chiudono anche le sessioni incomplete, marcate come parziali, contando le prove mancanti come zero. Per fare una pausa basta tornare al menu o ricaricare.
 
-Vedere la [specifica di Marble Star Challenge](docs/game/marble-star-challenge.md)
-per il parser, il modello fisico e i limiti.
+## Salvataggio e recupero
 
-## Ruscello — gioco esistente
+- Ogni tentativo registrato viene salvato nel browser. Riapri lo stesso indirizzo nello stesso profilo per riprendere. Un lancio ancora in corso e le modifiche alla pista non confermate possono andare persi.
+- **Salvato su questo computer** indica la conferma del servizio Node. Il file è in `results/<sessionId>.json` e la revisione precedente è in `results/.previous/`. La variabile `RUSCELLO_RESULTS_DIR` può cambiare la destinazione. Il campo `result.score100` contiene il voto. I campi `total` e `maximum` conservano i punti grezzi. Le vecchie sessioni chiuse da sei prove mantengono il proprio denominatore.
+- Se vedi **Invio in attesa**, lascia aperta la pagina. Il menu riprova automaticamente e offre **Sincronizza**. Se il browser segnala spazio esaurito o un conflitto, scarica subito una copia prima di uscire.
+- **Ripristina** oppure **⌥ + ⇧ + R** apre il pannello di emergenza. Scegli **Ricarica la squadra attuale** per continuare. **Archivia e cambia squadra** chiude invece la sessione.
+- **Scarica risultato** esporta il JSON di una squadra. Su una postazione senza squadra corrente apri **Gestisci postazione → Apri una sessione · JSON** e seleziona questo file o il JSON in `results/`. Il servizio deve essere attivo. Un risultato definitivo resta in sola lettura. Una revisione superata non sostituisce una più recente.
+- **Gestisci postazione** esporta anche il CSV delle squadre presenti nel browser e l’archivio JSON del browser per consultazione. Per conservare i dati dell’evento copia la cartella dei risultati su un altro supporto. Il servizio è locale e non sincronizza computer diversi. Verifica la coerenza dei punteggi dichiarati con le misure ricevute senza rieseguire la simulazione.
+
+## Ruscello originale e sessioni precedenti
+
+Le partite già avviate con il vecchio tutorial di Ruscello possono completarlo. Le squadre nuove trovano Hydro Challenge.
 
 Puzzle 2D verticale in tre livelli. Scava, apri la diga e guida l'acqua
 verso il castoro passando per i tre oggetti. La pala è regolabile.
@@ -108,10 +111,7 @@ npm run dev:game
 loopback. `npm run build:wasm` genera solo il motore. `npm run dev` apre
 l'anteprima dell'interfaccia con i comandi della partita disabilitati.
 
-Apri l'indirizzo stampato da Vite. Nel menu scegli Ruscello o Marble Star Challenge. In Ruscello, con mouse o tocco scava dalla diga, passa per la ghianda, aggira a destra
-la roccia centrale e porta l’acqua verso il laghetto attraverso gli altri oggetti. Con la tastiera porta il
-focus sulla scena, sposta il cursore con le frecce e scava con Spazio. Premi
-**Apri la diga** e osserva la corrente. **Ricomincia** ripristina il livello.
+Apri l’indirizzo stampato da Vite. In Hydro Challenge scava i canali, apri la diga e controlla i volumi nei bacini.
 
 Per una prova della build di produzione, genera il motore con `npm run build:wasm`, esegui
 `npm run build` e servi `apps/web/dist` con `npm run preview:game`. Apri il gioco
