@@ -58,10 +58,15 @@ if (expire() || (selected && live && selected.id !== live)) {
   showLobby();
   show();
 } else if (selected && current?.state === 'active') {
-  void loaders[selected.id]().catch(() => {
-    showLobby();
-    show();
-  });
+  void loaders[selected.id]()
+    .then(() => {
+      if (navigator.maxTouchPoints > 0)
+        void import('./phone').then((m) => m.watchPhone()).catch(console.error);
+    })
+    .catch(() => {
+      showLobby();
+      show();
+    });
 } else showLobby();
 void syncArchived();
 window.addEventListener('online', () => void syncArchived());
@@ -355,6 +360,7 @@ function showLobby() {
 // On small screens the launch controls sit below the board.
 document.addEventListener('click', (event) => {
   if (
+    document.querySelector('.phone-game') ||
     !(event.target instanceof Element) ||
     !event.target.closest('#launch') ||
     !matchMedia('(max-width:740px)').matches
