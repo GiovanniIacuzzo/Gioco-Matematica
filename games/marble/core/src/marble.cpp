@@ -20,6 +20,15 @@ Simulation::Simulation(Config c,Vec2 start,std::vector<Segment> curves,std::vect
  constexpr std::uint32_t bins=20;segmentBins_.resize(bins*bins);binMarks_.resize(collisionSegments_.size());const double sx=c.width/bins,sy=c.height/bins;
  for(std::uint32_t i=0;i<collisionSegments_.size();++i){const auto& seg=collisionSegments_[i];const int x0=std::clamp(static_cast<int>(std::floor((std::min(seg.a.x,seg.b.x)-c.radius)/sx)),0,static_cast<int>(bins)-1),x1=std::clamp(static_cast<int>(std::floor((std::max(seg.a.x,seg.b.x)+c.radius)/sx)),0,static_cast<int>(bins)-1);const int y0=std::clamp(static_cast<int>(std::floor((std::min(seg.a.y,seg.b.y)-c.radius)/sy)),0,static_cast<int>(bins)-1),y1=std::clamp(static_cast<int>(std::floor((std::max(seg.a.y,seg.b.y)+c.radius)/sy)),0,static_cast<int>(bins)-1);for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x)segmentBins_[static_cast<std::size_t>(y)*bins+x].push_back(i);}
 }
+// A portal or a spring acts at a tick boundary. Never sweep the gap.
+bool Simulation::relocate(Vec2 point, Vec2 velocity) {
+ if (!state_.running || !finite(point) || !finite(velocity) ||
+     point.x < 0 || point.x > config_.width || point.y < 0 || point.y > config_.height) return false;
+ state_.position = point;
+ state_.velocity = velocity;
+ quietTime_ = 0;
+ return true;
+}
 void Simulation::integrate(double dt){
  if(!state_.running)return;
  const Vec2 old=state_.position,oldVelocity=state_.velocity;

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { Attempt, dt, digStroke, eachCell, metres, score } from '../../apps/web/src/game/session.ts';
+import { Attempt, dt, digStroke, eachCell, metres, score } from '../../games/ruscello/web/game/session.ts';
 import { route, alternate, wrong, touchPoints, innerDetour } from '../fixtures/vertical-routes.mjs';
 
-const cli = fileURLToPath(new URL('../../build/native-release/apps/sim-cli/ruscello-sim', import.meta.url));
+const cli = fileURLToPath(new URL('../../build/native-release/games/ruscello/sim-cli/ruscello-sim', import.meta.url));
 const steps = 720; // Observation window for tests only.
 const files = ['01-first-stream', '02-stone-switchback', '03-sliding-screen'];
 const wasm = process.argv.includes('--wasm')
@@ -47,7 +47,7 @@ function evaluate(level, rows) {
 }
 
 for (const [index, file] of files.entries()) {
-  const level = JSON.parse(readFileSync(new URL(`../../content/levels/${file}.json`, import.meta.url)));
+  const level = JSON.parse(readFileSync(new URL(`../../games/ruscello/content/levels/${file}.json`, import.meta.url)));
   const d = level.domain;
   const regions = [...level.collectibles.map(item => item.region), level.target.region].map(r => metres(d, r));
   regions.push([0, 0, d.widthM, d.heightM]);
@@ -129,7 +129,7 @@ for (const [index, file] of files.entries()) {
 
 // The upper half is dug before opening. The lower half is removed at a step boundary.
 {
-  const level = JSON.parse(readFileSync(new URL('../../content/levels/01-first-stream.json', import.meta.url)));
+  const level = JSON.parse(readFileSync(new URL('../../games/ruscello/content/levels/01-first-stream.json', import.meta.url)));
   const d = level.domain;
   const full = geometry(level,route);
   const partial = geometry(level,route.slice(0,5));

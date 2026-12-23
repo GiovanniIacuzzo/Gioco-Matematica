@@ -1,73 +1,601 @@
 import './marble.css';
-import {compileFormula,curveJoinTolerance,joinNearbyCurveEndpoints,sampleCurve,type Curve} from './functions';
-import {marbleLevels} from './levels';
-import {MarbleEngine,type MarbleState} from './engine';
-import {readSharedSession,recordSharedAttempt,persistSharedSession} from '../../../apps/web/src/app/session';
-import {scoreStars} from './rules';
+import { hints } from './hints.ts';
+import { marbleLevels } from './levels.ts';
+import { atlas } from './atlas.ts';
+import { Flight, points, type Mission, type Point } from './mission.ts';
+import { scoreStars } from './rules.ts';
+import { mount, $, button, input, groups } from './view.ts';
+import { editor } from './editor.ts';
+import { makeBoard } from './board.ts';
+import {
+  readStandings,
+  restore,
+  save,
+  tournament,
+  total,
+  rank,
+  saveBest,
+  download,
+  type Round,
+} from './competition.ts';
+import { readSharedSession, recordSharedAttempt, persistSharedSession } from '../../../shared/session.ts';
+declare const __MARBLE_ENGINE_PATH__: string;
+const moduleUrl = new URL(__MARBLE_ENGINE_PATH__ + '/marble.js', document.baseURI).href;
+const session = readSharedSession();
+const gameId = 'marble-star-challenge';
+const tutorial: Mission[] = marbleLevels.map((m) => ({ ...m, par: 1, zones: [], group: -1 }));
+const book = restore();
+const team = session?.teamName ?? 'Squadra';
+const records = (book.records[session?.sessionId ?? 'local'] ??= {});
+const owner = session?.sessionId ?? 'local';
+const requested = new URL(location.href).searchParams.get('mode');
+const tutorialDone = session?.games[gameId].status === 'completed';
+let round: Round | undefined = book.rounds.find((r) => !r.end && r.owner === owner);
+// Existing installations had no owner field. Adopt a matching legacy round just once.
+if (!round) {
+  const legacy = book.rounds.find(
+    (r) => !r.end && !r.owner && r.name === team && r.start >= Date.parse(session?.startedAt ?? ''),
+  );
+  if (legacy) {
+    legacy.owner = owner;
+    round = legacy;
+    save(book);
+  }
+}
+type Mode = 'classic' | 'explore' | 'tournament';
+let mode: Mode = round ? 'tournament' : tutorialDone || requested === 'explore' ? 'explore' : 'classic',
+  index = round?.index ?? 0;
+let flight: Flight | undefined,
+  trail: Point[][] = [],
+  started = 0,
+  attemptId = '',
+  active = false,
+  paused = false,
+  loading = false;
+let last = 0,
+  acc = 0,
+  raf = 0,
+  generation = 0;
+const stage = () => (mode === 'tournament' ? round!.stages[index]! : index);
+const level = () => (mode === 'classic' ? tutorial[index]! : atlas[stage()]!);
+const count = () => (mode === 'explore' ? 30 : 3);
+const closed = () => mode === 'tournament' && !!round?.end;
+const deadline = (r: Round) => r.start + r.minutes * 60000;
+const expired = () => !!round && !round.end && Date.now() >= deadline(round);
+mount();
+const modal = $<HTMLDialogElement>('panel');
+const board = makeBoard(draw);
+let recordedCost = 0;
+const edit = editor(level, draw);
+function message(text: string) {
+  $('marble-status').textContent = text;
+}
+function store() {
+  if (!save(book)) $('progress').textContent = 'Salvataggio locale non disponibile. Esporta i risultati.';
+}
+function draw() {
+  const m = level();
+  board(m, edit.curves, active ? undefined : edit.preview, flight, trail);
+  const hit = flight?.hit ?? m.stars.map(() => false);
+  const n = hit.filter(Boolean).length;
+  const classic = mode === 'classic';
+  const score = classic ? scoreStars(n, hit.length) : points(hit, recordedCost, m.par).total;
+  $('score-line').textContent =
+    'Stelle ' +
+    (classic ? n : hit.slice(0, -1).filter(Boolean).length) +
+    ' / ' +
+    (classic ? hit.length : hit.length - 1) +
+    ' · Punteggio ' +
+    score +
+    '/100';
+}
+function labels() {
+  const m = level();
+  $('team-label').textContent = 'Squadra · ' + (mode === 'tournament' ? round!.name : team);
+  $('level-title').textContent = m.title;
+  $('group').textContent =
+    mode === 'classic'
+      ? 'Tutorial  /  ' + ['Retta', 'Parabola', 'Tratti'][index]
+      : (mode === 'tournament'
+          ? 'Gara ' + round!.code + '  /  '
+          : 'Sfida ' + String(stage() + 1).padStart(2, '0') + '  /  ') + groups[m.group];
+  $('level-label').textContent = index + 1 + ' / ' + count();
+  $('level-subtitle').textContent =
+    m.subtitle +
+    (m.ordered ? ' Segui i numeri.' : '') +
+    (m.portal ? ' Da A a B con la stessa velocità.' : m.spring ? ' La molla verde ti spinge in alto.' : '');
+  $('legend').textContent =
+    mode === 'classic'
+      ? '★ Stella   ·   Rosso = parete   ·   Tratteggio = anteprima'
+      : '◆ Bonus   ·   ⊗ Pericolo   ·   ' +
+        m.par +
+        (m.par === 1 ? ' curva ideale' : ' curve ideali') +
+        (m.second ? '   ·   Segui il tuo colore' : '');
+  $('tip').textContent = mode === 'classic' ? m.curiosity : hints[stage()]!;
+  $('progress').textContent =
+    mode === 'classic'
+      ? 'Tutorial · ' + (session?.games[gameId].total ?? 0) + '/300 · Sessione comune'
+      : mode === 'explore'
+        ? 'Record ' +
+          (records[index]?.points ?? '—') +
+          '/100 · ' +
+          Object.keys(records).length +
+          '/30 provate'
+        : 'Torneo · ' + total(round!.best) + '/300 · ' + (round!.end ? 'Concluso' : 'Codice ' + round!.code);
+  for (const id of ['classic', 'tournament', 'explore']) {
+    button(id).classList.toggle('active', mode === id);
+    button(id).disabled = mode === 'tournament' && !closed() && id !== 'tournament';
+  }
+  button('results').hidden = mode === 'classic';
+  const tutorialOver = mode === 'classic' && session?.games[gameId].status === 'completed';
+  button('prev-level').disabled = index === 0 || tutorialOver;
+  button('next-level').disabled = index === count() - 1 || tutorialOver;
+  button('pause').disabled = !active || mode === 'tournament';
+  button('pause').textContent = paused ? 'Riprendi' : 'Pausa';
+  button('complete-level').hidden = !active;
 
-document.body.classList.add('marble-page');
-const root=document.querySelector<HTMLElement>('#app')!;
-const params={m:-.5,q:7.5,a:.18,h:5,k:5,A:1.2,w:1,p:0};
-let levelIndex=0,curves:Curve[]=[],preview:Curve|undefined,engine:MarbleEngine|undefined,state:MarbleState|undefined;
-let raf=0,last=0,acc=0,paused=false,attemptStarted=false,attemptId='';
-let runSession=0;let sharedSession=readSharedSession();let attemptWallStart=0,loading=false;
-declare const __MARBLE_ENGINE_PATH__:string;
-const level=()=>marbleLevels[levelIndex]!;
-root.innerHTML=`<main class="marble-app"><header class="marble-head"><div><p class="eyebrow">MINIGIOCO · MARBLE STAR CHALLENGE</p><h1>Marble Star Challenge</h1><p id="team-label"></p></div><div class="marble-nav"><button id="back-menu" class="quiet">Torna ai giochi</button><button id="prev-level" class="quiet">← Livello</button><strong id="level-label"></strong><button id="next-level" class="quiet">Livello →</button></div></header>
-<section class="marble-layout"><aside class="marble-controls"><h2 id="level-title"></h2><p id="level-subtitle"></p><label>Modalità formula<select id="family"><option value="line">Retta · m*x + q</option><option value="parabola">Parabola · a*(x-h)^2 + k</option><option value="sine">Sinusoide · A*sin(w*x + p) + k</option><option value="formula">Formula personalizzata</option></select></label>
-<label>Funzione <input id="formula" value="m*x + q" autocomplete="off" spellcheck="false"></label><div class="param-grid"><label>m<input data-param="m" type="number" step=".1" value="-.5"></label><label>q<input data-param="q" type="number" step=".1" value="7.5"></label><label>a<input data-param="a" type="number" step=".05" value=".1"></label><label>h<input data-param="h" type="number" step=".1" value="5"></label><label>k<input data-param="k" type="number" step=".1" value="6"></label><label>A<input data-param="A" type="number" step=".1" value="1.2"></label><label>w<input data-param="w" type="number" step=".1" value="1"></label><label>p<input data-param="p" type="number" step=".1" value="0"></label><label>Estremo sinistro<input id="from" type="number" min="0" max="10" step=".1" value="1"></label><label>Estremo destro<input id="to" type="number" min="0" max="10" step=".1" value="9"></label></div>
-<p id="formula-status" role="status">La curva valida è mostrata in anteprima tratteggiata.</p><div class="marble-actions"><button id="add-curve">Aggiungi curva</button><button id="clear-curves" class="quiet">Rimuovi curve</button></div><p id="curve-count"></p><ol id="curve-list"></ol>
-<div class="marble-actions"><button id="launch">Rilascia la pallina</button><button id="pause" class="quiet" disabled>Pausa</button><button id="restart" class="quiet">Riavvia</button></div><p id="marble-status" role="status">Prepara le superfici; puoi cambiare le funzioni prima del lancio.</p><p id="score-line">Stelle 0 / ${level().stars.length} · Punteggio 0 / 100</p><button id="complete-level" class="quiet" hidden>Concludi tentativo</button><section id="marble-math" hidden><h2 id="math-title"></h2><p id="math-text"></p><details><summary>Approfondisci</summary><p id="math-detail"></p></details><section id="marble-game-finale" hidden><h2>Marble Star Challenge completato</h2><p id="marble-game-summary"></p></section><button id="continue">Continua al prossimo livello</button></section></aside>
-<div class="marble-board-wrap"><canvas id="marble-board" tabindex="0" aria-label="Piano cartesiano con superfici, stelle e pallina"></canvas><p class="board-caption">Piano cartesiano · x e y in unità di gioco · cerchi pieni: stelle · linee tratteggiate: anteprima non ancora applicata.</p></div></section></main>`;
-const $=<T extends HTMLElement>(id:string)=>root.querySelector<T>('#'+id)!;
-const canvas=$<HTMLCanvasElement>('marble-board'),ctx=canvas.getContext('2d')!;
-const formula=$<HTMLInputElement>('formula'),fromInput=$<HTMLInputElement>('from'),toInput=$<HTMLInputElement>('to');
-const fmt=(n:number)=>new Intl.NumberFormat('it',{maximumFractionDigits:2}).format(n);
-function templateFor(family:string){return family==='line'?'m*x + q':family==='parabola'?'a*(x-h)^2 + k':family==='sine'?'A*sin(w*x + p) + k':formula.value;}
-function syncParams(){for(const element of root.querySelectorAll<HTMLInputElement>('[data-param]')){const key=element.dataset.param as keyof typeof params;params[key]=Number(element.value);}}
-function parsedPreview(){try{const family=$<HTMLSelectElement>('family').value;const source=templateFor(family);
- formula.disabled=family!=='formula';const p=compileFormula(source,params);preview=sampleCurve('preview',p,Number(fromInput.value),Number(toInput.value));$<HTMLElement>('formula-status').textContent='Anteprima valida. Aggiungila per includerla nel prossimo tentativo.';return true;
- }catch(e){preview=undefined;$<HTMLElement>('formula-status').textContent=e instanceof Error?e.message:'Formula non valida.';return false;}}
-function curveList(){const list=$<HTMLOListElement>('curve-list');list.replaceChildren(...curves.map((c,i)=>{const li=document.createElement('li'),text=document.createElement('span'),button=document.createElement('button');text.textContent=`${c.expression} · [${fmt(c.from)}, ${fmt(c.to)}]`;button.textContent='Rimuovi';button.className='quiet';button.onclick=()=>{curves.splice(i,1);curveList();draw();};li.append(text,button);return li;}));$<HTMLElement>('curve-count').textContent=`Superfici ${curves.length} / ${level().maxCurves}`;}
-function resize(){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
-const curveEnds=(curve:Curve):[number,number][]=>[[curve.segments[0]![0],curve.segments[0]![1]],[curve.segments.at(-1)![2],curve.segments.at(-1)![3]]];
-function draw(){const r=canvas.getBoundingClientRect(),size=Math.min(r.width,r.height),ox=(r.width-size)/2,oy=r.height-size;ctx.clearRect(0,0,r.width,r.height);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,r.width,r.height);ctx.save();ctx.translate(ox,oy+size);ctx.scale(size/10,-size/10);ctx.beginPath();ctx.rect(0,0,10,10);ctx.clip();
- ctx.fillStyle='#ffffff';ctx.fillRect(0,0,10,10);ctx.lineWidth=.012;ctx.strokeStyle='#e3eaf1';for(let i=0;i<=10;i++){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,10);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(10,i);ctx.stroke();}
- ctx.lineWidth=.035;ctx.strokeStyle='#718096';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(10,0);ctx.moveTo(0,0);ctx.lineTo(0,10);ctx.stroke();ctx.lineWidth=.02;ctx.strokeStyle='#cbd5df';ctx.strokeRect(0,0,10,10);
- for(const [x1,y1,x2,y2] of level().hazards){ctx.strokeStyle='#d85a43';ctx.lineWidth=.22;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.strokeStyle='#fff0e8';ctx.lineWidth=.025;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
- const drawCurve=(c:Curve,color:string,dash:number[])=>{ctx.strokeStyle=color;ctx.lineWidth=.1;ctx.lineCap='round';ctx.setLineDash(dash);ctx.beginPath();for(const [x1,y1,x2,y2] of c.segments){ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}ctx.stroke();ctx.setLineDash([]);for(const [x,y] of curveEnds(c)){const joined=curves.some(other=>other!==c&&curveEnds(other).some(([ox,oy])=>Math.hypot(x-ox,y-oy)<1e-8));if(joined)continue;ctx.beginPath();ctx.arc(x,y,.09,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}};
- const patterns:number[][]=[[],[.24,.13],[.055,.12]];curves.forEach((c,i)=>drawCurve(c,['#e07800','#008f72','#bd477b'][i%3]!,patterns[i%3]!));if(preview)drawCurve(preview,'#7b8da3',[.16,.11]);
- for(let i=0;i<level().stars.length;i++){const [x,y]=level().stars[i]!;const got=state?.stars[i]??false;ctx.fillStyle=got?'#ffe8a8':'#f6c445';ctx.beginPath();ctx.arc(x,y,.19,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#875b00';ctx.lineWidth=.035;ctx.stroke();ctx.fillStyle='#40320d';ctx.font='bold .2px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.save();ctx.translate(x,y);ctx.scale(1,-1);ctx.fillText('★',0,0);ctx.restore();}
- const p=state?{x:state.x,y:state.y}:{x:level().start[0],y:level().start[1]};ctx.beginPath();ctx.arc(p.x,p.y,.16,0,Math.PI*2);ctx.fillStyle='#3784ed';ctx.fill();ctx.lineWidth=.045;ctx.strokeStyle='#174a8b';ctx.stroke();ctx.beginPath();ctx.arc(p.x-.05,p.y+.045,.025,0,Math.PI*2);ctx.fillStyle='#ffffff';ctx.fill();
- ctx.restore();ctx.fillStyle='#526174';ctx.font='11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';for(let i=0;i<=10;i++)ctx.fillText(String(i),ox+size*i/10,oy+size-15);ctx.textBaseline='middle';ctx.textAlign='right';for(let i=1;i<=10;i++)ctx.fillText(String(i),ox+19,oy+size-size*i/10);ctx.font='bold 12px system-ui';ctx.textAlign='right';ctx.fillText('x',ox+size-7,oy+size-7);ctx.textAlign='left';ctx.fillText('y',ox+7,oy+7);$<HTMLElement>('score-line').textContent=`Stelle ${state?.stars.filter(Boolean).length??0} / ${level().stars.length} · Punteggio ${score()}/100`;
- canvas.dataset.simTime=String(state?.time??0);canvas.dataset.ballX=String(p.x);canvas.dataset.ballY=String(p.y);
+  button('launch').disabled = active || loading || closed() || tutorialOver;
+  button('retry').textContent = tutorialOver ? 'Esplora 30 sfide' : 'Riprova';
+  button('restart').disabled = closed() || tutorialOver;
+  button('retry').disabled = closed();
+  button('hint').disabled = mode === 'tournament';
+  button('continue').hidden = index === count() - 1 || tutorialOver;
+  button('results').textContent =
+    mode === 'tournament' ? 'Classifica · Concludi gara' : 'Risultati di esplorazione';
 }
-function score(){return state?scoreStars(state.stars.filter(Boolean).length,level().stars.length):0;}
-function setEditor(disabled:boolean){for(const node of root.querySelectorAll<HTMLInputElement|HTMLSelectElement>('#family,#formula,#from,#to,[data-param]'))node.disabled=disabled||node.id==='formula'&&$<HTMLSelectElement>('family').value!=='formula';$<HTMLButtonElement>('add-curve').disabled=disabled;$<HTMLButtonElement>('clear-curves').disabled=disabled;$<HTMLButtonElement>('launch').disabled=disabled;}
-function conclude(message:string,ending:'manual'|'escaped'|'quiet'|'numeric-error'='manual'){if(!state||!attemptStarted)return;attemptResult(ending);attemptStarted=false;paused=true;setEditor(false);$<HTMLElement>('marble-status').textContent=message;$<HTMLButtonElement>('complete-level').hidden=true;$<HTMLElement>('marble-math').hidden=false;$<HTMLElement>('math-title').textContent=['Pendenza e direzione','Tangente e curvatura','Il moto a piccoli passi'][levelIndex]!;$<HTMLElement>('math-text').textContent=`Hai raccolto ${state.stars.filter(Boolean).length} stelle su ${level().stars.length}. Ogni stella vale ${100/level().stars.length} punti prima dell’arrotondamento; risultato ${score()}/100. ${level().curiosity}`;$<HTMLElement>('math-detail').textContent=level().detail;$<HTMLButtonElement>('pause').disabled=true;const completed=sharedSession?.games['marble-star-challenge'].status==='completed';$<HTMLElement>('marble-game-finale').hidden=!completed;$<HTMLButtonElement>('continue').hidden=levelIndex===2||ending==='numeric-error';if(completed)$<HTMLElement>('marble-game-summary').textContent=`${sharedSession!.teamName} · livelli ${sharedSession!.games['marble-star-challenge'].levelScores.map(x=>`${x}/100`).join(' · ')} · totale ${sharedSession!.games['marble-star-challenge'].total}/300. Potete continuare con l’altro gioco dal menu.`;}
-function loop(now:number){raf=requestAnimationFrame(loop);if(!engine||!state||paused)return;if(!last)last=now;acc+=Math.min(.05,(now-last)/1000);last=now;const count=Math.min(8,Math.floor(acc*240));if(count){try{state=engine.step(count);acc-=count/240;draw();if(!state.running){const complete=state.stars.every(Boolean);const message=complete?(state.lost?'Hai raccolto tutte le stelle; la pallina è poi uscita dal piano.':'Hai raccolto tutte le stelle e la pallina si è fermata.'):(state.lost?'La pallina è uscita dal piano prima di raccogliere tutte le stelle.':'La pallina si è fermata; prova una geometria diversa.');conclude(message,state.lost?'escaped':'quiet');}}catch(e){conclude(e instanceof Error?e.message:'Errore numerico','numeric-error');}}}
-function destroy(){runSession++;cancelAnimationFrame(raf);raf=0;engine?.dispose();engine=undefined;state=undefined;last=0;acc=0;}
-function renderLabels(){const team=JSON.parse(localStorage.getItem('ruscello:collection:v1')??'null');$<HTMLElement>('team-label').textContent=`Squadra: ${team?.teamName??'Squadra'} · Sessione ${team?.sessionId?.slice(0,8)??'locale'}`;$<HTMLElement>('level-label').textContent=`${levelIndex+1} / 3`; $<HTMLElement>('level-title').textContent=level().title;$<HTMLElement>('level-subtitle').textContent=level().subtitle;$<HTMLButtonElement>('prev-level').disabled=levelIndex===0;$<HTMLButtonElement>('next-level').disabled=levelIndex===2;}
-function abandonAttempt(reason:string){if(!attemptStarted||!state||!sharedSession)return;recordSharedAttempt(sharedSession,'marble-star-challenge',levelIndex,{attemptId,levelId:level().id,levelVersion:level().version,score:0,maximum:100,state:'abandoned',startedAt:new Date(Math.max(0,Date.now()-state.time*1000)).toISOString(),concludedAt:new Date().toISOString(),details:{reason,simulatedSeconds:state.time,curves:curves.map(c=>({expression:c.expression,from:c.from,to:c.to})),geometryVersion:'piecewise-linear-320-v1'}});void persistSharedSession(sharedSession);attemptStarted=false;}
-function configureLevel(){const family=$<HTMLSelectElement>('family');family.value=levelIndex===1?'parabola':'line';Object.assign(params,levelIndex===1?{a:.1,h:5,k:6}:levelIndex===2?{m:-.5,q:7.8}:{m:-.5,q:7.5});for(const element of root.querySelectorAll<HTMLInputElement>('[data-param]'))element.value=String(params[element.dataset.param as keyof typeof params]);fromInput.value='1';toInput.value=levelIndex===2?'9.5':'9';formula.value=templateFor(family.value);parsedPreview();}
-function changeLevel(i:number){if(attemptStarted&&!window.confirm('Cambiare livello e abbandonare il tentativo in corso?'))return;abandonAttempt('level-navigation');destroy();levelIndex=Math.max(0,Math.min(2,i));curves=[];preview=undefined;attemptStarted=false;paused=false;$<HTMLElement>('marble-status').textContent='Prepara le superfici; puoi cambiare le funzioni prima del lancio.';$<HTMLElement>('marble-math').hidden=true;configureLevel();renderLabels();curveList();draw();}
-function attemptResult(reason:string){const team=sharedSession;if(!team||!state)return;const ended=new Date().toISOString(),collected=state.stars.filter(Boolean).length;
- if(recordSharedAttempt(team,'marble-star-challenge',levelIndex,{attemptId,levelId:level().id,levelVersion:level().version,score:reason==='numeric-error'?0:score(),maximum:100,state:reason==='numeric-error'?'numeric-error':'concluded',startedAt:new Date(attemptWallStart).toISOString(),concludedAt:ended,details:{conclusionReason:reason,collectedStars:collected,maximumStars:level().stars.length,simulatedSeconds:state.time,realSeconds:Math.max(0,(Date.now()-attemptWallStart)/1000),curves:curves.map(c=>({expression:c.expression,from:c.from,to:c.to})),parameters:{...params},geometryVersion:'piecewise-linear-adaptive-320-v1'}}))void persistSharedSession(team);
+function endFlight() {
+  generation++;
+  cancelAnimationFrame(raf);
+  if (flight) {
+    trail = flight.trails;
+    flight.dispose();
+  }
+  flight = undefined;
+  loading = active = paused = false;
+  last = acc = 0;
 }
-$<HTMLSelectElement>('family').addEventListener('change',()=>{formula.value=templateFor($<HTMLSelectElement>('family').value);parsedPreview();draw();});
-for(const input of [$<HTMLInputElement>('formula'),fromInput,toInput,...Array.from(root.querySelectorAll<HTMLInputElement>('[data-param]'))])input.addEventListener('input',()=>{syncParams();parsedPreview();draw();});
-function addCurve(){if(attemptStarted)return;if(!parsedPreview()||!preview)return;if(curves.length>=level().maxCurves){$<HTMLElement>('formula-status').textContent=`Hai già raggiunto il limite di ${level().maxCurves} superfici.`;return;}
- const [sx,sy]=level().start;for(const seg of preview.segments){const [x1,y1,x2,y2]=seg,dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((sx-x1)*dx+(sy-y1)*dy)/(dx*dx+dy*dy)));if(Math.hypot(sx-(x1+t*dx),sy-(y1+t*dy))<.32){$<HTMLElement>('formula-status').textContent='Questa superficie attraversa la posizione iniziale della pallina.';return;}}
- const next={...preview,id:crypto.randomUUID()},connected=curves.some(old=>curveEnds(old).some(([x,y])=>curveEnds(next).some(([nx,ny])=>{const distance=Math.hypot(x-nx,y-ny);return distance>1e-9&&distance<=curveJoinTolerance;})));curves=joinNearbyCurveEndpoints([...curves,next]);curveList();$<HTMLElement>('formula-status').textContent=connected?'Curva aggiunta e unita agli estremi vicini. La geometria aggiornata sarà usata sia nel grafico sia nella simulazione.':`Curva aggiunta. Avvicina un estremo a un altro entro ${fmt(curveJoinTolerance)} unità per unirli.`;draw();}
-$<HTMLButtonElement>('add-curve').addEventListener('click',addCurve);
-$<HTMLButtonElement>('clear-curves').addEventListener('click',()=>{if(attemptStarted)return;curves=[];curveList();draw();});
-$<HTMLButtonElement>('launch').addEventListener('click',async()=>{if(attemptStarted||loading)return;loading=true;setEditor(true);try{destroy();const token=runSession;const moduleUrl=new URL(`${__MARBLE_ENGINE_PATH__}/marble.js`,document.baseURI).href;engine=await MarbleEngine.create(level(),curves,moduleUrl);if(token!==runSession){engine.dispose();engine=undefined;return;}state=engine.state();attemptStarted=true;attemptId=crypto.randomUUID();attemptWallStart=Date.now();paused=false;last=0;if(sharedSession){sharedSession.games['marble-star-challenge'].status='in-progress';sharedSession.revision++;sharedSession.saveState='pending';void persistSharedSession(sharedSession);}$<HTMLButtonElement>('pause').disabled=false;$<HTMLButtonElement>('complete-level').hidden=false;$<HTMLElement>('marble-status').textContent='La pallina è in movimento. Le superfici sono congelate.';raf=requestAnimationFrame(loop);}catch(e){setEditor(false);$<HTMLElement>('marble-status').textContent=e instanceof Error?e.message:'Motore Wasm non disponibile.';}finally{loading=false;if(!attemptStarted)setEditor(false);}});
-$<HTMLButtonElement>('pause').addEventListener('click',()=>{if(!attemptStarted)return;paused=!paused;$<HTMLButtonElement>('pause').textContent=paused?'Riprendi':'Pausa';last=0;});
-$<HTMLButtonElement>('restart').addEventListener('click',()=>{if(attemptStarted&&!window.confirm('Riavviare e abbandonare il tentativo?'))return;abandonAttempt('restart');destroy();attemptStarted=false;paused=false;$<HTMLElement>('marble-math').hidden=true;$<HTMLElement>('marble-status').textContent='Tentativo riavviato. Puoi modificare le superfici.';$<HTMLButtonElement>('pause').disabled=true;$<HTMLButtonElement>('pause').textContent='Pausa';draw();});
-$<HTMLButtonElement>('complete-level').addEventListener('click',()=>conclude('Tentativo concluso. Puoi modificare le superfici e riprovare.','manual'));
-$<HTMLButtonElement>('prev-level').addEventListener('click',()=>changeLevel(levelIndex-1));$<HTMLButtonElement>('next-level').addEventListener('click',()=>changeLevel(levelIndex+1));$<HTMLButtonElement>('continue').addEventListener('click',()=>changeLevel(levelIndex+1));
-$<HTMLButtonElement>('back-menu').addEventListener('click',()=>{if(attemptStarted&&!window.confirm('Uscire e abbandonare il tentativo in corso?'))return;abandonAttempt('menu');destroy();location.href=new URL('./',document.baseURI).href;});
-let dprQuery:MediaQueryList|undefined;
-function watchDevicePixelRatio(){dprQuery?.removeEventListener('change',watchDevicePixelRatio);dprQuery=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`);dprQuery.addEventListener('change',watchDevicePixelRatio,{once:true});resize();}
-window.addEventListener('resize',resize);window.addEventListener('online',()=>{if(sharedSession?.saveState==='pending')void persistSharedSession(sharedSession);});window.setInterval(()=>{if(sharedSession?.saveState==='pending')void persistSharedSession(sharedSession);},5000);window.addEventListener('pagehide',()=>{dprQuery?.removeEventListener('change',watchDevicePixelRatio);abandonAttempt('page-exit');destroy();},{once:true});
-configureLevel();renderLabels();curveList();watchDevicePixelRatio();raf=requestAnimationFrame(loop);
+function recordClassic(reason: string, abandoned = false) {
+  if (!session || !flight) return;
+  const m = level(),
+    got = flight.hit.filter(Boolean).length;
+  const invalid = reason === 'numeric-error';
+  const ok = recordSharedAttempt(session, gameId, index, {
+    attemptId,
+    levelId: m.id,
+    levelVersion: m.version,
+    maximum: 100,
+    score: invalid || abandoned ? 0 : scoreStars(got, m.stars.length),
+    startedAt: new Date(started).toISOString(),
+    concludedAt: new Date().toISOString(),
+    state: invalid ? 'numeric-error' : abandoned ? 'abandoned' : 'concluded',
+    details: {
+      conclusionReason: reason,
+      collectedStars: got,
+      maximumStars: m.stars.length,
+      simulatedSeconds: flight.ticks / 240,
+      realSeconds: (Date.now() - started) / 1000,
+      curves: edit.drafts,
+    },
+  });
+  if (ok) void persistSharedSession(session);
+}
+function cancel(reason: string) {
+  if (active && mode === 'classic') recordClassic(reason, true);
+  endFlight();
+}
+function navigate(next: Mode, i: number) {
+  if (mode === 'tournament' && expired() && next !== 'tournament') {
+    endRound();
+    return;
+  }
+
+  if (active && !confirm('Abbandonare il lancio in corso?')) return;
+  cancel('navigation');
+  trail = [];
+  mode = next;
+  index = i;
+  if (mode === 'tournament') {
+    round!.index = i;
+    store();
+  }
+  modal.close();
+  $('tip').hidden = $('marble-math').hidden = true;
+  edit.lock(closed());
+  edit.reset(index, mode === 'classic');
+  labels();
+  draw();
+  clock();
+  message(
+    closed()
+      ? 'Gara conclusa. Apri la classifica per esportare i risultati.'
+      : 'Aggiungi almeno una curva, poi lancia.',
+  );
+}
+function retry() {
+  if (active && !confirm('Interrompere il lancio?')) return;
+  cancel('restart');
+  edit.lock(false);
+  $('marble-math').hidden = true;
+  labels();
+  draw();
+  message('Modifica la pista oppure rilancia.');
+}
+function finish(reason: string) {
+  if (!active || !flight) return;
+  active = false;
+  paused = false;
+  cancelAnimationFrame(raf);
+  const m = level(),
+    got = flight.hit.filter(Boolean).length,
+    all = got === flight.hit.length;
+  const detail = points(flight.hit, edit.curves.length, m.par);
+  const danger = flight.stopped.includes('Zona rossa');
+  let feedback = all
+    ? 'Hai raccolto tutte le stelle!'
+    : danger
+      ? 'Zona rossa! Guarda dove si interrompe la scia.'
+      : 'Osserva la scia e correggi la pista.';
+  if (mode === 'classic') {
+    recordClassic(reason);
+    if (session?.games[gameId].status === 'completed')
+      feedback += ' Tutorial completato. I risultati comuni sono definitivi.';
+  } else if (reason !== 'numeric-error') {
+    saveBest(mode === 'explore' ? records : round!.best, stage(), {
+      points: detail.total,
+      mission: m.id,
+      stars: detail.goal,
+      bonus: detail.bonus,
+      efficiency: detail.efficiency,
+      time: Date.now(),
+      curves: edit.drafts,
+    });
+    store();
+  }
+  flight.dispose();
+  $('marble-math').hidden = false;
+  $('math-title').textContent =
+    mode === 'classic'
+      ? ['Pendenza e direzione', 'Tangente e curvatura', 'Il moto a piccoli passi'][index]!
+      : detail.total + ' / 100 punti';
+  $('math-text').textContent =
+    mode === 'classic'
+      ? m.curiosity
+      : 'Stelle ' +
+        detail.goal +
+        '/80 · Efficienza ' +
+        detail.efficiency +
+        '/15 · Bonus ' +
+        detail.bonus +
+        '/5. ' +
+        m.curiosity;
+  $('math-detail').textContent = m.detail;
+  const done = mode === 'classic' && session?.games[gameId].status === 'completed';
+  $('marble-game-finale').hidden = !done;
+  if (done)
+    $('marble-game-summary').textContent =
+      team + ' · ' + session!.games[gameId].total + '/300. Esplora altre 30 sfide o avvia un torneo.';
+  edit.lock(closed());
+  labels();
+  draw();
+  message(feedback);
+}
+function frame(now: number) {
+  if (!active || !flight || paused) return;
+  if (expired()) {
+    endRound();
+    return;
+  }
+  acc += Math.min(0.08, (now - (last || now)) / 1000);
+  last = now;
+  try {
+    while (acc >= 1 / 240 && flight.running) {
+      flight.step();
+      acc -= 1 / 240;
+    }
+    draw();
+    if (!flight.running) {
+      finish('end');
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  } catch (e) {
+    finish('numeric-error');
+    message((e as Error).message);
+  }
+}
+button('launch').onclick = async () => {
+  if (loading || active || closed()) return;
+  if (!edit.curves.length) {
+    message('Prima premi “Aggiungi curva”. Il tratteggio è solo un’anteprima.');
+    return;
+  }
+  if (expired()) {
+    endRound();
+    return;
+  }
+  endFlight();
+  const token = generation;
+  loading = true;
+  edit.lock(true);
+  labels();
+  $('marble-math').hidden = true;
+  message('Preparazione del lancio…');
+  try {
+    const fresh = await Flight.create(level(), edit.curves, moduleUrl);
+    if (token !== generation) {
+      fresh.dispose();
+      return;
+    }
+    flight = fresh;
+    recordedCost = edit.curves.length;
+    active = true;
+    started = Date.now();
+    attemptId = crypto.randomUUID();
+    if (mode === 'tournament') {
+      round!.tries++;
+      store();
+    }
+    if (matchMedia('(max-width:740px)').matches) $('level-title').scrollIntoView({ block: 'start' });
+    message('Pista bloccata durante il lancio.');
+    raf = requestAnimationFrame(frame);
+  } catch {
+    message('Motore non disponibile. Riavvia con npm run dev:marble.');
+  } finally {
+    if (token === generation) {
+      loading = false;
+      edit.lock(active || closed());
+      labels();
+    }
+  }
+};
+button('pause').onclick = () => {
+  if (!active || mode === 'tournament') return;
+  paused = !paused;
+  last = 0;
+  cancelAnimationFrame(raf);
+  if (!paused) raf = requestAnimationFrame(frame);
+  labels();
+};
+button('complete-level').onclick = () => (expired() ? endRound() : finish('manual'));
+button('restart').onclick = retry;
+button('retry').onclick = () => {
+  if (mode === 'classic' && session?.games[gameId].status === 'completed') button('explore').click();
+  else retry();
+};
+button('prev-level').onclick = () => navigate(mode, index - 1);
+button('continue').onclick = button('next-level').onclick = () => navigate(mode, index + 1);
+button('hint').onclick = () => {
+  $('tip').hidden = !$('tip').hidden;
+};
+button('back-menu').onclick = () => {
+  if (
+    (active || (mode === 'tournament' && !closed())) &&
+    !confirm('Tornare al menu? Il tempo della gara continua a scorrere.')
+  )
+    return;
+  cancel('menu');
+  location.href = new URL('./', document.baseURI).href;
+};
+button('classic').onclick = () => {
+  if (session?.games[gameId].status === 'completed') {
+    panel(
+      'Tutorial completato',
+      '<p>Il risultato è definitivo. Puoi provare le altre 30 piste oppure avviare un torneo.</p><button id="more">Esplora le sfide</button>',
+    );
+    button('more').onclick = () => button('explore').click();
+  } else navigate('classic', 0);
+};
+function panel(title: string, html: string) {
+  $('panel-title').textContent = title;
+  $('panel-body').innerHTML = html;
+  if (!modal.open) modal.showModal();
+}
+button('close').onclick = () => modal.close();
+button('help').onclick = () =>
+  panel(
+    'Come si gioca',
+    `
+<p><strong>1. Disegna.</strong> Scegli una funzione. Sposta i cursori oppure scrivi i valori. Leggi le coordinate sul piano e scegli gli estremi del tratto.</p>
+<p><strong>2. Conferma.</strong> Premi “Aggiungi curva”. Il tratteggio grigio è una prova. Usa “Modifica” per cambiare una curva già applicata.</p>
+<p><strong>3. Lancia.</strong> Segui la scia e riprova. Nel tutorial le barre rosse sono solide. Nelle sfide i dischi con la croce fermano la pallina.</p>
+<p>Le stelle numerate vanno prese in ordine. Il diamante è un bonus. Ogni pallina segue la propria sequenza. La blu raccoglie le stelle oro, la rosa quelle rosa. Le palline condividono le piste e si attraversano.</p>
+<p>Il portale viola A trasferisce in B. La molla verde imposta la velocità verticale a +5,5. Si attivano una sola volta. I dischi mobili ripartono dalla stessa posizione a ogni lancio.</p>
+<p>Formula libera: scrivi <code>0.1*(x-5)^2+6</code>. Usa il punto decimale e il segno * per moltiplicare. Sono disponibili sin, cos, sqrt e abs.</p>
+<p>Il tutorial alimenta la sessione comune. Esplorazione e torneo hanno risultati separati, disponibili su questo browser. Esporta i dati prima di cambiare dispositivo.</p>`,
+  );
+button('explore').onclick = () => {
+  panel(
+    'Scegli una sfida',
+    '<p>30 piste in sei gruppi. Puoi provare qualsiasi livello e migliorare il tuo record.</p>',
+  );
+  groups.forEach((g, k) => {
+    const title = document.createElement('h3');
+    title.textContent = k + 1 + ' · ' + g;
+    const tiles = document.createElement('div');
+    tiles.className = 'tiles';
+    atlas.slice(5 * k, 5 * k + 5).forEach((m, j) => {
+      const n = k * 5 + j,
+        b = document.createElement('button');
+      b.dataset.level = String(n);
+      b.classList.toggle('done', !!records[n]);
+      b.classList.toggle('current', mode === 'explore' && index === n);
+      b.innerHTML =
+        n +
+        1 +
+        '<small>' +
+        m.title +
+        '</small><small>' +
+        (records[n] ? records[n]!.points + '/100' : '—') +
+        '</small>';
+      b.onclick = () => navigate('explore', n);
+      tiles.append(b);
+    });
+    $('panel-body').append(title, tiles);
+  });
+};
+const scoring =
+  '80 punti per le stelle in proporzione, 5 per il diamante, 15 se prendi tutte le stelle entro il numero ideale di curve. Ogni curva extra costa 5 punti di efficienza.';
+function standings(r: Round) {
+  const rows = rank(book.rounds.filter((x) => x.minutes === r.minutes && x.code === r.code));
+  panel(
+    'Gara · ' + r.code,
+    `<p>${scoring}</p><p id="standing"></p><div id="ranking"></div>
+ <p>Classifica locale · ${r.minutes} minuti. A parità di punti precede chi consegna prima a partire dal proprio avvio. Il cronometro continua anche in questa finestra.</p>
+ <button id="submit-round" class="primary">${r.end ? 'Nuova gara' : 'Concludi e registra'}</button>
+ <button id="export">Esporta gara e classifica · JSON</button>
+ <label>Unisci risultati di altre postazioni<input id="import" type="file" accept=".json,application/json" multiple></label>
+ <p id="import-note" role="status">Usa solo file del tuo evento. Le classifiche locali non sono certificate.</p>`,
+  );
+  $('standing').textContent =
+    r.name +
+    ' · ' +
+    r.stages.map((n, i) => 'Prova ' + (i + 1) + ' → ' + (r.best[n]?.points ?? 0)).join('  ·  ') +
+    ' · Totale ' +
+    total(r.best) +
+    '/300';
+  rows.forEach((entry, k) => {
+    const div = document.createElement('div');
+    div.className = 'rank';
+    div.textContent =
+      k +
+      1 +
+      '. ' +
+      entry.name +
+      ' · ' +
+      total(entry.best) +
+      '/300 · ' +
+      Math.ceil((entry.end! - entry.start) / 1000) +
+      ' s';
+    $('ranking').append(div);
+  });
+  button('submit-round').onclick = () => {
+    if (r.end) setup();
+    else if (confirm('Registrare i migliori risultati? Le prove mancanti valgono zero.')) endRound();
+  };
+  input('import').onchange = async () => {
+    try {
+      const files = Array.from(input('import').files ?? []);
+      const rows: Round[] = [];
+      for (const f of files) {
+        if (f.size > 2000000) throw Error('File troppo grande.');
+        rows.push(
+          ...readStandings(
+            await f.text(),
+            r.code,
+            r.minutes,
+            atlas.map((m) => m.id),
+          ),
+        );
+      }
+      const ids = new Set(book.rounds.map((x) => x.id));
+      let added = 0;
+      for (const item of rows)
+        if (!ids.has(item.id)) {
+          ids.add(item.id);
+          book.rounds.push(item);
+          added++;
+        }
+      const saved = save(book);
+      standings(r);
+      $('import-note').textContent =
+        'Risultati aggiunti: ' + added + (saved ? '' : ' · Memoria piena, esporta subito.');
+    } catch (e) {
+      $('import-note').textContent = (e as Error).message;
+    }
+  };
+  button('export').onclick = () =>
+    download({
+      version: 2,
+      round: r,
+      score: total(r.best),
+      standings: rows.map((x) => ({ ...x, score: total(x.best) })),
+    });
+}
+function setup() {
+  panel(
+    'Torneo a squadre',
+    `<p>Tre prove con difficoltà crescente. Imposta lo stesso codice e la stessa durata per tutte le squadre. Conta il miglior risultato di ciascuna prova.</p>
+ <label>Nome squadra<input id="team" maxlength="24"></label>
+ <label>Codice gara<input id="code" maxlength="16"></label>
+ <label>Tempo totale<select id="duration"><option>6</option><option selected>12</option><option>18</option></select></label>
+ <p>${scoring}</p><p>Il tempo parte subito, anche se chiudi la pagina. La classifica è locale. Puoi esportarla a fine gara.</p>
+ <button id="begin" class="primary">Avvia il cronometro →</button><p id="notice"></p>`,
+  );
+  const previous = book.rounds.at(-1);
+  if (previous) {
+    const old = document.createElement('button');
+    old.textContent = 'Ultima classifica · ' + previous.code;
+    old.onclick = () => standings(previous);
+    $('panel-body').append(old);
+  }
+  input('team').value = team;
+  input('code').value = book.rounds.at(-1)?.code ?? 'ORBITA';
+  input('duration').value = String(book.rounds.at(-1)?.minutes ?? 12);
+  button('begin').onclick = () => {
+    const name = input('team').value.trim(),
+      code = input('code').value.trim().toUpperCase();
+    if (!name || !/^[A-Z0-9-]{1,16}$/.test(code)) {
+      $('notice').textContent = 'Inserisci un nome e un codice con lettere A–Z, cifre o trattini.';
+      return;
+    }
+    if (active && !confirm('Interrompere il lancio e iniziare la gara?')) return;
+    cancel('tournament');
+    round = tournament(name, code, Number(input('duration').value));
+    round.owner = owner;
+    book.rounds.push(round);
+    store();
+    navigate('tournament', 0);
+  };
+}
+function endRound() {
+  if (!round || round.end) return;
+  if (active) finish('deadline');
+  round.end = Math.min(Date.now(), deadline(round));
+  store();
+  generation++;
+  loading = false;
+  edit.lock(true);
+  labels();
+  $('timer').textContent = 'Fine';
+  standings(round);
+}
+function clock() {
+  if (!round || mode !== 'tournament') {
+    $('timer').textContent = '';
+    return;
+  }
+  if (expired()) {
+    endRound();
+    return;
+  }
+  const t = Math.max(0, Math.ceil((deadline(round) - Date.now()) / 1000));
+  $('timer').textContent = round.end ? 'Fine' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+button('tournament').onclick = () => {
+  if (round && mode === 'tournament') standings(round);
+  else setup();
+};
+button('results').onclick = () => {
+  if (mode === 'tournament') {
+    standings(round!);
+    return;
+  }
+  panel(
+    'Esplorazione · ' + total(records) + '/3000',
+    '<p>' +
+      scoring +
+      '</p><p>I record sono salvati in questo browser per la sessione corrente.</p><button id="export">Esporta i record · JSON</button>',
+  );
+  button('export').onclick = () => download({ version: 2, team, records, total: total(records) });
+};
+setInterval(clock, 250);
+window.addEventListener('pagehide', () => cancel('exit'));
+window.addEventListener('online', () => {
+  if (session?.saveState === 'pending') void persistSharedSession(session);
+});
+setInterval(() => {
+  if (session?.saveState === 'pending') void persistSharedSession(session);
+}, 5000);
+navigate(mode, index);
+if (requested === 'tournament' && !round) setup();
+if (requested === 'explore' && !round) button('explore').click();

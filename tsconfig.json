@@ -20,6 +20,7 @@
   },
   "include": [
     "apps/web/src/**/*.ts",
-    "bindings/typescript/**/*.ts"
+    "shared/**/*.ts",
+    "games/**/*.ts"
   ]
 }

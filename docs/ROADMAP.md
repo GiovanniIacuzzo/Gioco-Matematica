@@ -1,5 +1,7 @@
 # Roadmap
 
+La separazione dei moduli è completata. La prossima fase riguarda Marble Star Challenge. Ruscello resta disponibile nella raccolta completa.
+
 | Passo | Esito |
 |---|---|
 | S00 · Struttura | Build nativa iniziale riprodotta |

@@ -12,6 +12,7 @@ class Simulation {
  public:
   Simulation(Config config, Vec2 start, std::vector<Segment> curves, std::vector<Vec2> stars, std::vector<Segment> hazards={}, Vec2 initialVelocity={});
   bool step(std::uint32_t count=1);
+  bool relocate(Vec2 point, Vec2 velocity);
   const State& state() const { return state_; }
  private:
   void integrate(double dt);

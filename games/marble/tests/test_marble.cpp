@@ -13,6 +13,16 @@ int main(){
  Simulation freeFall(c,{5,8},{},{ });
  freeFall.step(120);const auto s=freeFall.state();const double t=.5;
  require(std::abs(s.position.y-(8+0.5*c.gravity.y*t*t))<.003);
+ // Portals preserve simulated time and do not award stars across the gap.
+ Simulation transfer(c,{1,5},{},{{4,5}});
+ transfer.step(1);
+ const double before=transfer.state().time;
+ require(transfer.relocate({7,5},{1,5.5}));
+ require(transfer.state().time==before);
+ require(!transfer.relocate({11,5},{1,2}));
+ transfer.step(1);
+ require(transfer.state().position.x>7 && transfer.state().position.y>5);
+ require(!transfer.state().stars[0]);
  // A horizontal segment supports the finite-radius disk and reflects downward velocity.
  Simulation plane(c,{5,2},{{{0,1},{10,1}}},{});
  plane.step(400);require(plane.state().position.y>=1+c.radius-1e-6);require(plane.state().velocity.y>-.1);

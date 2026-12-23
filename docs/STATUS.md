@@ -1,5 +1,7 @@
 # Stato effettivo
 
+Avvio in `apps/web`, sessione in `shared`, giochi separati in `games`. La modalità `npm run dev:marble` isola le prove dalla sessione ordinaria.
+
 | Area | Stato |
 |---|---|
 | Raccolta | Menu iniziale, nickname squadra e sessione condivisa con ID indipendente; catalogo `ruscello` e `marble-star-challenge` |

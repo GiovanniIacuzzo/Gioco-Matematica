@@ -4,7 +4,7 @@ from shutil import copy2
 from tempfile import TemporaryDirectory
 
 root = Path(__file__).resolve().parents[2]
-source = root / 'build/wasm/bindings/wasm'
+source = root / 'build/wasm/games/ruscello/bindings/wasm'
 destination = root / 'apps/web/public/wasm'
 names = ('ruscello.js', 'ruscello.wasm')
 missing = [str(source / name) for name in names

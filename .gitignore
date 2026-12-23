@@ -1,7 +1,6 @@
+.nvmrc
+results/
+node_modules/
+build/
+cmake/
 .DS_Store
-/build/
-/node_modules
-/apps/web/dist/
-/apps/web/public/wasm/*.js
-/apps/web/public/wasm/*.wasm
-/results/

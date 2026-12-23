@@ -1,24 +1,18 @@
 # Struttura e responsabilità
 
-| Cartella | Ruolo |
+Il browser apre `apps/web/index.html`. Il modulo `apps/web/src/app/bootstrap.ts` mostra il menu e importa dinamicamente il gioco selezionato. I giochi leggono i dati di squadra da `shared/session.ts` e non si importano fra loro.
+
+| Percorso | Responsabilità |
 |---|---|
-| core | Matematica e geometria C++ |
-| bindings | API C, WebAssembly e wrapper TypeScript |
-| apps/web | Interfaccia, regole, renderer, Worker |
-| apps/sim-cli | Esecuzione nativa senza grafica |
-| content | Tre livelli v3 e materiali di riferimento |
-| assets | Sorgenti e risorse ottimizzate |
-| schemas | Contratti dei dati |
-| tests | Contratti, integrazione e prova browser |
-| benchmarks | Riferimenti per misure riproducibili |
-| tools | Script di build, validazione e servizio locale dei risultati |
-| results | JSON runtime per sessione; ignorata da Git e non inclusa nei sorgenti |
-| docs | Specifiche e decisioni |
+| `apps/web/` | Menu, avvio, configurazione Vite, cache e risorse pubbliche |
+| `shared/` | Catalogo, sessione di squadra e registrazione offline |
+| [games/marble](../../games/marble/README.md) | Marble Star Challenge |
+| [games/ruscello](../../games/ruscello/README.md) | Ruscello |
+| `tools/build/` | Avvio dei processi e copia dei moduli compilati |
+| `tools/results/` | Verifica e salvataggio dei risultati |
+| `tests/` | Contratti comuni, prove di integrazione e browser |
+| `assets/` | Sorgenti e provenienza delle icone della raccolta |
 
-Griglia, differenze finite, pressione e trasferimento particellare sono
-moduli interni, coordinati da Simulation. La [revisione delle dipendenze](dependency-review.md) documenta la rimozione dei segnaposto.
-Le interfacce pubbliche sono in core/include/ruscello.
+Ogni gioco dichiara i propri target CMake. La radice applica le opzioni comuni e aggiunge le due cartelle. La modalità Marble compila solo il target `marble_wasm`. La distribuzione completa richiede entrambi i motori per la cache offline.
 
-Il contratto generico usa gli identificatori riservati `ruscello`, `game-02`,
-`game-03` e `game-04`. Sono implementati soltanto dati, regole e schermate di
-Ruscello. Il servizio locale accetta soltanto risultati Ruscello.
+Per mantenere il formato dei dati, le prove di Marble salvano una sessione v2 con Ruscello non giocato. La schermata mostra i 300 punti disponibili in prova. Il formato completo continua a prevedere 600 punti.

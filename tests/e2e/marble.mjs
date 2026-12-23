@@ -10,7 +10,10 @@ async function evaluate(expression){const r=await send('Runtime.evaluate',{expre
 async function waitFor(expression,timeout=30000){const stop=Date.now()+timeout;while(Date.now()<stop){try{if(await evaluate(expression))return;}catch(e){if(!/Execution context was destroyed|Cannot find context|target navigated/.test(e.message))throw e;}await delay(60);}throw Error(`Timed out: ${expression}`);}
 await send('Runtime.enable');await send('Page.enable');await send('Page.navigate',{url});
 await waitFor("document.querySelector('.game-card')");
-if(await evaluate("!localStorage.getItem('ruscello:collection:v1')")){
+const practice = process.argv.includes('--practice');
+const storageKey = practice ? 'marble:practice:v1' : 'ruscello:collection:v1';
+if (practice) assert.equal(await evaluate("document.querySelectorAll('.game-card').length"), 1);
+if(await evaluate("!localStorage.getItem('" + storageKey + "')")){
  await evaluate("document.querySelector('#team-name').value='Classe di prova';document.querySelector('#team-form').requestSubmit()");await waitFor("document.querySelector('.game-card button')");
 }
 await evaluate("document.querySelector('.game-card.marble button').click()");await waitFor("document.querySelector('#launch')");
@@ -59,10 +62,23 @@ await evaluate("document.querySelector('#continue').click()");await waitFor("doc
 await assertBoardContent(2);
 await completeLevel([{m:-.5,q:7.8,from:1,to:3.5},{m:-.45,q:7.625,from:3.5,to:6.5},{m:-.55,q:8.275,from:6.5,to:9.5}]);
 assert.ok(await evaluate("!document.querySelector('#marble-game-finale').hidden"));
-assert.equal(await evaluate("JSON.parse(localStorage.getItem('ruscello:collection:v1')).games['marble-star-challenge'].total"),300);
+assert.equal(await evaluate("JSON.parse(localStorage.getItem('" + storageKey + "')).games['marble-star-challenge'].total"),300);
 assert.match(await evaluate("document.querySelector('#marble-game-summary').textContent"),/300\/300/);
 await evaluate("document.querySelector('#back-menu').click()");await waitFor("document.querySelector('#finish-session')");
-await evaluate("document.querySelector('#finish-session').click()");await waitFor("JSON.parse(localStorage.getItem('ruscello:collection:v1')).state==='completed'");
+await evaluate("document.querySelector('.game-card.marble button').click()");
+await waitFor("document.querySelectorAll('[data-level]').length===30");
+await evaluate("document.querySelector('#close').click();document.querySelector('#back-menu').click()");
+await waitFor("document.querySelector('#finish-session')");
+await evaluate("document.querySelector('#finish-session').click();document.querySelector('#station-confirm').click()");await waitFor("JSON.parse(localStorage.getItem('" + storageKey + "')).state==='completed'");
 await waitFor("document.querySelector('#session-save').textContent.includes('results/')",15000);
-assert.equal(await evaluate("JSON.parse(localStorage.getItem('ruscello:collection:v1')).total"),600);
-console.log('Marble browser E2E: three Wasm levels completed at 100/100; shared session finalized at 600/600 and confirmed by results service.');ws.close();
+assert.equal(await evaluate("JSON.parse(localStorage.getItem('" + storageKey + "')).total"),practice ? 300 : 600);
+await evaluate("document.querySelector('#change-team').click();document.querySelector('#station-confirm').click()");
+await waitFor("document.querySelector('#welcome') && !document.querySelector('#welcome').hidden");
+await evaluate("document.querySelector('#team-name').value='Seconda squadra';document.querySelector('#team-form').requestSubmit()");
+await waitFor("document.querySelector('#lobby-team').textContent==='Seconda squadra'");
+assert.equal(await evaluate("JSON.parse(localStorage.getItem('"+storageKey+"')).total"),0);
+await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR',altKey:true,shiftKey:true}))");
+await waitFor("document.querySelector('#station-panel').open");
+await evaluate("document.querySelector('#station-cancel').click()");
+assert.equal(await evaluate("document.querySelector('#lobby-team').textContent"),'Seconda squadra');
+console.log('Marble browser E2E: three Wasm levels completed at 100/100; session finalized and confirmed by results service.');ws.close();

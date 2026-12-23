@@ -13,7 +13,9 @@ export default defineConfig(({command}) => {
   if (productionEngine)
     for (const name of wasmNames) hash.update(createHash('sha256').update(readFileSync(resolve(publicWasm, name))).digest());
   const enginePath = productionEngine ? `wasm/${hash.digest('hex').slice(0, 20)}` : 'wasm';
-  const revision = process.env.GITHUB_SHA ?? execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const revision = process.env.GITHUB_SHA ?? (existsSync('.git')
+    ? execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim()
+    : 'working');
   return {
     root: 'apps/web',
     base: './',

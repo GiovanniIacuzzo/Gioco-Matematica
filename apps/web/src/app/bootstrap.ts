@@ -1,29 +1,182 @@
 import './collection.css';
-import {gameCatalog,type CatalogGameId} from './catalog';
-import {finalizeSharedSession,newSharedSession,persistSharedSession,readSharedSession,saveSharedSession,type SharedSession} from './session';
+import { gameCatalog, type CatalogGameId } from '../../../../shared/catalog';
+import {
+  finalizeSharedSession,
+  beginTeam,
+  persistSharedSession,
+  readSharedSession,
+  saveSharedSession,
+  syncArchived,
+  hasSessionData,
+} from '../../../../shared/session';
+import { installRecovery, exportStation } from './recovery';
+import { illustration } from './illustration';
 
-const root=document.querySelector<HTMLElement>('#app')!;
-const selected=new URL(location.href).searchParams.get('game') as CatalogGameId|null;
-const current=readSharedSession();
-if(selected==='ruscello'&&current?.state==='active'&&current.games.ruscello.status!=='completed')void import('./main');
-else if(selected==='marble-star-challenge'&&current?.state==='active'&&current.games['marble-star-challenge'].status!=='completed')void import('../../../../games/marble/web/main');
-else showLobby();
+const root = document.querySelector<HTMLElement>('#app')!;
+const show = installRecovery();
+const loaders = {
+  'marble-star-challenge': () => import('../../../../games/marble/web/main'),
+  ruscello: () => import('../../../../games/ruscello/web/main'),
+} satisfies Record<CatalogGameId, () => Promise<unknown>>;
+const practice = import.meta.env.VITE_MARBLE_ONLY === '1';
+const visibleGames = gameCatalog.filter((g) => !practice || g.image === 'marble');
+const params = new URL(location.href).searchParams;
+const selected = visibleGames.find((g) => g.id === params.get('game'));
+const current = readSharedSession();
+if (params.has('ripristino')) {
+  showLobby();
+  show();
+} else if (
+  selected &&
+  current?.state === 'active' &&
+  (selected.image === 'marble' || current.games[selected.id].status !== 'completed')
+) {
+  void loaders[selected.id]().catch(() => {
+    showLobby();
+    show();
+  });
+} else showLobby();
+void syncArchived();
+window.addEventListener('online', () => void syncArchived());
+window.setInterval(() => void syncArchived(), 30000);
 
-function showLobby(){
- let session=readSharedSession();
- root.innerHTML=`<main class="lobby"><header class="lobby-head"><div><p class="lobby-kicker">GIOCHI DI SQUADRA</p><h1>Piccoli esperimenti,<br>grandi scoperte.</h1></div><div class="team-box"><span>Squadra</span><strong id="lobby-team">—</strong><button id="change-team" class="lobby-secondary">Cambia squadra</button></div></header>
- <section id="welcome" class="welcome" hidden><h2>Chi siete?</h2><p>Scegliete il nome della squadra per aprire o riprendere la sessione su questo dispositivo.</p><form id="team-form"><label for="team-name">Nome squadra</label><input id="team-name" maxlength="24" autocomplete="organization" required><button>Inizia la sessione</button><small id="team-error" role="status"></small></form></section>
- <section class="catalog"><div class="catalog-title"><div><p class="lobby-kicker">LA RACCOLTA</p><h2>Scegliete un gioco</h2></div><p id="session-total"></p></div><div id="game-cards" class="game-cards"></div></section>
- <footer class="lobby-footer"><p id="session-save" role="status">La sessione è salvata su questo dispositivo.</p><button id="finish-session" class="lobby-secondary">Concludi sessione</button><p class="local-label">I risultati sono di questa sessione e di questo dispositivo.</p></footer></main>`;
- const $=<T extends HTMLElement>(id:string)=>root.querySelector<T>('#'+id)!;
- const render=()=>{
-  session=readSharedSession()??session;const team=$<HTMLElement>('lobby-team');team.textContent=session?.teamName??'—';$<HTMLElement>('welcome').hidden=!!session;$<HTMLElement>('session-total').textContent=session?`Totale selezionato · ${session.total} / 600`:'';$<HTMLElement>('session-save').textContent=!session?'':session.saveState==='saved'?'Sessione e riepilogo salvati nella cartella results/ di questo computer.':'Sessione conservata nel browser; il salvataggio in results/ è in attesa.';
-  const cards=gameCatalog.map(g=>{const participation=session?.games[g.id],status=participation?.status??'not-started';const labels={ 'not-started':'Non iniziato','in-progress':'In corso','completed':'Completato'};const card=document.createElement('article');card.className=`game-card ${g.image}`;const art=document.createElement('div');art.className='game-art';art.setAttribute('aria-hidden','true');art.innerHTML=g.image==='stream'?'<svg viewBox="0 0 220 140"><path d="M0 35Q43 8 88 34T175 31L220 43V140H0Z" fill="#d5a574"/><path d="M0 95Q45 70 97 91T220 87V140H0Z" fill="#45bcb5"/><path d="M117 0Q135 38 116 70T131 140" fill="none" stroke="#e7f2ce" stroke-width="12"/></svg>':'<svg viewBox="0 0 220 140"><path d="M0 110H220M20 0V140M70 0V140M120 0V140M170 0V140" stroke="#ffffff30"/><path d="M0 35H220M0 75H220M0 115H220" stroke="#ffffff30"/><path d="M20 103Q70 98 105 53T197 34" fill="none" stroke="#ffd166" stroke-width="5"/><circle cx="20" cy="103" r="9" fill="#fff7e2"/><path d="M105 44l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#ffd166"/><path d="M197 25l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#ffd166"/></svg>';
-   const body=document.createElement('div');body.className='game-card-body';const state=document.createElement('p');state.className='game-status';state.textContent=labels[status];const title=document.createElement('h3');title.textContent=g.title;const desc=document.createElement('p');desc.textContent=g.description;const scores=document.createElement('p');scores.className='game-score';scores.textContent=participation?`${participation.levelScores.filter(x=>x!==null).length} livelli con risultato · ${participation.total}/300`:'Tre livelli · fino a 300 punti';const button=document.createElement('button');button.textContent=status==='completed'?`Riepilogo · ${participation!.total}/300`:status==='in-progress'?'Riprendi gioco':'Apri gioco';button.disabled=status==='completed'||session?.state==='completed'||!session;button.onclick=()=>{location.href=`?game=${g.id}`;};body.append(state,title,desc,scores,button);card.append(art,body);return card;});$<HTMLElement>('game-cards').replaceChildren(...cards);
+function showLobby() {
+  root.innerHTML = `<main class="lobby">
+ <header><div class="identity"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#223568"/><path d="M6 36 Q30 36 40 14" stroke="#7ee8db" fill="none" stroke-width="3"/><circle cx="14" cy="27" r="5" fill="#fff"/><path fill="#ffca4c" d="m27 6 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Matematica in gioco</div>
+ <button data-recover class="rescue">↻ &nbsp; Ripristina <kbd>⌥ ⇧ R</kbd></button></header>
+ <section class="intro"><div class="station-tag">LABORATORIO DI ORIENTAMENTO</div><h1 id="heading"></h1><p id="intro-copy"></p></section>
+ <div class="hub">
+ <section id="game-cards" aria-label="Giochi disponibili"></section>
+ <aside>
+ <section id="welcome"><div class="station-tag">PRIMA DI PARTIRE</div><h2>La vostra squadra</h2>
+ <form id="team-form"><label for="team-name">Nome squadra</label><input id="team-name" placeholder="Es. Team Gauss" maxlength="24" autocomplete="off" required>
+ <button class="main-action">Inizia la sessione</button><small id="team-error" role="alert"></small></form></section>
+ <section id="session-panel" hidden><div class="station-tag" id="session-state"></div><h2 id="lobby-team"></h2>
+ <div class="total"><span>Punteggio sessione</span><strong id="session-total"></strong></div>
+ <div id="breakdown"></div><p id="session-save" role="status"></p>
+ <button id="change-team">Cambia squadra</button>
+ <button id="finish-session">Concludi sessione</button>
+ <button id="export-session">Esporta copia locale</button></section>
+ <div class="helpbox"><h3>Come si gioca</h3><p>Disegnate una curva e confermatela. Lanciate la pallina, osservate la scia e correggete il percorso.</p>
+ <p>Il tutorial conta per la sessione. Esplora e Torneo hanno classifiche e record separati.</p></div>
+ </aside></div>
+ <footer><span>Risultati locali su questa postazione</span><span>Ripristino rapido · Alt + Maiusc + R</span></footer></main>`;
+  const el = (id: string) => document.getElementById(id)!;
+  const btn = (id: string) => el(id) as HTMLButtonElement;
+  const input = el('team-name') as HTMLInputElement;
+  function render() {
+    const s = readSharedSession(),
+      done = s?.state === 'completed';
+    el('heading').textContent = done
+      ? 'Sessione conclusa'
+      : s
+        ? 'Scegliete la prossima sfida'
+        : 'Dove arriverà la pallina?';
+    el('intro-copy').textContent = done
+      ? 'Il punteggio è definitivo. La postazione è pronta per una nuova squadra.'
+      : s
+        ? 'Potete tornare qui in qualsiasi momento per cambiare attività.'
+        : 'Una curva, un lancio e un percorso da inventare insieme.';
+    el('welcome').hidden = !!s;
+    el('session-panel').hidden = !s;
+    el('lobby-team').textContent = s?.teamName ?? '';
+    if (!s && hasSessionData()) {
+      el('team-error').textContent = 'Sessione illeggibile. Usa Ripristina per archiviarla.';
+    }
+    if (s) {
+      el('session-state').textContent = done ? 'SESSIONE CONCLUSA' : 'SQUADRA IN GIOCO';
+      el('session-total').textContent = s.total + ' / ' + visibleGames.length * 300;
+      el('session-save').textContent =
+        s.saveState === 'saved'
+          ? 'Salvata in ' + (practice ? 'results/practice/' : 'results/')
+          : 'Salvata nel browser · invio in attesa';
+      btn('finish-session').hidden = done;
+      btn('change-team').textContent = done ? 'Nuova squadra →' : 'Cambia squadra';
+      btn('change-team').classList.toggle('main-action', done);
+      el('breakdown').replaceChildren(
+        ...visibleGames.map((g) => {
+          const row = document.createElement('p'),
+            scores = s.games[g.id].levelScores;
+          row.textContent =
+            (g.image === 'marble' ? 'Tutorial' : 'Ruscello') +
+            ' · ' +
+            scores.map((v) => v ?? '—').join('   /   ');
+          return row;
+        }),
+      );
+    }
+    const cards = visibleGames.map((g) => {
+      const marble = g.image === 'marble',
+        p = s?.games[g.id],
+        completed = p?.status === 'completed';
+      const card = document.createElement('article');
+      card.className = 'game-card ' + g.image;
+      card.innerHTML =
+        illustration(marble) +
+        `<div class="card-copy"><div class="station-tag">${marble ? 'FUNZIONI E TRAIETTORIE' : 'FLUSSI E GEOMETRIA'}</div><h2>${g.title}</h2><p>${g.description}</p><div class="tags">${marble ? '<span>3 livelli guidati</span><span>30 sfide</span><span>Torneo</span>' : '<span>3 livelli</span><span>Simulazione</span>'}</div><div class="actions"></div></div>`;
+      const actions = card.querySelector('.actions')!;
+      if (done || (!marble && completed)) {
+        actions.textContent =
+          p?.status === 'not-started' ? 'Non giocato' : 'Risultato · ' + p!.total + ' / 300';
+      } else {
+        const link = (text: string, mode: string) => {
+          const button = document.createElement('button');
+          button.textContent = text;
+          if (!actions.childElementCount) button.className = 'main-action';
+          button.disabled = !s;
+          button.onclick = () => location.assign('?game=' + g.id + '&mode=' + mode);
+          actions.append(button);
+        };
+        link(
+          completed
+            ? 'Esplora le sfide →'
+            : p?.status === 'in-progress'
+              ? 'Riprendi gioco →'
+              : marble && s
+                ? 'Tutorial →'
+                : 'Apri gioco →',
+          completed ? 'explore' : 'classic',
+        );
+        if (marble && s) {
+          if (!completed) link('Esplora', 'explore');
+          link('Torneo', 'tournament');
+        }
+      }
+      return card;
+    });
+    el('game-cards').replaceChildren(...cards);
+  }
+  el('team-form').onsubmit = (e) => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name || [...name].length > 24) {
+      el('team-error').textContent = 'Inserisci un nome da 1 a 24 caratteri.';
+      return;
+    }
+    try {
+      beginTeam(name);
+      render();
+      root.querySelector<HTMLButtonElement>('.game-card button')?.focus();
+    } catch (err) {
+      el('team-error').textContent = (err as Error).message;
+    }
   };
-  const form=$<HTMLFormElement>('team-form');form.addEventListener('submit',e=>{e.preventDefault();const input=$<HTMLInputElement>('team-name'),name=input.value.trim();if(!name){$<HTMLElement>('team-error').textContent='Inserisci un nome da 1 a 24 caratteri.';return;}if([...name].length>24){$<HTMLElement>('team-error').textContent='Il nome può contenere al massimo 24 caratteri.';return;}session=newSharedSession(name);const ok=saveSharedSession(session);if(!ok)session.saveState='pending';render();$<HTMLElement>('session-save').textContent=ok?'Sessione avviata e salvata nel browser.':'Storage persistente non disponibile; la sessione non potrà sopravvivere a una chiusura del browser.';});
-  $<HTMLButtonElement>('change-team').addEventListener('click',()=>{if(session&&!window.confirm('Cambiare squadra? I risultati conclusi restano salvati su questo dispositivo.'))return;if(session){try{const history=JSON.parse(localStorage.getItem('ruscello:collection:history:v1')??'[]') as SharedSession[];history.push(session);localStorage.setItem('ruscello:collection:history:v1',JSON.stringify(history));localStorage.removeItem('ruscello:collection:v1');localStorage.removeItem('ruscello:team:active:v1');}catch{}try{sessionStorage.removeItem('ruscello:collection:v1');sessionStorage.removeItem('ruscello:team:active:v1');}catch{}}session=undefined;render();});
-  $<HTMLButtonElement>('finish-session').addEventListener('click',()=>{if(!session||session.state==='completed')return;if(!window.confirm('Concludere la sessione della squadra? I giochi non ancora provati resteranno indicati come tali.'))return;finalizeSharedSession(session);saveSharedSession(session);$<HTMLElement>('session-save').textContent='Sessione conclusa; invio del riepilogo a results/ in corso.';render();void persistSharedSession(session).then(ok=>{if(ok)$<HTMLElement>('session-save').textContent='Sessione salvata in results/ e conclusa.';});});
-  if(!session){const welcome=$<HTMLElement>('welcome');welcome.hidden=false;}render();
-  const retry=()=>{session=readSharedSession()??session;if(session?.saveState==='pending')void persistSharedSession(session).then(()=>render());};window.addEventListener('online',retry);window.setInterval(retry,5000);
+  btn('export-session').onclick = exportStation;
+  btn('change-team').onclick = () => show('change');
+  btn('finish-session').onclick = () =>
+    show('finish', () => {
+      const s = readSharedSession();
+      if (!s || s.state === 'completed') return;
+      finalizeSharedSession(s);
+      if (!saveSharedSession(s)) throw Error('Salvataggio non riuscito. Esporta la copia da Ripristina.');
+      render();
+      void persistSharedSession(s).then(render);
+    });
+  const retry = async () => {
+    const s = readSharedSession();
+    if (s?.saveState === 'pending' && (await persistSharedSession(s))) render();
+  };
+  window.addEventListener('online', retry);
+  window.setInterval(retry, 8000);
+  render();
 }

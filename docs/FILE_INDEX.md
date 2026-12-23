@@ -1,19 +1,6 @@
-# Indice dei file tracciati
+# Indice dei sorgenti
 
-## Raccolta e Marble Star Challenge
-
-- `apps/web/src/app/bootstrap.ts`, `catalog.ts`, `session.ts` — menu, registro
-  giochi e sessione condivisa.
-- `games/marble/core/` — fisica C++20 standalone e API C.
-- `games/marble/wasm/` — target ES module Wasm, separato da Ruscello.
-- `games/marble/web/` — livelli, parser/campionatore, regole, wrapper Wasm,
-  renderer e controlli specifici.
-- `games/marble/tests/` — verifiche numeriche e percorsi nativi.
-- `docs/game/marble-star-challenge.md` — modello, sintassi, soluzioni e limiti.
-- `tests/integration/marble-wasm.mjs`, `tests/e2e/marble.mjs` — confronto
-  core nativo/Wasm e partita browser.
-
-La [revisione delle dipendenze](architecture/dependency-review.md) descrive i percorsi attivi.
+Per le responsabilità dei moduli consulta [la struttura della raccolta](architecture/repository.md).
 
 ## .github
 
@@ -36,34 +23,14 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 
 ## apps
 
-- `apps/sim-cli/CMakeLists.txt`
-- `apps/sim-cli/main.cpp`
 - `apps/web/index.html`
 - `apps/web/public/icons/stream-192.png`
 - `apps/web/public/icons/stream-512.png`
 - `apps/web/public/manifest.webmanifest`
 - `apps/web/public/wasm/README.md`
 - `apps/web/service-worker.mjs`
-- `apps/web/src/app/main.ts`
-- `apps/web/src/audio/audio.ts`
-- `apps/web/src/game/campaign.ts`
-- `apps/web/src/game/ids.ts`
-- `apps/web/src/game/player.ts`
-- `apps/web/src/game/session.ts`
-- `apps/web/src/game/team-session.ts`
-- `apps/web/src/input/commands.ts`
-- `apps/web/src/persistence/preferences.ts`
-- `apps/web/src/persistence/results.ts`
-- `apps/web/src/persistence/team-store.ts`
-- `apps/web/src/platform/offline.ts`
-- `apps/web/src/rendering/artwork.ts`
-- `apps/web/src/rendering/liquid.ts`
-- `apps/web/src/rendering/renderer.ts`
-- `apps/web/src/simulation/client.ts`
-- `apps/web/src/simulation/physics.worker.ts`
-- `apps/web/src/simulation/protocol.ts`
-- `apps/web/src/ui/styles.css`
-- `apps/web/src/ui/view.ts`
+- `apps/web/src/app/bootstrap.ts`
+- `apps/web/src/app/collection.css`
 - `apps/web/vite.config.ts`
 
 ## assets
@@ -77,56 +44,9 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 
 - `benchmarks/README.md`
 
-## bindings
-
-- `bindings/c/CMakeLists.txt`
-- `bindings/c/include/ruscello_c.h`
-- `bindings/c/src/ruscello_c.cpp`
-- `bindings/tests/CMakeLists.txt`
-- `bindings/tests/test_c_api.c`
-- `bindings/typescript/engine.ts`
-- `bindings/typescript/wasm-types.ts`
-- `bindings/wasm/CMakeLists.txt`
-- `bindings/wasm/README.md`
-- `bindings/wasm/entry.cpp`
-
 ## cmake
 
 - `cmake/CompilerOptions.cmake`
-
-## content
-
-- `content/levels/01-first-stream.json`
-- `content/levels/02-stone-switchback.json`
-- `content/levels/03-sliding-screen.json`
-- `content/locales/it.json`
-- `content/materials/water.json`
-
-## core
-
-- `core/CMakeLists.txt`
-- `core/include/ruscello/config.hpp`
-- `core/include/ruscello/simulation.hpp`
-- `core/include/ruscello/types.hpp`
-- `core/src/boundaries/README.md`
-- `core/src/boundaries/moving_barrier.hpp`
-- `core/src/fluid/simulation.cpp`
-- `core/src/foundation/config.cpp`
-- `core/src/grid/README.md`
-- `core/src/grid/mac_grid.cpp`
-- `core/src/grid/mac_grid.hpp`
-- `core/src/linear/README.md`
-- `core/src/linear/pressure_solver.cpp`
-- `core/src/linear/pressure_solver.hpp`
-- `core/src/operators/README.md`
-- `core/src/operators/discrete_operators.cpp`
-- `core/src/operators/discrete_operators.hpp`
-- `core/src/particles/README.md`
-- `core/src/particles/particle_transfer.cpp`
-- `core/src/particles/particle_transfer.hpp`
-- `core/tests/CMakeLists.txt`
-- `core/tests/test_contract.cpp`
-- `core/tests/test_numerical.cpp`
 
 ## docs
 
@@ -147,6 +67,7 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 - `docs/development/school-demo.md`
 - `docs/education/reveal.md`
 - `docs/game/design.md`
+- `docs/game/marble-star-challenge.md`
 - `docs/mathematics/boundary_conditions.md`
 - `docs/mathematics/discretization.md`
 - `docs/mathematics/excavation.md`
@@ -159,34 +80,127 @@ La [revisione delle dipendenze](architecture/dependency-review.md) descrive i pe
 - `docs/mathematics/verification.md`
 - `docs/verification/strategy.md`
 
-## schemas
+## games/marble
 
-- `schemas/level.schema.json`
-- `schemas/session-result.schema.json`
+- `games/marble/CMakeLists.txt`
+- `games/marble/README.md`
+- `games/marble/core/CMakeLists.txt`
+- `games/marble/core/include/marble/marble.hpp`
+- `games/marble/core/include/marble/marble_c.h`
+- `games/marble/core/src/marble.cpp`
+- `games/marble/core/src/marble_c.cpp`
+- `games/marble/tests/CMakeLists.txt`
+- `games/marble/tests/marble-functions.test.mjs`
+- `games/marble/tests/test_marble.cpp`
+- `games/marble/wasm/CMakeLists.txt`
+- `games/marble/wasm/entry.cpp`
+- `games/marble/web/engine.ts`
+- `games/marble/web/functions.ts`
+- `games/marble/web/levels.ts`
+- `games/marble/web/main.ts`
+- `games/marble/web/marble.css`
+- `games/marble/web/rules.ts`
+
+## games/ruscello
+
+- `games/ruscello/CMakeLists.txt`
+- `games/ruscello/README.md`
+- `games/ruscello/bindings/c/CMakeLists.txt`
+- `games/ruscello/bindings/c/include/ruscello_c.h`
+- `games/ruscello/bindings/c/src/ruscello_c.cpp`
+- `games/ruscello/bindings/tests/CMakeLists.txt`
+- `games/ruscello/bindings/tests/test_c_api.c`
+- `games/ruscello/bindings/typescript/engine.ts`
+- `games/ruscello/bindings/typescript/wasm-types.ts`
+- `games/ruscello/bindings/wasm/CMakeLists.txt`
+- `games/ruscello/bindings/wasm/README.md`
+- `games/ruscello/bindings/wasm/entry.cpp`
+- `games/ruscello/content/levels/01-first-stream.json`
+- `games/ruscello/content/levels/02-stone-switchback.json`
+- `games/ruscello/content/levels/03-sliding-screen.json`
+- `games/ruscello/content/locales/it.json`
+- `games/ruscello/content/materials/water.json`
+- `games/ruscello/core/CMakeLists.txt`
+- `games/ruscello/core/include/ruscello/config.hpp`
+- `games/ruscello/core/include/ruscello/simulation.hpp`
+- `games/ruscello/core/include/ruscello/types.hpp`
+- `games/ruscello/core/src/boundaries/README.md`
+- `games/ruscello/core/src/boundaries/moving_barrier.hpp`
+- `games/ruscello/core/src/fluid/simulation.cpp`
+- `games/ruscello/core/src/foundation/config.cpp`
+- `games/ruscello/core/src/grid/README.md`
+- `games/ruscello/core/src/grid/mac_grid.cpp`
+- `games/ruscello/core/src/grid/mac_grid.hpp`
+- `games/ruscello/core/src/linear/README.md`
+- `games/ruscello/core/src/linear/pressure_solver.cpp`
+- `games/ruscello/core/src/linear/pressure_solver.hpp`
+- `games/ruscello/core/src/operators/README.md`
+- `games/ruscello/core/src/operators/discrete_operators.cpp`
+- `games/ruscello/core/src/operators/discrete_operators.hpp`
+- `games/ruscello/core/src/particles/README.md`
+- `games/ruscello/core/src/particles/particle_transfer.cpp`
+- `games/ruscello/core/src/particles/particle_transfer.hpp`
+- `games/ruscello/core/tests/CMakeLists.txt`
+- `games/ruscello/core/tests/test_contract.cpp`
+- `games/ruscello/core/tests/test_numerical.cpp`
+- `games/ruscello/schemas/level.schema.json`
+- `games/ruscello/schemas/session-result.schema.json`
+- `games/ruscello/sim-cli/CMakeLists.txt`
+- `games/ruscello/sim-cli/main.cpp`
+- `games/ruscello/tests/local-results.test.mjs`
+- `games/ruscello/tests/scaffold.test.mjs`
+- `games/ruscello/tests/team-session.test.mjs`
+- `games/ruscello/tests/team-store.test.mjs`
+- `games/ruscello/web/audio/audio.ts`
+- `games/ruscello/web/game/campaign.ts`
+- `games/ruscello/web/game/ids.ts`
+- `games/ruscello/web/game/player.ts`
+- `games/ruscello/web/game/session.ts`
+- `games/ruscello/web/game/team-session.ts`
+- `games/ruscello/web/input/commands.ts`
+- `games/ruscello/web/main.ts`
+- `games/ruscello/web/persistence/preferences.ts`
+- `games/ruscello/web/persistence/results.ts`
+- `games/ruscello/web/persistence/team-store.ts`
+- `games/ruscello/web/rendering/artwork.ts`
+- `games/ruscello/web/rendering/liquid.ts`
+- `games/ruscello/web/rendering/renderer.ts`
+- `games/ruscello/web/simulation/client.ts`
+- `games/ruscello/web/simulation/physics.worker.ts`
+- `games/ruscello/web/simulation/protocol.ts`
+- `games/ruscello/web/ui/styles.css`
+- `games/ruscello/web/ui/view.ts`
+
+## shared
+
+- `shared/catalog.ts`
+- `shared/offline.ts`
+- `shared/session.ts`
 
 ## tests
 
-- `tests/contracts/local-results.test.mjs`
+- `tests/contracts/collection-session.test.mjs`
+- `tests/contracts/module-boundaries.test.mjs`
 - `tests/contracts/offline.test.mjs`
 - `tests/contracts/results-service.test.mjs`
-- `tests/contracts/scaffold.test.mjs`
 - `tests/contracts/source-package.test.mjs`
-- `tests/contracts/team-session.test.mjs`
-- `tests/contracts/team-store.test.mjs`
 - `tests/e2e/README.md`
 - `tests/e2e/browser.mjs`
+- `tests/e2e/marble.mjs`
 - `tests/e2e/production.mjs`
 - `tests/fixtures/README.md`
+- `tests/fixtures/session-v1.json`
 - `tests/fixtures/vertical-routes.mjs`
-- `tests/fixtures/session-v1.json` (synthetic only)
 - `tests/integration/README.md`
 - `tests/integration/level.mjs`
+- `tests/integration/marble-wasm.mjs`
 
 ## tools
 
+- `tools/build/copy_marble_wasm.py`
 - `tools/build/copy_wasm.py`
 - `tools/build/game.mjs`
-- `tools/results/service.mjs`
 - `tools/content/validate_content.py`
 - `tools/package_source.py`
 - `tools/requirements.txt`
+- `tools/results/service.mjs`

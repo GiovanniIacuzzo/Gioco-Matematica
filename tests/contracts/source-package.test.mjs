@@ -14,10 +14,12 @@ test('source archive keeps build tools and excludes generated wasm and builds', 
     const listing = execFileSync('python3', ['-c',
       'import sys, zipfile; print("\\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))', archive],
       {encoding: 'utf8'}).trim().split('\n');
+    assert.ok(listing.includes("Gioco-Matematica/tools/results/service.mjs"));
+    assert.ok(!listing.some(path => path.startsWith("Gioco-Matematica/results/")));
     for (const file of ['copy_wasm.py', 'copy_marble_wasm.py', 'game.mjs'])
-      assert.ok(listing.includes(`ruscello/tools/build/${file}`), file);
-    assert.ok(!listing.some(path => /^ruscello\/(?:build|node_modules)\//.test(path)));
-    assert.ok(!listing.some(path => /^ruscello\/apps\/web\/public\/wasm\/ruscello\./.test(path)));
+      assert.ok(listing.includes(`Gioco-Matematica/tools/build/${file}`), file);
+    assert.ok(!listing.some(path => /^Gioco-Matematica\/(?:build|node_modules)\//.test(path)));
+    assert.ok(!listing.some(path => /^Gioco-Matematica\/apps\/web\/public\/wasm\/ruscello\./.test(path)));
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }
@@ -27,7 +29,7 @@ test('Wasm copy validates the pair before changing the destination', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ruscello-copy-'));
   try {
     const tools = join(dir, 'tools/build');
-    const source = join(dir, 'build/wasm/bindings/wasm');
+    const source = join(dir, 'build/wasm/games/ruscello/bindings/wasm');
     const destination = join(dir, 'apps/web/public/wasm');
     mkdirSync(tools, {recursive: true});
     mkdirSync(source, {recursive: true});

@@ -1,5 +1,28 @@
 # Giochi di squadra
 
+## Avvio rapido di Marble Star Challenge
+
+Da una cartella estratta, con nvm, Python 3, CMake ≥ 3.24 ed Emscripten 4.0.10 già installati, apri il terminale nella directory che contiene `package.json`.
+
+```sh
+source "$HOME/emsdk/emsdk_env.sh"
+nvm install
+nvm use
+npm ci
+npm run dev:marble
+```
+
+Apri http://127.0.0.1:5173/ e crea una squadra. Il menu presenta solo Marble. La sessione di prova usa una chiave separata nel browser e salva i JSON in `results/practice/` salvo configurazione esplicita di `RUSCELLO_RESULTS_DIR`. Per cambiare modalità ferma il server con Ctrl+C e avvia `npm run dev:game` per entrambi i giochi.
+
+## Dove lavorare
+
+- [Marble](games/marble/README.md) contiene il gioco, il motore e i test specifici.
+- [Ruscello](games/ruscello/README.md) mantiene simulazione, livelli e interfaccia.
+- [Avvio web](apps/web/src/app/bootstrap.ts) gestisce menu e caricamento.
+- [Struttura](docs/architecture/repository.md) descrive i servizi condivisi.
+
+## Raccolta completa
+
 Raccolta locale con sessione condivisa e due minigiochi: **Ruscello** e
 **Marble Star Challenge**. Inserisci il nome della squadra nel menu iniziale,
 scegli un gioco e torna al menu per proseguire con l'altro. Una sessione vale
@@ -40,7 +63,7 @@ Installa CMake ≥ 3.24 e un compilatore C++20. Dalla radice:
 cmake --preset native-release
 cmake --build --preset native-release
 ctest --preset native-release
-./build/native-release/apps/sim-cli/ruscello-sim --status
+./build/native-release/games/ruscello/sim-cli/ruscello-sim --status
 node --experimental-strip-types tests/integration/level.mjs
 ./build/native-release/games/marble/tests/marble-numerical-tests
 ```
@@ -97,7 +120,7 @@ versioni si attivano quando le schede della vecchia versione vengono chiuse.
 I JSON sono scritti in `<radice-progetto>/results/`; senza servizio il gioco
 conserva una coda locale e mostra che il salvataggio è in attesa.
 Vedere [Dimostrazione in classe](docs/education/reveal.md).
-Per la parità numerica e il collaudo con Chrome vedere [WebAssembly](bindings/wasm/README.md).
+Per la parità numerica e il collaudo con Chrome vedere [WebAssembly](games/ruscello/bindings/wasm/README.md).
 
 ## Documentazione
 

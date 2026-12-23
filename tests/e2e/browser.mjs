@@ -109,14 +109,14 @@ try {
     assert.equal(await evaluate(`document.elementFromPoint(${first.x}, ${first.y})?.tagName`), 'CANVAS');
     await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...at(path[0])});
     for (const waypoint of path.slice(1, -1)) {
-      await send('Input.dispatchMouseEvent', {type: 'mouseMoved', buttons: 1, ...at(waypoint)});
+      await send('Input.dispatchMouseEvent', {type: 'mouseMoved', button: 'left', buttons: 1, ...at(waypoint)});
       // Each sparse waypoint represents a browser input sample on a separate frame.
       await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
     }
     if (hold) {
       const [x,y] = path.at(-1);
       for (let i=0; i<75; i++) {
-        await send('Input.dispatchMouseEvent', {type:'mouseMoved',buttons:1,...at([x + (i%2)*.24,y])});
+        await send('Input.dispatchMouseEvent', {type:'mouseMoved',button:'left',buttons:1,...at([x + (i%2)*.24,y])});
         await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
       }
     }
@@ -189,7 +189,7 @@ try {
       await send('Page.reload');
       await waitFor(`performance.timeOrigin !== ${oldDocument} && document.querySelector('.game-card')`);
       assert.equal(await evaluate("JSON.parse(localStorage.getItem('ruscello:collection:v1')).games.ruscello.total"),300);
-      assert.equal(await evaluate("document.querySelector('#session-total').textContent"),'Totale selezionato · 300 / 600');
+      assert.equal(await evaluate("document.querySelector('#session-total').textContent"),'300 / 600');
       assert.ok(await evaluate('Boolean(navigator.serviceWorker.controller)'));
       assert.equal(await evaluate(resultsCount), 4);
       assert.equal(await evaluate("document.querySelector('#lobby-team').textContent"), 'Élo <b>');
