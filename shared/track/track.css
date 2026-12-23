@@ -1,0 +1,493 @@
+body.marble-page {
+  margin: 0;
+  background: #f2f5fb;
+  color: #182b4f;
+  font:
+    14px/1.45 system-ui,
+    Arial,
+    sans-serif;
+}
+.marble-app {
+  --ink: #172a51;
+  --blue: #354fce;
+  --line: #dce4ef;
+  max-width: 1290px;
+  margin: auto;
+  padding: 0 28px 30px;
+}
+.marble-app [hidden] {
+  display: none !important;
+}
+.marble-app :is(h1, h2, h3, p, ol) {
+  margin: 0;
+}
+.marble-app :is(header, .row, .brand, .navrow, .levelhead, .legend, .meter, nav) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.marble-app header {
+  min-height: 82px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.marble-app .brand {
+  margin-right: auto;
+  justify-content: start;
+  font-size: 19px;
+  letter-spacing: -0.7px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.marble-app small {
+  display: block;
+  color: #556684;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 550;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.marble-app button,
+.marble-app input,
+.marble-app select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  border: 1px solid #d5deed;
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: white;
+}
+.marble-app button {
+  font-weight: 680;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+  font-size: 13px;
+}
+.marble-app button:enabled:hover {
+  background: #e2e8ff;
+  color: #203782;
+  transform: translateY(-1px);
+}
+.marble-app button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.marble-app :focus-visible {
+  outline: 3px solid #7fa8f8;
+  outline-offset: 2px;
+}
+.marble-app nav {
+  gap: 3px;
+  background: #e4eaf5;
+  padding: 4px;
+  border-radius: 13px;
+}
+.marble-app nav button {
+  border: 0;
+  background: transparent;
+  color: #4f6181;
+}
+.marble-app nav .active {
+  background: #fff;
+  box-shadow: 0 2px 6px #19396414;
+  color: #3046ae;
+}
+.marble-app .stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(345px, 405px);
+  gap: 28px;
+  align-items: start;
+}
+.marble-app .workspace {
+  min-width: 0;
+  width: min(100%, max(465px, calc(100svh - 260px)));
+  justify-self: center;
+  position: sticky;
+  top: 10px;
+}
+.marble-app #group,
+.marble-app h3 {
+  font-size: 11px;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+  color: #435cd2;
+}
+.marble-app h1 {
+  font-size: clamp(23px, 2.4vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -1px;
+}
+.marble-app h2 {
+  font-size: 18px;
+  line-height: 1.24;
+  letter-spacing: -0.5px;
+}
+.marble-app .navrow {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.marble-app .navrow button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 6px 12px;
+}
+.marble-app p,
+.marble-app .legend {
+  color: #4b5e7c;
+  font-size: 13px;
+}
+.marble-app #level-subtitle {
+  margin: 7px 0 13px;
+  font-size: 14px;
+}
+.marble-app .plot {
+  position: relative;
+  background: white;
+  box-shadow: 0 7px 24px #2943690a;
+  border-radius: 14px;
+}
+.marble-app canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 13px;
+  background: white;
+  cursor: crosshair;
+  outline: 1px solid #dbe3ef;
+}
+.marble-app #coords {
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  font:
+    12px ui-monospace,
+    monospace;
+  color: #415478;
+  background: #edf2fbd9;
+  border-radius: 6px;
+  padding: 5px 8px;
+  pointer-events: none;
+}
+.marble-app .legend {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.marble-app .legend label {
+  white-space: nowrap;
+}
+.marble-app aside,
+.marble-app .editor,
+.marble-app .launchpad,
+.marble-app #marble-math {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+}
+.marble-app aside > * {
+  min-width: 0;
+}
+.marble-app .meter {
+  border-radius: 16px;
+  background: linear-gradient(115deg, #182851, #294a98);
+  padding: 16px 19px;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.marble-app #progress {
+  color: #c6d9fd;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.marble-app #timer {
+  font-size: 19px;
+  color: #ffda80;
+}
+.marble-app .editor,
+.marble-app .launchpad,
+.marble-app #marble-math {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 17px;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px #263b6106;
+}
+.marble-app #marble-math {
+  background: #effbf7;
+  border-color: #94daca;
+}
+.marble-app #marble-math summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.marble-app label {
+  font-size: 12px;
+  font-weight: 650;
+}
+.marble-app select,
+.marble-app label > input:not([type='checkbox']) {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.marble-app .formula {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eff3ff;
+  color: #2e46ac;
+  font:
+    600 16px ui-monospace,
+    monospace;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+.marble-app .formula input {
+  flex: 1;
+  border: 0;
+  margin: 0 !important;
+}
+.marble-app .formula input:disabled {
+  background: transparent;
+  opacity: 1;
+  -webkit-text-fill-color: #233996;
+}
+.marble-app #sliders {
+  display: grid;
+  gap: 6px;
+}
+.marble-app #sliders > div {
+  display: grid;
+  grid-template-columns: 104px 1fr 73px;
+  gap: 7px;
+  align-items: center;
+}
+.marble-app #sliders input {
+  width: 100%;
+  margin: 0;
+  padding: 6px;
+}
+.marble-app input[type='range'] {
+  accent-color: #4056d6;
+  padding: 0 !important;
+}
+.marble-app .bounds > * {
+  flex: 1;
+}
+.marble-app .primary,
+.marble-app .secondary {
+  flex: 1;
+  background: #374fc9;
+  color: white;
+  border: 0;
+  padding: 11px;
+  font-size: 14px;
+}
+.marble-app .secondary {
+  background: #e6ecff;
+  color: #263faf;
+}
+.marble-app #launch {
+  background: #146854;
+  color: #fff;
+}
+.marble-app #launch:hover {
+  background: #0d5343;
+}
+.marble-app #hint,
+.marble-app #undo,
+.marble-app li button {
+  font-size: 12px;
+  padding: 5px 9px;
+}
+.marble-app #formula-status,
+.marble-app #curve-count {
+  font-size: 12px;
+}
+.marble-app #tip {
+  background: #fff4d7;
+  padding: 10px;
+  border-radius: 9px;
+  color: #634312;
+}
+.marble-app #curve-list {
+  display: grid;
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+}
+.marble-app #curve-list:empty {
+  display: none;
+}
+.marble-app li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.marble-app li span {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.marble-app dialog {
+  border: 0;
+  border-radius: 20px;
+  padding: 24px;
+  width: min(640px, 95vw);
+  max-height: 88svh;
+  color: var(--ink);
+  box-shadow: 0 24px 90px #0f244438;
+}
+.marble-app dialog::backdrop {
+  background: #0d204f8c;
+  backdrop-filter: blur(4px);
+}
+.marble-app #panel-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.marble-app .tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.marble-app .tiles button {
+  padding: 9px 3px;
+  background: #f3f6fc;
+}
+.marble-app .tiles .done {
+  background: #dff7ef;
+  color: #116552;
+}
+.marble-app .tiles .current {
+  outline: 2px solid #4964dc;
+}
+.marble-app #panel-body .rank {
+  padding: 8px;
+  background: #eff3ff;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .marble-app {
+    padding: 0 14px 28px;
+  }
+  .marble-app .stage {
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+  .marble-app .editor {
+    padding: 12px;
+  }
+  .marble-app #sliders > div {
+    grid-template-columns: 90px 1fr 66px;
+  }
+  .marble-app .brand {
+    font-size: 16px;
+  }
+}
+@media (max-width: 740px) {
+  .marble-app header {
+    flex-wrap: wrap;
+    padding: 10px 0;
+    margin-bottom: 12px;
+  }
+  .marble-app nav {
+    order: 4;
+    width: 100%;
+  }
+  .marble-app nav button {
+    flex: 1;
+    padding: 8px 2px;
+  }
+  .marble-app .stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .marble-app .workspace {
+    position: static;
+    width: min(100%, 58svh);
+    margin: auto;
+  }
+  .marble-app aside {
+    width: 100%;
+  }
+  .marble-app .legend {
+    font-size: 11px;
+  }
+  .marble-app .brand svg {
+    display: none;
+  }
+  .marble-app .brand {
+    max-width: 55%;
+  }
+  .marble-app .navrow {
+    gap: 5px;
+  }
+  .marble-app .tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .marble-app dialog {
+    padding: 16px;
+  }
+  .marble-app #coords {
+    font-size: 10px;
+  }
+  .marble-app input[type='number'] {
+    font-size: 16px;
+  }
+}
+
+.marble-app dialog > .row {
+  position: sticky;
+  top: -24px;
+  z-index: 2;
+  background: white;
+  padding: 8px 0;
+}
+.marble-app .support {
+  display: flex;
+  gap: 6px;
+}
+@media (max-width: 1010px) {
+  .marble-app .support span {
+    display: none;
+  }
+  .marble-app .support button[data-recover] {
+    font-size: 18px;
+    line-height: 1;
+  }
+}
+@media (max-width: 850px) {
+  .marble-app header {
+    flex-wrap: wrap;
+    padding: 9px 0;
+  }
+  .marble-app nav {
+    order: 4;
+    width: 100%;
+  }
+  .marble-app nav button {
+    flex: 1;
+  }
+}
+@media (max-width: 420px) {
+  .marble-app header {
+    gap: 5px;
+  }
+  .marble-app .brand {
+    max-width: 46%;
+    font-size: 14px;
+  }
+  .marble-app .support button {
+    padding: 8px;
+  }
+  .marble-app .brand small {
+    overflow-wrap: anywhere;
+  }
+}

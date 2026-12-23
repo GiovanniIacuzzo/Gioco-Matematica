@@ -1,4 +1,5 @@
-export function illustration(marble: boolean) {
+export function illustration(marble: boolean,curve=false):string {
+ if(curve)return illustration(true).replaceAll('night','curveNight').replaceAll('ball','curveBall').replaceAll('grid-true','grid-curve').replace('#364dc1','#196d83').replace('#7de8d1','#ffaf49').replace('</svg>','<g fill="#3983e8" stroke="#fff" stroke-width="4"><circle cx="60" cy="65" r="10"/><circle cx="245" cy="172" r="10"/><circle cx="401" cy="150" r="10"/><circle cx="543" cy="60" r="10"/></g></svg>');
   const stars = [
     [168, 126],
     [343, 162],

@@ -5,7 +5,7 @@ import test from 'node:test';
 import ts from 'typescript';
 
 test('game imports stay within their own module or shared services', () => {
-  for (const game of ['marble','ruscello']) {
+  for (const game of ['marble','ruscello','interpolation']) {
     const root = resolve('games', game);
     const allowed = [root, resolve('shared')];
     for (const name of readdirSync(root, {recursive:true})) {

@@ -1,0 +1,75 @@
+.marble-app #marble-board {
+  touch-action: none;
+}
+.marble-app #coords {
+  pointer-events: none;
+}
+.marble-app .stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #eff3ff;
+  border-radius: 10px;
+  padding: 8px 0;
+  text-align: center;
+  color: #43547a;
+  font-size: 12px;
+}
+.marble-app .stats b {
+  display: block;
+  color: #3046ae;
+  font-size: 18px;
+}
+.marble-app #node-form,
+.marble-app #distribution .row {
+  align-items: flex-end;
+  gap: 6px;
+}
+.marble-app #node-form label,
+.marble-app #distribution label {
+  min-width: 0;
+  flex: 1;
+}
+.marble-app #node-form input,
+.marble-app #distribution input {
+  min-width: 0;
+  padding-inline: 6px;
+}
+.marble-app .node-info {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.marble-app .node-info summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.marble-app #warning {
+  color: #ae2343;
+}
+.marble-app #error {
+  font-size: 12px;
+  color: #425795;
+}
+.marble-app #marble-status {
+  white-space: pre-line;
+}
+.marble-app #panel-body .rank {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.marble-app .tiles button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.marble-app #race-form {
+  display: grid;
+  gap: 12px;
+}
+@media (max-width: 440px) {
+  .marble-app #node-form,
+  .marble-app #distribution .row {
+    flex-wrap: wrap;
+  }
+  .marble-app #node-form label {
+    flex-basis: 40%;
+  }
+}

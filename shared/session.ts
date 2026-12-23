@@ -33,7 +33,7 @@ export interface SharedSession {
   revision: number;
   games: Record<CatalogGameId, Participation>;
   total: number;
-  maximum: 600;
+  maximum: 600 | 900;
   saveState: 'pending' | 'saved';
 }
 const KEY = import.meta.env?.VITE_MARBLE_ONLY === '1' ? 'marble:practice:v1' : 'ruscello:collection:v1';
@@ -60,11 +60,12 @@ export function newSharedSession(teamName: string, id = crypto.randomUUID()): Sh
     finalizedAt: null,
     revision: 1,
     games: {
+      'curve-architect': make('1.0.0', 'nodes-v1', ['1.0.0', '1.0.0', '1.0.0']),
       ruscello: make('0.4.0', 'peak-retention-v1', ['1.2.0', '1.2.0', '1.2.0']),
       'marble-star-challenge': make('1.0.0', 'stars-proportional-v1', ['1.0.0', '1.0.0', '1.0.0']),
     },
     total: 0,
-    maximum: 600,
+    maximum: 900,
     saveState: 'pending',
   };
 }
@@ -82,13 +83,20 @@ export function readSharedSession(): SharedSession | undefined {
       [...x.teamName].length > 24 ||
       !['active', 'completed'].includes(x.state) ||
       !Number.isInteger(x.revision) ||
-      x.maximum !== 600 ||
+      x.maximum !== (x.games?.['curve-architect'] ? 900 : 600) ||
       !Number.isInteger(x.total) ||
       !x.games
     )
       return undefined;
+    if (x.maximum === 600 && x.state === 'active') {
+      x.games['curve-architect'] = newSharedSession(x.teamName,x.sessionId).games['curve-architect'];
+      x.maximum = 900;
+      x.revision++;
+      x.saveState = 'pending';
+    }
     let total = 0;
-    for (const id of ['ruscello', 'marble-star-challenge'] as const) {
+    for (const {id} of gameCatalog) {
+      if (x.maximum===600 && id==='curve-architect') continue;
       const g = x.games[id];
       if (
         !g ||
@@ -210,7 +218,7 @@ export function backupData() {
       if (
         k === KEY ||
         k.startsWith(archivePrefix) ||
-        k === 'marble:arena:2' ||
+        k === 'marble:arena:2' || k === 'curve-architect-v1-app' ||
         k === 'ruscello:collection:history:v1'
       )
         data[k] = store.getItem(k)!;
@@ -260,7 +268,7 @@ export function finalizeSharedSession(s: SharedSession) {
   return true;
 }
 export function scoreSummary(s: SharedSession) {
-  return gameCatalog.map((game) => ({ game, participation: s.games[game.id] }));
+  return gameCatalog.filter(game=>s.games[game.id]).map((game) => ({ game, participation: s.games[game.id] }));
 }
 async function send(s: SharedSession) {
   const revision = s.revision;

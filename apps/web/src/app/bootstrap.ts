@@ -15,6 +15,7 @@ import { illustration } from './illustration';
 const root = document.querySelector<HTMLElement>('#app')!;
 const show = installRecovery();
 const loaders = {
+  'curve-architect': () => import('../../../../games/interpolation/web/main'),
   'marble-star-challenge': () => import('../../../../games/marble/web/main'),
   ruscello: () => import('../../../../games/ruscello/web/main'),
 } satisfies Record<CatalogGameId, () => Promise<unknown>>;
@@ -29,7 +30,7 @@ if (params.has('ripristino')) {
 } else if (
   selected &&
   current?.state === 'active' &&
-  (selected.image === 'marble' || current.games[selected.id].status !== 'completed')
+  (selected.image !== 'stream' || current.games[selected.id].status !== 'completed')
 ) {
   void loaders[selected.id]().catch(() => {
     showLobby();
@@ -57,7 +58,7 @@ function showLobby() {
  <button id="change-team">Cambia squadra</button>
  <button id="finish-session">Concludi sessione</button>
  <button id="export-session">Esporta copia locale</button></section>
- <div class="helpbox"><h3>Come si gioca</h3><p>Disegnate una curva e confermatela. Lanciate la pallina, osservate la scia e correggete il percorso.</p>
+ <div class="helpbox"><h3>Come si gioca</h3><p>Scegliete il gioco e costruite la pista con funzioni o punti. Lanciate la pallina, osservate la scia e correggete il percorso.</p>
  <p>Il tutorial conta per la sessione. Esplora e Torneo hanno classifiche e record separati.</p></div>
  </aside></div>
  <footer><span>Risultati locali su questa postazione</span><span>Ripristino rapido · Alt + Maiusc + R</span></footer></main>`;
@@ -85,7 +86,7 @@ function showLobby() {
     }
     if (s) {
       el('session-state').textContent = done ? 'SESSIONE CONCLUSA' : 'SQUADRA IN GIOCO';
-      el('session-total').textContent = s.total + ' / ' + visibleGames.length * 300;
+      el('session-total').textContent = s.total + ' / ' + (practice ? 300 : s.maximum);
       el('session-save').textContent =
         s.saveState === 'saved'
           ? 'Salvata in ' + (practice ? 'results/practice/' : 'results/')
@@ -94,11 +95,11 @@ function showLobby() {
       btn('change-team').textContent = done ? 'Nuova squadra →' : 'Cambia squadra';
       btn('change-team').classList.toggle('main-action', done);
       el('breakdown').replaceChildren(
-        ...visibleGames.map((g) => {
+        ...visibleGames.filter(g=>s.games[g.id]).map((g) => {
           const row = document.createElement('p'),
             scores = s.games[g.id].levelScores;
           row.textContent =
-            (g.image === 'marble' ? 'Tutorial' : 'Ruscello') +
+            (g.image === 'marble' ? 'Marble' : g.image==='curve' ? 'Curve Architect' : 'Ruscello') +
             ' · ' +
             scores.map((v) => v ?? '—').join('   /   ');
           return row;
@@ -106,18 +107,18 @@ function showLobby() {
       );
     }
     const cards = visibleGames.map((g) => {
-      const marble = g.image === 'marble',
+      const marble = g.image !== 'stream',
         p = s?.games[g.id],
         completed = p?.status === 'completed';
       const card = document.createElement('article');
       card.className = 'game-card ' + g.image;
       card.innerHTML =
-        illustration(marble) +
-        `<div class="card-copy"><div class="station-tag">${marble ? 'FUNZIONI E TRAIETTORIE' : 'FLUSSI E GEOMETRIA'}</div><h2>${g.title}</h2><p>${g.description}</p><div class="tags">${marble ? '<span>3 livelli guidati</span><span>30 sfide</span><span>Torneo</span>' : '<span>3 livelli</span><span>Simulazione</span>'}</div><div class="actions"></div></div>`;
+        illustration(marble,g.image==='curve') +
+        `<div class="card-copy"><div class="station-tag">${g.image==='curve'?'INTERPOLAZIONE E OTTIMIZZAZIONE':marble ? 'FUNZIONI E TRAIETTORIE' : 'FLUSSI E GEOMETRIA'}</div><h2>${g.title}</h2><p>${g.description}</p><div class="tags">${marble ? '<span>3 livelli guidati</span><span>30 sfide</span><span>Torneo</span>' : '<span>3 livelli</span><span>Simulazione</span>'}</div><div class="actions"></div></div>`;
       const actions = card.querySelector('.actions')!;
       if (done || (!marble && completed)) {
         actions.textContent =
-          p?.status === 'not-started' ? 'Non giocato' : 'Risultato · ' + p!.total + ' / 300';
+          !p || p.status === 'not-started' ? 'Non giocato' : 'Risultato · ' + p.total + ' / 300';
       } else {
         const link = (text: string, mode: string) => {
           const button = document.createElement('button');

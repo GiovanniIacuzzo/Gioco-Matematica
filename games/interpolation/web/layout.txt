@@ -1,0 +1,7 @@
+<label>Interpolazione<select id="method" aria-label="Interpolazione"></select></label>
+<div id="distribution"><div class="row"><label>Nodi totali <input id="count" type="number" min="2" value="7"></label><button id="even">Uniformi</button><button id="cheb">Chebyshev</button></div><div id="error"></div></div>
+<div class="stats"><div>Liberi<b id="used"></b></div><div>Obiettivo<b id="par"></b></div><div id="degree"></div><div>Max<b id="potential"></b></div></div>
+<div class="row"><button id="undo">↶ Annulla</button><button id="del">Elimina</button><button id="clear">Da capo</button></div>
+<form id="node-form" class="row"><label>x <input type="number" step="any" min="0" max="10" id="x" required></label><label>y <input type="number" step="any" min="0" max="10" id="y" required></label><button id="put" class="secondary">Aggiungi</button><button type="button" id="plus" title="Nuovo punto" aria-label="Nuovo punto">+</button></form>
+<details class="node-info"><summary>Formula e coordinate</summary><p id="formula"></p><p id="points"></p><p id="runge"></p></details>
+<p id="warning" role="alert" hidden></p><input type="file" id="file" accept=".json" hidden>
