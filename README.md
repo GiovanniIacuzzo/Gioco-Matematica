@@ -12,7 +12,7 @@ npm ci
 npm run dev:game
 ```
 
-Apri [la postazione](http://127.0.0.1:5173/) in una sola scheda. Scegli un nome di fantasia, guarda le tre anteprime e apri un tutorial. Se esiste già una sessione, la pagina mostra direttamente i progressi o il risultato. **Come si gioca** riapre le anteprime.
+Apri [la postazione](http://127.0.0.1:5173/) in una sola scheda. Scegli un nome di fantasia, guarda le tre anteprime e scegli il torneo o l’allenamento. Se esiste già una sessione, la pagina mostra direttamente i progressi o il risultato. **Come si gioca** riapre le anteprime.
 
 Dopo la prima installazione bastano l’attivazione di Emscripten, `nvm use 24.22.3` e `npm run dev:game`. Per provare il solo Marble usa `npm run dev:marble`, con memoria separata e risultati in `results/practice/`.
 
@@ -24,39 +24,44 @@ Dopo la prima installazione bastano l’attivazione di Emscripten, `nvm use 24.2
 - [Avvio web](apps/web/src/app/bootstrap.ts) gestisce menu e caricamento.
 - [Struttura](docs/architecture/repository.md) descrive i servizi condivisi.
 
-## Punteggio e chiusura
+## Torneo ufficiale
 
-Marble Star Challenge, Curve Architect e Hydro Challenge hanno tre prove di tutorial ciascuno. Ogni prova vale da 0 a 100. Vale il miglior tentativo concluso prima della chiusura del tutorial, che avviene quando tutte e tre le prove hanno un risultato. Uno zero è una prova svolta. Un trattino indica una prova mancante. Esplora e Torneo restano separati.
+Dal menu iniziale apri **Imposta codice e durata del torneo**. Scegli un codice e 6, 12 o 18 minuti per gioco. La durata predefinita è 12 minuti, quindi una sessione completa può richiedere 36 minuti oltre alle pause fra i giochi. Usa lo stesso codice e la stessa durata per tutte le squadre che vuoi confrontare. Cambia codice per variare le prove.
 
-Il voto è la somma dei nove punteggi divisa per nove, arrotondata a un decimale solo alla fine. Per esempio, 720 punti complessivi danno 80/100. Ogni gioco pesa un terzo. Alla nona prova la sessione si chiude automaticamente. **Concludi sessione** e **Cambia squadra** chiudono anche le sessioni incomplete, marcate come parziali, contando le prove mancanti come zero. Per fare una pausa basta tornare al menu o ricaricare.
+Tutorial ed Esplora sono allenamenti. I loro dati locali non entrano nel voto o nel file ufficiale. Una squadra può disputare una gara per ciascun gioco, in qualunque ordine. Il timer parte alla conferma nel minigioco. La gara comprende tre prove scelte fra i capitoli 2, 4 e 6 delle sfide. Puoi cambiare prova e riprovare finché resta tempo. Vale il miglior risultato concluso entro il limite.
+
+Il tempo continua tornando al menu, ricaricando o chiudendo la pagina. Alla riapertura una gara scaduta viene consegnata. Per consegnare prima usa il pulsante in fondo ai comandi di gioco. Le prove mancanti valgono zero. Le consegne sono definitive. **Concludi sessione** e **Cambia squadra** chiudono anche la gara in corso.
+
+Il risultato di ogni minigioco è la media delle sue tre prove. Il voto finale è la somma dei nove punteggi divisa per nove e arrotondata a un decimale. La terza consegna chiude la sessione. Le prove mancanti si distinguono da uno zero effettivo nel JSON e nel riepilogo. La modalità di sviluppo del solo Marble considera tre prove.
 
 ## Salvataggio e recupero
 
-- Ogni tentativo registrato viene salvato nel browser. Riapri lo stesso indirizzo nello stesso profilo per riprendere. Un lancio ancora in corso e le modifiche alla pista non confermate possono andare persi.
-- **Salvato su questo computer** indica la conferma del servizio Node. Il file è in `results/<sessionId>.json` e la revisione precedente è in `results/.previous/`. La variabile `RUSCELLO_RESULTS_DIR` può cambiare la destinazione. Il campo `result.score100` contiene il voto. I campi `total` e `maximum` conservano i punti grezzi. Le vecchie sessioni chiuse da sei prove mantengono il proprio denominatore.
-- Se vedi **Invio in attesa**, lascia aperta la pagina. Il menu riprova automaticamente e offre **Sincronizza**. Se il browser segnala spazio esaurito o un conflitto, scarica subito una copia prima di uscire.
-- **Ripristina** oppure **⌥ + ⇧ + R** apre il pannello di emergenza. Scegli **Ricarica la squadra attuale** per continuare. **Archivia e cambia squadra** chiude invece la sessione.
-- **Scarica risultato** esporta il JSON di una squadra. Su una postazione senza squadra corrente apri **Gestisci postazione → Apri una sessione · JSON** e seleziona questo file o il JSON in `results/`. Il servizio deve essere attivo. Un risultato definitivo resta in sola lettura. Una revisione superata non sostituisce una più recente.
-- **Gestisci postazione** esporta anche il CSV delle squadre presenti nel browser e l’archivio JSON del browser per consultazione. Per conservare i dati dell’evento copia la cartella dei risultati su un altro supporto. Il servizio è locale e non sincronizza computer diversi. Verifica la coerenza dei punteggi dichiarati con le misure ricevute senza rieseguire la simulazione.
+- In locale, avvia il servizio con `npm run dev:game`. Il browser conserva i progressi. La conferma **Salvato su questo computer** indica che il servizio ha risposto per la revisione inviata.
+- Ogni gara avviata aggiorna il file di squadra `results/<sessionId>.json`. La revisione precedente è in `results/.previous/`. Il formato 3 conserva codice, durata, orari, tre migliori punteggi per gioco e riepilogo. Il voto finale è `result.score100`. I tre voti sono in `result.games`. I file dei tutorial delle versioni precedenti rimangono separati e non vengono convertiti.
+- **Gestisci postazione → Esporta punteggi** produce un CSV con le sessioni che hanno avviato almeno un torneo nel browser, distinguendo quelle in corso, parziali e complete. Per confrontare i voti filtra per codice, durata e stato. **Scarica risultato** produce il JSON ufficiale della squadra. L’archivio completo del browser è una copia tecnica distinta.
+- Il menu ritenta gli invii pendenti. In caso di conflitto o spazio insufficiente scarica una copia prima di uscire. Per recuperare una squadra su un browser libero usa **Gestisci postazione → Apri una sessione** e seleziona il suo JSON. I risultati chiusi restano definitivi. Per riprendere una sessione attiva su un altro computer evita di chiuderla sulla postazione originale e verifica che gli orologi siano allineati.
+- **Ripristina** oppure **⌥ + ⇧ + R** apre il pannello di emergenza. Scegli **Ricarica la squadra attuale** per continuare. Un lancio ancora in corso e gli interventi sulla pista non confermati possono andare persi.
+- La postazione è pensata per attività supervisionate. Il servizio verifica formato, intervalli, progressione e totali. Le misure e l’orologio dipendono dal dispositivo dei partecipanti. Non è previsto un sistema di certificazione delle gare remote.
 
-## Ruscello originale e sessioni precedenti
+## Demo per telefono e GitHub Pages
 
-Le partite già avviate con il vecchio tutorial di Ruscello possono completarlo. Le squadre nuove trovano Hydro Challenge.
+1. Applica la patch dalla radice con `unzip -o ~/Downloads/Torneo-Matematica.zip`. Verifica con `git status --short` che sia presente anche `.github/workflows/torneo-pages.yml`. Evita di includere risultati di squadra nel commit.
+2. Dopo il push del workflow sul ramo principale, apri **Settings → Pages → Build and deployment → Source** e scegli **GitHub Actions**. Verifica che il sito possa essere reso pubblico.
+3. In **Actions → Matematica in gioco - Demo Pages** seleziona **Run workflow** sul ramo principale. Il workflow compila i motori, esegue i test e pubblica solo `apps/web/dist`. Il link effettivo appare nel job di deploy.
+4. Per distribuire la versione verificata crea una release, per esempio `v0.5.0-rc.1`, sul commit testato. La pubblicazione di una release rilancia il deploy. Un normale push lascia la demo invariata. Per tornare alla versione precedente avvia il workflow sul relativo tag che contiene il workflow.
+5. Le relatrici possono aprire il link, creare una squadra e giocare. Per installare la web app, su iPhone usa Safari e la voce **Aggiungi alla schermata Home** nel menu di condivisione. Su Android usa il menu di Chrome. Dopo il primo caricamento online, attendi il completamento della cache e ricarica. Per ricevere un aggiornamento chiudi tutte le schede del gioco e riaprilo.
 
-Puzzle 2D verticale in tre livelli. Scava, apri la diga e guida l'acqua
-verso il castoro passando per i tre oggetti. La pala è regolabile.
-L'acqua vale fino a 70 punti in base al massimo trattenuto nel laghetto,
-gli oggetti valgono 10 punti ciascuno. Raggiungi la soglia e raccogli
-i tre oggetti, poi premi **Termina gioco** o attendi la quiete nei
-livelli con ostacoli fissi. La matematica appare a fine tentativo.
+La demo statica usa solo la memoria del browser. Un cambio di dispositivo o di profilo, oppure la cancellazione dei dati del sito, può rendere inaccessibili i risultati. Chiedi alle relatrici il JSON scaricato se desideri vedere il punteggio. Il sito non contatta il servizio Node e non include la cartella dei risultati.
 
-La versione 0.4.0 registra una sessione di squadra con un tentativo
-migliore per livello e totale su 300. I risultati restano sul dispositivo;
-il servizio Node locale crea anche un JSON in results/ quando è disponibile.
-Scegli un nickname per giocare. La matematica appare solo dopo ogni tentativo.
-L'ABI C/Wasm v6 protegge la geometria fissa e trasferisce più ostacoli
-mobili identificati. Vedere [Regole e livelli](docs/game/design.md)
-e [Controlli della consegna](docs/DELIVERY_CHECKS.md).
+Per provare localmente lo stesso pacchetto della demo, esegui questi comandi in una shell con Emscripten attivo e usa un indirizzo distinto dalla postazione con servizio Node.
+
+```sh
+npm run build:wasm
+VITE_STATIC_DEMO=1 npm run build
+python3 -m http.server 8181 --bind 127.0.0.1 --directory apps/web/dist
+```
+
+Apri [la demo locale](http://127.0.0.1:8181/).
 
 ## Core nativo
 
@@ -81,7 +86,7 @@ Per provare `main` in una cartella separata, clona il repository con
 `git clone --branch main https://github.com/GiovanniIacuzzo/Gioco-Matematica.git Gioco-Matematica-verticale`.
 Il [collaudo scolastico precedente](docs/development/school-demo.md) resta documentato.
 
-La versione Node 24.22.3 è fissata in `.nvmrc` e usata in CI. Da una shell
+La versione Node 24.22.3 è fissata in `.nvmrc` mentre la demo usa Node 24. Da una shell
 con nvm già caricato, nella radice:
 
 ```sh
@@ -114,9 +119,7 @@ l'anteprima dell'interfaccia con i comandi della partita disabilitati.
 Apri l’indirizzo stampato da Vite. In Hydro Challenge scava i canali, apri la diga e controlla i volumi nei bacini.
 
 Per una prova della build di produzione, genera il motore con `npm run build:wasm`, esegui
-`npm run build` e servi `apps/web/dist` con `npm run preview:game`. Apri il gioco
-online una volta e ricarica dopo l'installazione della cache. Le nuove
-versioni si attivano quando le schede della vecchia versione vengono chiuse.
+`npm run build` e servi `apps/web/dist` con `npm run preview:game`.
 I JSON sono scritti in `<radice-progetto>/results/`; senza servizio il gioco
 conserva una coda locale e mostra che il salvataggio è in attesa.
 Vedere [Dimostrazione in classe](docs/education/reveal.md).

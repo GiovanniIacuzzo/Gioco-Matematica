@@ -1,3 +1,4 @@
+import { stages } from '../cup.ts';
 export type Result = { points: number; used: number; complete: boolean };
 export type RecordMap = Record<number, Result>;
 export type Race = { code: string; minutes: number; until: number; results: RecordMap; list: number[] };
@@ -5,12 +6,7 @@ export type Team = { id: string; name: string; best: RecordMap; race?: Race };
 export type Entry = { id: string; name: string; code: string; minutes: number; points: number; used: number };
 export type Store = { team?: Team; ranking: Entry[]; archive: Team[] };
 export function matches(code: string) {
-  let s = 2166136261;
-  for (const c of code) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
-  return [3, 13, 23].map((n) => {
-    s = Math.imul(s, 1664525) + 1013904223;
-    return n + ((s >>> 0) % 10);
-  });
+  return stages(code, 'curve-architect');
 }
 export function better(a: Result, b?: Result) {
   return !b || a.points > b.points || (a.points === b.points && a.used < b.used);

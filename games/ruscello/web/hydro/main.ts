@@ -1,17 +1,12 @@
+import { beginRace, deliver, submitScore } from '../../../../shared/round.ts';
+import { running, stages } from '../../../../shared/cup.ts';
 import { grade } from '../../../../shared/score.ts';
 import { lesson } from './lesson.ts';
 import '../../../../shared/track/track.css';
 import './style.css';
 import { mount } from '../../../../shared/track/view.ts';
 import { readSharedSession, recordSharedAttempt, persistSharedSession } from '../../../../shared/session.ts';
-import {
-  matches,
-  merge,
-  better,
-  type Store,
-  type Team,
-  type Race,
-} from '../../../../shared/track/contest.ts';
+import { merge, better, type Store, type Team, type Race } from '../../../../shared/track/contest.ts';
 import { Engine } from '../../bindings/typescript/engine.ts';
 import { levels } from './levels.ts';
 import {
@@ -89,6 +84,28 @@ if (store.team?.id !== session.sessionId) {
   save();
 }
 const team = () => store.team as Team;
+const gameId = 'ruscello';
+const cup = session.cup!;
+const heat = cup.rounds[gameId];
+if (heat?.end === null) {
+  const list = stages(cup.code, gameId),
+    prior = team().race;
+  const r: Race = {
+    code: cup.code,
+    minutes: cup.minutes,
+    until: heat.start + cup.minutes * 60000,
+    list,
+    results: {},
+  };
+  heat.best.forEach((v, i) => {
+    const n = list[i]!;
+    if (v !== null)
+      r.results[n] =
+        prior?.results[n]?.points === v ? prior.results[n]! : { points: v, used: 0, complete: v === 100 };
+  });
+  team().race = r;
+} else delete team().race;
+
 const modes = ['classic', 'explore', 'tournament'];
 const dialog = document.querySelector<HTMLDialogElement>('#panel')!;
 
@@ -111,7 +128,7 @@ $('back-menu').onclick = () => location.assign(new URL('./', document.baseURI));
 $('help').onclick = () =>
   panel(
     'Come si gioca',
-    '<p>Scava nella terra marrone con la pala. Unisci la diga gialla ai bacini e attraversa le stelle. La roccia grigia è fissa. Per raccogliere una stella servono almeno 2 L nella sua area nello stesso istante.</p><p>Trascina per tracciare una barriera o usa il divisore a V nelle sfide avanzate. Regola il varco e il ritardo. Dopo l’apertura il progetto è bloccato. Riparti mantiene lo scavo.</p><p>50 punti per la distribuzione, 20 per le stelle, 10 per la sicurezza se raggiungi i volumi richiesti, fino a 20 per il costo se completi tutti gli obiettivi. Ogni cella scavata e ogni cella costruita costano 1. Le zone rosse devono restare asciutte.</p><p>Spazio apre la diga, R riparte, Cmd/Ctrl Z annulla. Usa le frecce sul campo e Invio per usare la pala. Alt + Maiusc + R ripristina la postazione.</p>',
+    '<p>Scava nella terra marrone con la pala. Unisci la diga gialla ai bacini e attraversa le stelle. La roccia grigia è fissa. Per raccogliere una stella servono almeno 2 L nella sua area nello stesso istante.</p><p>Trascina per tracciare una barriera o usa il divisore a V nelle sfide avanzate. Regola il varco e il ritardo. Dopo l’apertura il progetto è bloccato. Riparti mantiene lo scavo.</p><p>50 punti per la distribuzione, 20 per le stelle, 10 per la sicurezza se raggiungi i volumi richiesti, fino a 20 per il costo se completi tutti gli obiettivi. Ogni cella scavata e ogni cella costruita costano 1. Le zone rosse devono restare asciutte.</p><p>Spazio apre la diga, R riparte, Cmd/Ctrl Z annulla. Usa le frecce sul campo e Invio per usare la pala. Alt + Maiusc + R ripristina la postazione.</p><p>Solo il torneo a tempo assegna punti alla squadra. Tutorial ed Esplora servono per allenarsi.</p>',
   );
 $('hint').onclick = () => {
   $('tip').hidden = !$('tip').hidden;
@@ -177,20 +194,30 @@ function tournament() {
       b.onclick = () => navigate(2, n);
       $('stages').append(b);
     });
-    $('finish').onclick = () => finish(r);
+    $('finish').onclick = () => {
+      if (confirm('Consegni il torneo? Le prove mancanti valgono zero. Il risultato sarà definitivo.'))
+        finish(r);
+    };
     return;
   }
+  if (cup.rounds[gameId] || running(cup)) return;
   panel(
-    'Nuovo torneo',
-    '<p>Usate lo stesso codice e la stessa durata per giocare le stesse tre mappe. Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><label>Codice gara<input id="code" maxlength="20" required value="DELTA"></label><label>Durata<select id="minutes"><option value="6">6 minuti</option><option value="12" selected>12 minuti</option><option value="18">18 minuti</option></select></label><button class="primary">Inizia torneo →</button></form><button id="rankings">Classifica e risultati</button>',
+    'Torneo a tempo',
+    '<p>Tre prove di difficoltà crescente. Vale il miglior risultato di ciascuna. Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><p id="event"></p><button class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
   );
-  $('rankings').onclick = () => leaderboard();
+  txt('event', session.teamName + ' · ' + cup.code + ' · ' + cup.minutes + ' minuti totali');
+  $('rankings').onclick = () => leaderboard('Classifica');
   $('race-form').onsubmit = (e) => {
     e.preventDefault();
-    const code = input('code').value.trim().toUpperCase().slice(0, 20),
-      minutes = Number($('minutes').value);
-    if (!code) return;
-    const r = { code, minutes, until: Date.now() + minutes * 60000, results: {}, list: matches(code) };
+    const opening = beginRace(session, gameId);
+    if (!opening) return;
+    const r = {
+      code: cup.code,
+      minutes: cup.minutes,
+      until: opening.start + cup.minutes * 60000,
+      results: {},
+      list: stages(cup.code, gameId),
+    };
     team().race = r;
     save();
     navigate(2, r.list[0]!);
@@ -267,7 +294,7 @@ function labels() {
     pos = list.indexOf(index);
   modes.forEach((name, n) => {
     $(name).classList.toggle('active', n === mode);
-    $(name).disabled = mode === 2 && n !== 2;
+    $(name).disabled = (mode === 2 && n !== 2) || (n === 2 && !!cup.rounds[gameId]?.end);
   });
   txt('team-label', 'Squadra · ' + session.teamName);
   txt('group', mode === 2 ? 'Torneo · ' + team().race!.code : groups[l.chapter]);
@@ -313,8 +340,8 @@ function finish(r: Race) {
   });
   delete team().race;
   save();
-  navigate(1, r.list[0]!);
-  leaderboard('Torneo concluso · ' + points + ' / 300 punti');
+  deliver(session, gameId);
+  location.replace(new URL('./', document.baseURI));
 }
 setInterval(() => {
   const r = store.team?.race;
@@ -404,7 +431,7 @@ function account() {
   txt(
     'progress',
     mode === 0
-      ? 'Tutorial · ' + grade(progress.total) + ' · Sessione comune'
+      ? 'Tutorial · ' + grade(progress.total) + ' · Allenamento'
       : mode === 1
         ? 'Esplora · Record ' + (team().best[index]?.points ?? '—') + '/100'
         : 'Torneo · ' + Object.values(r?.results ?? {}).reduce((a, b) => a + b.points, 0) + '/300',
@@ -647,6 +674,7 @@ function complete(f: Flow) {
   else {
     const best = mode === 2 ? r!.results : team().best;
     if (better(result, best[index])) best[index] = result;
+    if (mode === 2) submitScore(session, gameId, r!.list.indexOf(index), best[index]!.points);
     save();
   }
   account();

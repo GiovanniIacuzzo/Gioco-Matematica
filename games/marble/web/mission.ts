@@ -1,3 +1,4 @@
+import { stages } from '../../../shared/cup.ts';
 import { MarbleEngine, type MarbleState } from './engine.ts';
 import type { Curve } from './functions.ts';
 import type { MarbleLevel } from './levels.ts';
@@ -33,13 +34,7 @@ export function points(hit: boolean[], used: number, par: number) {
   return { goal, efficiency, bonus, total: goal + efficiency + bonus };
 }
 export function drawCode(code: string) {
-  // One mission in each difficulty band. All teams with the same code play the same set.
-  let seed = 2166136261;
-  for (const ch of code.trim().toUpperCase()) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
-  return [0, 10, 20].map((base) => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return base + Math.floor((seed / 4294967296) * 10);
-  });
+  return stages(code, 'marble-star-challenge');
 }
 export class Flight {
   readonly engines: MarbleEngine[] = [];

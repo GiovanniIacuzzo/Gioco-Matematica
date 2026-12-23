@@ -1,3 +1,5 @@
+import {validOfficial,official,advances} from '../../shared/cup.ts';
+import {cupReport} from '../../shared/score.ts';
 import {report} from '../../shared/score.ts';
 import {points as hydroPoints} from '../../games/ruscello/web/hydro/model.ts';
 import {levels as hydroLevels} from '../../games/ruscello/web/hydro/levels.ts';
@@ -16,6 +18,7 @@ function bad(message,status=400){const e=new Error(message);e.status=status;retu
 function comparable(value){const {savedAt,saveState,result,...session}=value;return JSON.stringify(session);}
 function advancesCollection(current,next){
   if(current.schemaVersion!==next.schemaVersion)return false;
+  if(current.schemaVersion===3)return current.teamName===next.teamName&&current.startedAt===next.startedAt&&advances(current.cup,next.cup);
   if(current.schemaVersion!==2)return true;
   if(current.teamName!==next.teamName||current.startedAt!==next.startedAt)return false;
   for(const gameId of collectionGames(current)){const a=current.games[gameId],b=next.games[gameId];if(!a||!b)return false;
@@ -25,7 +28,11 @@ function advancesCollection(current,next){
   }return true;
 }
 export function validateSession(s) {
-  if(s?.schemaVersion===2)return validateCollectionSession(s);
+  if(s?.schemaVersion===3){
+ if(!validOfficial(s))throw bad('Invalid tournament.');
+ return official(s);
+ }
+ if(s?.schemaVersion===2)return validateCollectionSession(s);
   if (!s || s.schemaVersion!==1 || !allowedGames.has(s.gameId) || !uuid.test(s.sessionId) ||
       typeof s.teamName!=='string' || !s.teamName.trim() || [...s.teamName].length>24 ||
       typeof s.gameVersion!=='string'||typeof s.codeRevision!=='string'||typeof s.scoringVersion!=='string'||
@@ -177,8 +184,8 @@ export function createResultsServer({resultsDirectory,write=writeSessionAtomical
           if(!advancesCollection(current,session))throw bad('Session update removes or changes saved results.',409);
         }
         const value={...session,saveState:'saved',savedAt:new Date().toISOString()};
-        if(session.schemaVersion===2){
-          value.result=report(session,process.env.VITE_MARBLE_ONLY==='1');
+        if(session.schemaVersion>=2){
+          value.result=session.schemaVersion===3?cupReport(session.cup):report(session,process.env.VITE_MARBLE_ONLY==='1');
           if(current){
             const backup=join(directory,'.previous');
             await mkdir(backup,{recursive:true});

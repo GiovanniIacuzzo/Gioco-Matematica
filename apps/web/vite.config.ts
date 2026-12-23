@@ -34,8 +34,8 @@ export default defineConfig(({command}) => {
           renameSync(resolve(directory, 'wasm', name), resolve(directory, enginePath, name));
         const assets = readdirSync(resolve(directory, 'assets')).sort()
           .map(name => `assets/${name}`);
-        const files = ['index.html', 'manifest.webmanifest', 'icons/stream-192.png',
-          'icons/stream-512.png', ...wasmNames.map(name => `${enginePath}/${name}`), ...assets];
+        const files = ['index.html', 'manifest.webmanifest', 'icons/cup-192.png',
+          'icons/cup-512.png', ...wasmNames.map(name => `${enginePath}/${name}`), ...assets];
         const integrity = Object.fromEntries(files.map(path => [
           path, 'sha256-' + createHash('sha256').update(readFileSync(resolve(directory, path))).digest('base64'),
         ]));

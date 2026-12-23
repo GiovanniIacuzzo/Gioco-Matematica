@@ -628,3 +628,108 @@ body:has(.arena) {
     padding: 9px;
   }
 }
+.arena .settings {
+  margin-top: 5px;
+  font-size: 14px;
+  color: var(--shade);
+}
+.arena .settings summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.arena .settings > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+.arena .settings :is(input, select) {
+  width: 100%;
+  display: block;
+  background: white;
+  border: 1px solid #becae1;
+  border-radius: 10px;
+  font: inherit;
+  padding: 9px;
+  color: var(--ink);
+  font-size: 16px;
+}
+.arena .settings p {
+  font-size: 14px;
+}
+.arena #countdown {
+  color: #ffdc76;
+  margin-left: 10px;
+  display: inline-block;
+}
+.arena #game-cards .actions:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+.arena .slots span {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+@media (max-width: 740px) {
+  body.marble-page .marble-app {
+    padding: 0 12px max(26px, env(safe-area-inset-bottom));
+  }
+  body.marble-page .marble-app :is(.editor, .launchpad) {
+    padding: 12px;
+  }
+  body.marble-page .marble-app :is(input, select) {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  body.marble-page .marble-app button {
+    min-height: 42px;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+  }
+  body.marble-page .marble-app #node-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.marble-page .marble-app .row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  body.marble-page .marble-app #distribution label {
+    flex: 1 0 100%;
+  }
+  body.marble-page .marble-app :is(.legend, .levelhead) {
+    flex-wrap: wrap;
+  }
+  body.marble-page .marble-app .meter {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    padding: 12px;
+  }
+  body.marble-page .marble-app :is(.plot, #marble-math) {
+    scroll-margin-top: 78px;
+  }
+  body.marble-page .marble-app #results {
+    min-height: 48px;
+    color: #283faa;
+    background: #edf0ff;
+  }
+  body.marble-page .marble-app .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.marble-page .marble-app .tiles button {
+    min-width: 0;
+  }
+  body.marble-page .marble-app #panel {
+    max-width: 95vw;
+    max-height: 88svh;
+  }
+  body.marble-page .marble-app .editor > label {
+    min-width: 0;
+  }
+  body.marble-page .marble-app .launchpad .row button {
+    flex: auto;
+  }
+}

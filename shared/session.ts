@@ -1,3 +1,5 @@
+import { advances, closeHeat, official, running, validCup, validOfficial, type Cup } from './cup.ts';
+export const demo = import.meta.env?.VITE_STATIC_DEMO === '1';
 import { report } from './score.ts';
 import { gameCatalog, type CatalogGameId } from './catalog.ts';
 export interface SharedAttempt {
@@ -23,6 +25,7 @@ export interface Participation {
   finalizedAt: string | null;
 }
 export interface SharedSession {
+  cup?: Cup;
   schemaVersion: 2;
   gameId: 'collection';
   sessionId: string;
@@ -37,8 +40,8 @@ export interface SharedSession {
   maximum: 600 | 900;
   saveState: 'pending' | 'saved';
 }
-const KEY = import.meta.env?.VITE_MARBLE_ONLY === '1' ? 'marble:practice:v1' : 'ruscello:collection:v1';
-export function newSharedSession(teamName: string, id = crypto.randomUUID()): SharedSession {
+const KEY = import.meta.env?.VITE_MARBLE_ONLY === '1' ? 'marble:cup:v1' : 'matematica:cup:v1';
+export function newSharedSession(teamName: string, id: string = crypto.randomUUID()): SharedSession {
   const make = (gameVersion: string, scoringVersion: string, levelVersions: string[]): Participation => ({
     status: 'not-started',
     gameVersion,
@@ -80,6 +83,7 @@ export function parseSession(raw: string): SharedSession | undefined {
     const x = JSON.parse(raw);
     if (
       !x ||
+      (x.cup && !validCup(x.cup)) ||
       x.schemaVersion !== 2 ||
       x.gameId !== 'collection' ||
       typeof x.sessionId !== 'string' ||
@@ -191,8 +195,10 @@ export function saveSharedSession(s: SharedSession) {
   const current = readSharedSession();
   if (
     !current ||
+    (s.cup && !validCup(s.cup)) ||
     current.sessionId !== s.sessionId ||
     current.revision > s.revision ||
+    (current.cup && (!s.cup || !advances(current.cup, s.cup))) ||
     (current.revision === s.revision && !same(current, s)) ||
     (current.state === 'completed' && !same(current, s)) ||
     (Object.keys(current.games) as CatalogGameId[]).some((id) => {
@@ -217,11 +223,12 @@ export function saveSharedSession(s: SharedSession) {
     return false;
   }
 }
-export function beginTeam(name: string) {
+export function beginTeam(name: string, cup?: Cup) {
   name = name.trim();
   if (!name || [...name].length > 24) throw Error('Scegli un nome da 1 a 24 caratteri.');
   if (rawSession()) throw Error('Una squadra è già presente. Usa Cambia squadra.');
   const s = newSharedSession(name);
+  if (cup) s.cup = cup;
   for (const store of stores()) {
     try {
       store.setItem(KEY, JSON.stringify(s));
@@ -236,18 +243,24 @@ export function archiveTeam() {
   const entry = rawSession();
   if (!entry) return;
   const s = readSharedSession();
-  if (s) finalizeSharedSession(s);
+  if (s) {
+    finalizeSharedSession(s);
+    // Keep only official results when a team leaves the station.
+    if (s.cup) {
+      s.games = newSharedSession(s.teamName, s.sessionId).games;
+      s.total = 0;
+    }
+  }
   const key = archivePrefix + (s?.sessionId ?? 'recovery-' + crypto.randomUUID());
   const value = s ? JSON.stringify(s) : entry.raw;
   // Do not discard the only copy when storage is full.
   try {
-    entry.store.setItem(key, value);
+    if (!s?.cup || Object.keys(s.cup.rounds).length) entry.store.setItem(key, value);
   } catch {
     throw Error('Spazio insufficiente. Esporta la copia e usa una finestra privata.');
   }
   for (const store of stores()) {
     store.removeItem(KEY);
-    if (KEY === 'ruscello:collection:v1') store.removeItem('ruscello:team:active:v1');
   }
   return s;
 }
@@ -308,14 +321,24 @@ export function recordSharedAttempt(
   if (g.status === 'completed') g.finalizedAt = new Date().toISOString();
   s.total = Object.values(s.games).reduce((n, x) => n + x.total, 0);
   s.revision++;
-  s.saveState = 'pending';
-  if (report(s, KEY === 'marble:practice:v1').complete) finalizeSharedSession(s);
+  if (!s.cup) s.saveState = 'pending';
+  if (report(s, KEY === 'marble:cup:v1').complete) finalizeSharedSession(s);
   return true;
 }
 export function finalizeSharedSession(s: SharedSession) {
   if (s.state === 'completed') return true;
+  if (s.cup) {
+    const id = running(s.cup);
+    if (id) closeHeat(s.cup, id);
+  }
   s.state = 'completed';
-  s.finalizedAt = new Date().toISOString();
+  s.finalizedAt = new Date(
+    Math.max(
+      Date.now(),
+      Date.parse(s.startedAt),
+      ...Object.values(s.cup?.rounds ?? {}).map((h) => h.end ?? 0),
+    ),
+  ).toISOString();
   s.revision++;
   s.saveState = 'pending';
   return true;
@@ -326,12 +349,13 @@ export function scoreSummary(s: SharedSession) {
     .map((game) => ({ game, participation: s.games[game.id] }));
 }
 async function send(s: SharedSession, foreground = false) {
+  if (demo || (s.cup && !Object.keys(s.cup.rounds).length)) return true;
   const revision = s.revision;
   try {
     const r = await fetch('/api/results', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(s),
+      body: JSON.stringify(s.cup ? official(s) : s),
       signal: AbortSignal.timeout(6000),
     });
     if (!r.ok) {
@@ -360,12 +384,10 @@ async function send(s: SharedSession, foreground = false) {
 export async function restoreResult(raw: string) {
   if (rawSession()) throw Error('Cambia squadra prima di aprire un file.');
   const parsed = JSON.parse(raw);
-  const { savedAt, result, ...body } = parsed;
-  if (body.schemaVersion !== 2 || body.gameId !== 'collection')
-    throw Error('Apri il JSON di una singola squadra, non l’archivio della postazione.');
-  const s = parseSession(JSON.stringify(body));
-  if (!s || s.maximum !== body.maximum || s.revision !== body.revision)
-    throw Error('Scegli un file di sessione della raccolta compatibile.');
+  if (!validOfficial(parsed) || parsed.cup.practice !== (KEY === 'marble:cup:v1'))
+    throw Error('Seleziona un risultato di torneo per questa modalità.');
+  const { schemaVersion, gameId, ...data } = official(parsed);
+  const s = { ...newSharedSession(data.teamName, data.sessionId), ...data };
   s.saveState = 'pending';
   if (!(await send(s)))
     throw Error('Ripristino non confermato. Controlla il servizio, il file e la sua revisione.');
@@ -386,6 +408,7 @@ export async function persistSharedSession(s: SharedSession) {
     notice('Salvataggio locale non riuscito. Esporta la prova prima di uscire.', s);
     return false;
   }
+  if (s.cup && s.saveState === 'saved') return true;
   notice('pending');
   if (!(await send(s, true))) return false;
   const current = readSharedSession();

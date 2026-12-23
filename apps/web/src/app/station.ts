@@ -1,3 +1,5 @@
+import { official } from '../../../../shared/cup';
+import { demo } from '../../../../shared/session';
 import {
   backupData,
   readSharedSession,
@@ -18,7 +20,7 @@ function download(name: string, data: string, type: string) {
 export function exportTeam(s: SharedSession) {
   download(
     'Squadra-' + s.sessionId + '.json',
-    JSON.stringify({ ...s, result: report(s, practice) }, null, 2),
+    JSON.stringify({ ...(s.cup ? official(s) : s), result: report(s, practice) }, null, 2),
     'application/json',
   );
 }
@@ -28,13 +30,15 @@ export function exportScores() {
     for (const [k, v] of Object.entries(store)) {
       if (k !== storageKey && !k.startsWith(storageKey + ':archive:')) continue;
       const session = parseSession(v);
-      if (session) entries.set(session.sessionId, session);
+      if (session?.cup && Object.keys(session.cup.rounds).length) entries.set(session.sessionId, session);
     }
   const rows = [
     [
       'Squadra',
       'Punteggio / 100',
-      'Prove',
+      'Codice',
+      'Minuti per gara',
+      'Tornei consegnati',
       'Stato',
       'Marble',
       'Curve',
@@ -50,12 +54,20 @@ export function exportScores() {
     rows.push([
       s.teamName,
       String(r.score100).replace('.', ','),
+      s.cup?.code ?? '',
+      String(s.cup?.minutes ?? ''),
       r.played + ' di ' + r.count,
       r.complete ? 'Completa' : s.state === 'completed' ? 'Parziale' : 'In corso',
       ...['marble-star-challenge', 'curve-architect', 'ruscello'].map((id) =>
-        String(r.games.find((g) => g.id === id)?.score100 ?? '').replace('.', ','),
+        s.cup && !s.cup.rounds[id as keyof typeof s.cup.rounds]
+          ? ''
+          : String(r.games.find((g) => g.id === id)?.score100 ?? '').replace('.', ','),
       ),
-      s.saveState === 'saved' ? 'Confermato' : 'In attesa',
+      demo || !Object.keys(s.cup?.rounds ?? {}).length
+        ? 'Browser'
+        : s.saveState === 'saved'
+          ? 'Confermato'
+          : 'In attesa',
       s.sessionId,
       s.startedAt,
       s.finalizedAt ?? '',
@@ -69,6 +81,9 @@ export function exportScores() {
   );
 }
 export function saveLabel(s: SharedSession) {
+  if (temporary()) return 'Solo in questa scheda · Tienila aperta';
+  if (demo) return 'Demo · Salvato solo nel browser';
+  if (s.cup && !Object.keys(s.cup.rounds).length) return 'Allenamento · Nessuna gara avviata';
   if (s.saveState === 'saved') return 'Salvato su questo computer';
   return temporary() ? 'Solo in questa scheda · Tienila aperta' : 'Salvato nel browser · Invio in attesa';
 }

@@ -1,3 +1,5 @@
+import { beginRace, deliver, submitScore } from '../../../shared/round.ts';
+import { running, stages } from '../../../shared/cup.ts';
 import { grade } from '../../../shared/score.ts';
 import './marble.css';
 import { hints } from './hints.ts';
@@ -31,17 +33,36 @@ const records = (book.records[session?.sessionId ?? 'local'] ??= {});
 const owner = session?.sessionId ?? 'local';
 const requested = new URL(location.href).searchParams.get('mode');
 const tutorialDone = session?.games[gameId].status === 'completed';
-let round: Round | undefined = book.rounds.find((r) => !r.end && r.owner === owner);
-// Existing installations had no owner field. Adopt a matching legacy round just once.
-if (!round) {
-  const legacy = book.rounds.find(
-    (r) => !r.end && !r.owner && r.name === team && r.start >= Date.parse(session?.startedAt ?? ''),
-  );
-  if (legacy) {
-    legacy.owner = owner;
-    round = legacy;
-    save(book);
+const cup = session!.cup!;
+const heat = cup.rounds[gameId];
+let round: Round | undefined;
+if (heat?.end === null) {
+  round = book.rounds.find((x) => x.owner === owner && x.start === heat.start && !x.end);
+  if (!round) {
+    round = tournament(team, cup.code, cup.minutes);
+    round.owner = owner;
+    round.start = heat.start;
+    book.rounds.push(round);
   }
+  round.stages = stages(cup.code, gameId);
+  const restored: Round['best'] = {};
+  heat.best.forEach((v, i) => {
+    const n = round!.stages[i]!;
+    if (v !== null)
+      restored[n] =
+        round!.best[n]?.points === v
+          ? round!.best[n]!
+          : {
+              points: v,
+              stars: 0,
+              bonus: 0,
+              efficiency: 0,
+              time: heat.start,
+              mission: atlas[n]!.id,
+              curves: [],
+            };
+  });
+  round.best = restored;
 }
 type Mode = 'classic' | 'explore' | 'tournament';
 let mode: Mode = round ? 'tournament' : tutorialDone || requested === 'explore' ? 'explore' : 'classic',
@@ -119,7 +140,7 @@ function labels() {
   $('tip').textContent = mode === 'classic' ? m.curiosity : hints[stage()]!;
   $('progress').textContent =
     mode === 'classic'
-      ? 'Tutorial · ' + grade(session?.games[gameId].total ?? 0) + ' · Sessione comune'
+      ? 'Tutorial · ' + grade(session?.games[gameId].total ?? 0) + ' · Allenamento'
       : mode === 'explore'
         ? 'Record ' +
           (records[index]?.points ?? '—') +
@@ -129,7 +150,9 @@ function labels() {
         : 'Torneo · ' + total(round!.best) + '/300 · ' + (round!.end ? 'Concluso' : 'Codice ' + round!.code);
   for (const id of ['classic', 'tournament', 'explore']) {
     button(id).classList.toggle('active', mode === id);
-    button(id).disabled = mode === 'tournament' && !closed() && id !== 'tournament';
+    button(id).disabled =
+      (mode === 'tournament' && !closed() && id !== 'tournament') ||
+      (id === 'tournament' && !!cup.rounds[gameId]?.end);
   }
   button('results').hidden = mode === 'classic';
   const tutorialOver = mode === 'classic' && session?.games[gameId].status === 'completed';
@@ -248,7 +271,7 @@ function finish(reason: string) {
   if (mode === 'classic') {
     recordClassic(reason);
     if (session?.games[gameId].status === 'completed')
-      feedback += ' Tutorial completato. I risultati comuni sono definitivi.';
+      feedback += ' Tutorial completato. Ora prova il torneo.';
   } else if (reason !== 'numeric-error') {
     saveBest(mode === 'explore' ? records : round!.best, stage(), {
       points: detail.total,
@@ -259,6 +282,7 @@ function finish(reason: string) {
       time: Date.now(),
       curves: edit.drafts,
     });
+    if (mode === 'tournament') submitScore(session!, gameId, index, detail.total);
     store();
   }
   flight.dispose();
@@ -415,7 +439,7 @@ button('help').onclick = () =>
 <p>Le stelle numerate vanno prese in ordine. Il diamante è un bonus. Ogni pallina segue la propria sequenza. La blu raccoglie le stelle oro, la rosa quelle rosa. Le palline condividono le piste e si attraversano.</p>
 <p>Il portale viola A trasferisce in B. La molla verde imposta la velocità verticale a +5,5. Si attivano una sola volta. I dischi mobili ripartono dalla stessa posizione a ogni lancio.</p>
 <p>Formula libera: scrivi <code>0.1*(x-5)^2+6</code>. Usa il punto decimale e il segno * per moltiplicare. Sono disponibili sin, cos, sqrt e abs.</p>
-<p>Il tutorial alimenta la sessione comune. Esplorazione e torneo hanno risultati separati, disponibili su questo browser. Esporta i dati prima di cambiare dispositivo.</p>`,
+<p>Solo il torneo a tempo assegna punti alla squadra. Tutorial ed Esplora servono per allenarsi. Esporta i dati prima di cambiare dispositivo.</p>`,
   );
 button('explore').onclick = () => {
   panel(
@@ -455,7 +479,7 @@ function standings(r: Round) {
     'Gara · ' + r.code,
     `<p>${scoring}</p><p id="standing"></p><div id="ranking"></div>
  <p>Classifica locale · ${r.minutes} minuti. A parità di punti precede chi consegna prima a partire dal proprio avvio. Il cronometro continua anche in questa finestra.</p>
- <button id="submit-round" class="primary">${r.end ? 'Nuova gara' : 'Concludi e registra'}</button>
+ <button id="submit-round" class="primary">${r.end ? 'Torna alla squadra' : 'Concludi e registra'}</button>
  <button id="export">Esporta gara e classifica · JSON</button>
  <label>Unisci risultati di altre postazioni<input id="import" type="file" accept=".json,application/json" multiple></label>
  <p id="import-note" role="status">Usa solo file del tuo evento. Le classifiche locali non sono certificate.</p>`,
@@ -483,7 +507,7 @@ function standings(r: Round) {
     $('ranking').append(div);
   });
   button('submit-round').onclick = () => {
-    if (r.end) setup();
+    if (r.end) location.assign(new URL('./', document.baseURI));
     else if (confirm('Registrare i migliori risultati? Le prove mancanti valgono zero.')) endRound();
   };
   input('import').onchange = async () => {
@@ -526,13 +550,14 @@ function standings(r: Round) {
     });
 }
 function setup() {
+  if (cup.rounds[gameId] || running(cup)) return;
   panel(
     'Torneo a squadre',
-    `<p>Tre prove con difficoltà crescente. Imposta lo stesso codice e la stessa durata per tutte le squadre. Conta il miglior risultato di ciascuna prova.</p>
+    `<p>Tre prove con difficoltà crescente. Gara unica. Il tempo vale per tutte e tre le prove. Conta il miglior risultato di ciascuna prova.</p>
  <label>Nome squadra<input id="team" maxlength="24"></label>
  <label>Codice gara<input id="code" maxlength="16"></label>
- <label>Tempo totale<select id="duration"><option>6</option><option selected>12</option><option>18</option></select></label>
- <p>${scoring}</p><p>Il tempo parte subito, anche se chiudi la pagina. La classifica è locale. Puoi esportarla a fine gara.</p>
+ <label>Tempo totale in minuti<select id="duration"><option>6</option><option selected>12</option><option>18</option></select></label>
+ <p>${scoring}</p><p>Il tempo parte subito, anche se chiudi la pagina. Il risultato viene registrato alla consegna o allo scadere del tempo.</p>
  <button id="begin" class="primary">Avvia il cronometro →</button><p id="notice"></p>`,
   );
   const previous = book.rounds.at(-1);
@@ -543,8 +568,9 @@ function setup() {
     $('panel-body').append(old);
   }
   input('team').value = team;
-  input('code').value = book.rounds.at(-1)?.code ?? 'ORBITA';
-  input('duration').value = String(book.rounds.at(-1)?.minutes ?? 12);
+  input('code').value = cup.code;
+  input('duration').value = String(cup.minutes);
+  for (const key of ['team', 'code', 'duration']) input(key).disabled = true;
   button('begin').onclick = () => {
     const name = input('team').value.trim(),
       code = input('code').value.trim().toUpperCase();
@@ -554,7 +580,10 @@ function setup() {
     }
     if (active && !confirm('Interrompere il lancio e iniziare la gara?')) return;
     cancel('tournament');
-    round = tournament(name, code, Number(input('duration').value));
+    const opening = beginRace(session!, gameId);
+    if (!opening) return;
+    round = tournament(team, cup.code, cup.minutes);
+    round.start = opening.start;
     round.owner = owner;
     book.rounds.push(round);
     store();
@@ -563,7 +592,7 @@ function setup() {
 }
 function endRound() {
   if (!round || round.end) return;
-  if (active) finish('deadline');
+  if (active) cancel('deadline');
   round.end = Math.min(Date.now(), deadline(round));
   store();
   generation++;
@@ -571,7 +600,8 @@ function endRound() {
   edit.lock(true);
   labels();
   $('timer').textContent = 'Fine';
-  standings(round);
+  deliver(session!, gameId);
+  location.replace(new URL('./', document.baseURI));
 }
 function clock() {
   if (!round || mode !== 'tournament') {

@@ -1,3 +1,6 @@
+import { createCup, running, deadlineOf } from '../../../../shared/cup';
+import { deliver } from '../../../../shared/round';
+import { demo } from '../../../../shared/session';
 import './arena.css';
 import './collection.css';
 import { gameCatalog, type CatalogGameId } from '../../../../shared/catalog';
@@ -23,30 +26,35 @@ const show = installRecovery();
 const loaders = {
   'curve-architect': () => import('../../../../games/interpolation/web/main'),
   'marble-star-challenge': () => import('../../../../games/marble/web/main'),
-  ruscello: () =>
-    legacyTutorial()
-      ? import('../../../../games/ruscello/web/main')
-      : import('../../../../games/ruscello/web/hydro/main'),
+  ruscello: () => import('../../../../games/ruscello/web/hydro/main'),
 } satisfies Record<CatalogGameId, () => Promise<unknown>>;
 const practice = import.meta.env.VITE_MARBLE_ONLY === '1';
 const visibleGames = gameCatalog.filter((g) => !practice || g.image === 'marble');
 const params = new URL(location.href).searchParams;
 const selected = visibleGames.find((g) => g.id === params.get('game'));
 const current = readSharedSession();
-// A complete session created by earlier builds may still be marked active.
-if (current?.state === 'active' && report(current, practice).complete) {
-  finalizeSharedSession(current);
-  saveSharedSession(current);
+function expire() {
+  const s = readSharedSession(),
+    c = s?.cup;
+  if (!s || !c) return false;
+  const id = running(c);
+  if (!id) return false;
+  const left = Math.ceil((deadlineOf(c, c.rounds[id]!) - Date.now()) / 1000);
+  if (left <= 0) {
+    deliver(s, id);
+    return true;
+  }
+  const label = document.getElementById('countdown');
+  if (label)
+    label.textContent = 'Tempo rimasto · ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  return false;
 }
-function legacyTutorial() {
-  const prior = current?.games.ruscello;
-  return (
-    prior?.scoringVersion === 'peak-retention-v1' &&
-    prior.status === 'in-progress' &&
-    !['explore', 'tournament'].includes(params.get('mode') ?? '')
-  );
-}
-if (params.has('ripristino')) {
+if (demo && import.meta.env.PROD && 'serviceWorker' in navigator)
+  void navigator.serviceWorker.register('./sw.js').catch(() => console.warn('Cache offline non disponibile'));
+const live = current?.cup && running(current.cup);
+if (expire() || (selected && live && selected.id !== live)) {
+  location.replace(new URL('./', document.baseURI));
+} else if (params.has('ripristino')) {
   showLobby();
   show();
 } else if (selected && current?.state === 'active') {
@@ -70,7 +78,10 @@ async function retry() {
     saving = false;
   }
 }
-if (!selected || current?.state !== 'active') {
+if (params.has('ripristino') || !selected || current?.state !== 'active') {
+  window.setInterval(() => {
+    if (expire()) showLobby();
+  }, 500);
   window.addEventListener('online', retry);
   window.setInterval(retry, 8000);
   void retry();
@@ -82,12 +93,12 @@ function showLobby() {
  <header><button class="logo" id="home"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#223568"/><path d="M6 36 Q30 36 40 14" stroke="#7ee8db" fill="none" stroke-width="3"/><circle cx="14" cy="27" r="5" fill="#fff"/><path fill="#ffca4c" d="m27 6 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Matematica in gioco</button>
  <button id="guide">Come si gioca</button><button data-recover class="rescue">↻ Ripristina</button></header>
  <section id="screen"></section>
- <footer><span>Laboratorio di matematica</span><button id="manage">Gestisci postazione</button></footer>
+ <footer><span>${demo ? 'Demo · Dati sul dispositivo' : 'Laboratorio di matematica'}</span><button id="manage">Gestisci postazione</button></footer>
  <dialog id="admin" aria-labelledby="admin-title"><h2 id="admin-title">Postazione</h2>
- <p>I risultati comprendono le squadre salvate in questo browser. Il CSV riporta anche le sessioni parziali.</p>
+ <p>I risultati comprendono le squadre salvate in questo browser. Il CSV include solo squadre che hanno avviato almeno un torneo.</p>
  <button id="csv">Esporta punteggi · CSV</button><button id="export-session">Esporta archivio del browser · JSON</button>
  <button id="restore">Apri una sessione · JSON</button><input id="upload" type="file" accept=".json" hidden>
- <p id="help-restore">Seleziona il JSON di una squadra da Scarica risultato o dalla cartella results. L’archivio completo è solo per consultazione. Il servizio verifica il file prima di riaprirlo.</p>
+ <p id="help-restore">Seleziona il JSON di una squadra da Scarica risultato o dalla cartella results. L’archivio completo è solo per consultazione. ${demo ? 'La demo conserva i dati su questo dispositivo.' : 'Il servizio verifica il file prima di riaprirlo.'}</p>
  <p id="file-error" role="alert"></p><button id="dismiss" class="cta">Chiudi</button></dialog></main>`;
   const $ = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const screen = $('screen');
@@ -142,7 +153,7 @@ function showLobby() {
       'Guida l’acqua',
     ],
   ];
-  const count = active ? report(active, practice).count : visibleGames.length * 3;
+
   function display(html: string) {
     screen.innerHTML = html;
     screen.classList.remove('enter');
@@ -155,11 +166,12 @@ function showLobby() {
     display(`<div class="welcome"><div class="copy">
  <div class="eyebrow"><i></i> Orientamento · Sfida a squadre</div>
  <h1>La matematica<br><em>si gioca.</em></h1>
- <p>${practice ? 'Allenatevi con Marble Star Challenge.' : 'Tre giochi, nove prove, un solo punteggio.'} Scegliete un nome e provate a raggiungere <strong>100 punti</strong>.</p>
+ <p>${practice ? 'Allenatevi con Marble Star Challenge.' : 'Tre tornei a tempo, un solo punteggio.'} Scegliete un nome e provate a raggiungere <strong>100 punti</strong>.</p>
  <form id="team-form"><label for="team-name">Nome della squadra</label>
  <div class="input"><input id="team-name" maxlength="24" autocomplete="off" placeholder="Es. I Fuori Asse" required><button class="cta">Inizia →</button></div>
  <button type="button" class="suggest" id="suggest">⤨ &nbsp; Suggerisci un nome</button>
- <p id="team-error" role="alert"></p></form></div>
+ <details class="settings"><summary>Imposta codice e durata del torneo</summary><div><label>Codice gara<input id="event-code" maxlength="16" value="SFIDA"></label><label>Tempo per gioco<select id="event-time"><option value="6">6 minuti</option><option value="12" selected>12 minuti</option><option value="18">18 minuti</option></select></label></div><p>Usa lo stesso codice e la stessa durata per tutte le squadre. Cambia codice per variare le prove.</p></details>
+ <p id="team-error"  role="alert"></p></form></div>
  <section class="demo"><div id="cover"></div><div class="demo-buttons"></div></section></div>`);
     const name = document.querySelector<HTMLInputElement>('#team-name')!;
     const suggestions = [
@@ -185,7 +197,10 @@ function showLobby() {
     $('team-form').onsubmit = (e) => {
       e.preventDefault();
       try {
-        const team = beginTeam(name.value);
+        const team = beginTeam(
+          name.value,
+          createCup($('event-code').value, Number($('event-time').value), practice),
+        );
         void persistSharedSession(team);
         showLobby();
         document.getElementById('guide')!.click();
@@ -221,7 +236,7 @@ function showLobby() {
   }
   function guide(i = 0) {
     display(`<div class="brief"><div class="eyebrow">Prima di giocare</div><h1>${practice ? 'Scopri Marble' : 'Tre giochi, una squadra.'}</h1>
- <p>Ogni tutorial ha tre prove. Il voto è la media delle ${count} prove, su 100. Esplora e Torneo sono facoltativi e non cambiano il voto.</p>
+ <p>Solo il torneo fa punteggio. ${active?.cup ? 'Avete ' + active.cup.minutes + ' minuti per le tre prove di ogni gioco.' : 'Ogni gara comprende tre prove a tempo.'} Allenatevi prima con Tutorial ed Esplora.</p>
  <div class="tabs"></div>
  <div class="feature"><div id="sample">${scene(i, true)}</div><div class="feature-copy"><small>0${i + 1} &nbsp; / &nbsp; ${scenes[i]![0]}</small><h2>${scenes[i]![1]}</h2><p>${scenes[i]![3]}</p>
  <button id="forward">${i === visibleGames.length - 1 ? 'Rivedi dall’inizio ↺' : 'Prossimo gioco →'}</button></div></div>
@@ -240,32 +255,27 @@ function showLobby() {
   function dashboard(s: SharedSession) {
     const r = report(s, practice),
       done = s.state === 'completed';
-    const next = r.games.findIndex((g) => g.played < 3);
+    const cup = s.cup!,
+      live = running(cup);
     display(`<div class="dashboard">
  <section class="summary ${done ? 'finished' : ''}">${done ? medal() : ''}
  <div class="team"><small>${done ? (r.complete ? 'Percorso completato' : 'Sessione parziale') : 'Squadra in gioco'}</small><h1 id="lobby-team"></h1>
- <p>${r.played} prove su ${r.count} · ${done ? (r.complete ? 'Tutte le prove concluse' : 'Le prove mancanti valgono zero') : 'Ogni prova conta allo stesso modo'}</p>
- <div class="steps">${r.games.flatMap((g) => s.games[g.id].levelScores.map((v) => '<span class="' + (v === null ? '' : 'hit') + '"></span>')).join('')}</div></div>
+ <p>${r.played} tornei su ${r.count} · ${cup.code} · ${cup.minutes} min per gioco <b id="countdown"></b></p>
+ <div class="steps">${r.games.map((g) => '<span class="' + (g.played ? 'hit' : '') + '"></span>').join('')}</div></div>
  <div class="grade"><small>${done ? 'Punteggio finale' : 'Punteggio squadra'}</small><strong id="session-total">${printable(r.score100)} <span>/ 100</span></strong></div></section>
  <div class="statusline"><span id="session-save" role="status" data-state="${s.saveState}">${saveLabel(s)}</span><button id="save-now">Sincronizza</button><button id="download">Scarica risultato</button></div>
- <div class="row-title"><h2>${done ? 'I vostri risultati' : r.played ? 'Continuate la sfida' : 'Scegliete da dove iniziare'}</h2><button id="rules">Come si calcola?</button></div>
+ <div class="row-title"><h2>${done ? 'I vostri risultati' : live ? 'Riprendete il torneo' : r.played ? 'Continuate la sfida' : 'Scegliete da dove iniziare'}</h2><button id="rules">Come si calcola?</button></div>
  <div id="game-cards"></div><div class="bottom"><button id="change-team" class="${done ? 'cta' : ''}">${done ? 'Nuova squadra →' : 'Cambia squadra'}</button>
  ${done ? '' : '<button id="finish-session">Concludi sessione</button>'}</div></div>`);
     text('lobby-team', s.teamName);
     $('save-now').hidden = s.saveState === 'saved';
     $('save-now').onclick = () => void retry();
+    $('download').hidden = !Object.keys(cup.rounds).length;
     $('download').onclick = () => exportTeam(readSharedSession() ?? s);
     $('rules').onclick = () => {
       const rule = document.createElement('dialog');
       rule.className = 'rules';
-      rule.innerHTML =
-        '<h2>Il voto di squadra</h2><p>Ogni prova del tutorial vale fino a 100 punti. Per ciascuna teniamo il miglior tentativo fino alla chiusura di quel tutorial.</p><p>Avete ottenuto <strong>' +
-        r.games.reduce((a, g) => a + g.raw, 0) +
-        ' punti divisi per ' +
-        r.count +
-        ' prove = ' +
-        printable(r.score100) +
-        '/100</strong>. Arrotondiamo alla prima cifra decimale. Le prove ancora vuote valgono zero.</p><p>Esplora e Torneo sono separati. Al termine di tutte le prove il risultato diventa definitivo.</p><form method="dialog"><button class="cta">Capito</button></form>';
+      rule.innerHTML = `<h2>Il punteggio della squadra</h2><p>Conta solo il torneo. Per ogni gioco avete una gara di ${cup.minutes} minuti su tre prove. Potete riprovare fino alla consegna o allo scadere del tempo, anche se uscite dalla pagina.</p><p>Teniamo il miglior punteggio di ogni prova. Le prove mancanti valgono zero. Ogni gioco pesa allo stesso modo.</p><p><strong>${printable(Number(r.games.reduce((a, g) => a + g.raw, 0).toFixed(2)))} punti ÷ ${r.count * 3} prove = ${printable(r.score100)}/100</strong>. Arrotondiamo il voto finale a un decimale.</p><form method="dialog"><button class="cta">Capito</button></form>`;
       screen.append(rule);
       rule.onclose = () => rule.remove();
       rule.showModal();
@@ -273,8 +283,9 @@ function showLobby() {
     visibleGames.forEach((g, i) => {
       const p = s.games[g.id];
       if (!p) return;
-      const played = p.levelScores.filter((x) => x !== null).length,
-        complete = played === 3;
+      const heat = cup.rounds[g.id],
+        scores = heat?.best ?? [null, null, null],
+        complete = !!heat?.end;
       const card = document.createElement('article');
       card.className = 'game-card ' + g.image;
       card.innerHTML =
@@ -287,11 +298,15 @@ function showLobby() {
         '</h3><p>' +
         scenes[i]![2] +
         '</p><div class="mini"><strong>' +
-        grade(p.total) +
+        (heat ? grade(r.games[i]!.raw) : '— / 100') +
         '</strong><span>' +
-        played +
-        ' / 3 prove</span></div><div class="slots">' +
-        p.levelScores.map((v, k) => '<span>Prova ' + (k + 1) + ' <b>' + (v ?? '—') + '</b></span>').join('') +
+        (complete ? 'Consegnato' : heat ? 'In gara' : done ? 'Non disputato' : 'Da giocare') +
+        '</span></div><div class="slots">' +
+        scores
+          .map(
+            (v, k) => '<span>Prova ' + (k + 1) + ' <b>' + (v === null ? '—' : printable(v)) + '</b></span>',
+          )
+          .join('') +
         '</div><div class="actions"></div></div>';
       const actions = card.querySelector('.actions')!;
       function link(label: string, mode: string, primary = false) {
@@ -302,19 +317,13 @@ function showLobby() {
         actions.append(b);
       }
       if (!done) {
-        if (!complete)
-          link(
-            p.status === 'in-progress'
-              ? 'Riprendi tutorial →'
-              : next === i
-                ? 'Inizia il tutorial →'
-                : 'Tutorial →',
-            'classic',
-            true,
-          );
-        else actions.insertAdjacentHTML('beforeend', '<b class="check">✓ Tutorial completato</b>');
-        link('Esplora', 'explore');
-        link('Torneo', 'tournament');
+        if (complete) actions.insertAdjacentHTML('beforeend', '<b class="check">✓ Risultato definitivo</b>');
+        else link(heat ? 'Riprendi torneo →' : 'Torneo a tempo →', 'tournament', true);
+        if (!heat || complete) {
+          if (p.status !== 'completed') link('Tutorial', 'classic');
+          link('Esplora', 'explore');
+        }
+        if (live && live !== g.id) actions.querySelectorAll('button').forEach((b) => (b.disabled = true));
       }
       $('game-cards').append(card);
       animateScene(card);
@@ -342,3 +351,14 @@ function showLobby() {
   $('home').onclick = start;
   start();
 }
+
+// On small screens the launch controls sit below the board.
+document.addEventListener('click', (event) => {
+  if (
+    !(event.target instanceof Element) ||
+    !event.target.closest('#launch') ||
+    !matchMedia('(max-width:740px)').matches
+  )
+    return;
+  document.querySelector('.marble-app .plot')?.scrollIntoView({ block: 'center' });
+});

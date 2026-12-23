@@ -1,3 +1,5 @@
+import { beginRace, deliver, submitScore } from '../../../shared/round.ts';
+import { running, stages } from '../../../shared/cup.ts';
 import { grade } from '../../../shared/score.ts';
 import '../../../shared/track/track.css';
 import { mount } from '../../../shared/track/view.ts';
@@ -18,7 +20,7 @@ import {
 import { target, score } from './model.ts';
 import { Flight, physics } from './physics.ts';
 import { board, coords } from './render.ts';
-import { matches, merge, better, type Store, type Team, type Race } from './session.ts';
+import { merge, better, type Store, type Team, type Race } from './session.ts';
 declare const __MARBLE_ENGINE_PATH__: string;
 mount({ title: 'Curve Architect', editor: layout });
 document.title = 'Curve Architect';
@@ -79,6 +81,28 @@ if (store.team?.id !== session.sessionId) {
   save();
 }
 const team = () => store.team as Team;
+const gameId = 'curve-architect';
+const cup = session.cup!;
+const heat = cup.rounds[gameId];
+if (heat?.end === null) {
+  const list = stages(cup.code, gameId),
+    prior = team().race;
+  const r: Race = {
+    code: cup.code,
+    minutes: cup.minutes,
+    until: heat.start + cup.minutes * 60000,
+    list,
+    results: {},
+  };
+  heat.best.forEach((v, i) => {
+    const n = list[i]!;
+    if (v !== null)
+      r.results[n] =
+        prior?.results[n]?.points === v ? prior.results[n]! : { points: v, used: 0, complete: v === 100 };
+  });
+  team().race = r;
+} else delete team().race;
+
 const groups = [
   'Tutorial',
   'Primi tracciati',
@@ -109,7 +133,7 @@ $('back-menu').onclick = () => location.assign(new URL('./', document.baseURI));
 $('help').onclick = () =>
   panel(
     'Come si gioca',
-    '<p>Posiziona i punti blu sul piano e trascinali. I triangoli rossi sono fissi. Ogni nodo deve avere una x diversa. Usa + per inserire un nuovo punto con le coordinate.</p><p>Raccogli le stelle e raggiungi il doppio anello. Evita le zone rosse. Con due palline, quella blu segue le stelle dorate e quella rosa segue le stelle rosa.</p><p>Spazio lancia, R riparte, Canc o clic destro elimina un nodo, ⌘/Ctrl Z annulla. Alt + Maiusc + R ripristina la postazione.</p><p>60 punti per le stelle in proporzione, 15 per gli arrivi, fino a 25 per l’efficienza a percorso completo. Ogni nodo libero oltre il riferimento aumenta il divisore del bonus di 0,25.</p><p>Il tutorial conta per la sessione. Record di esplorazione e tornei sono separati.</p>',
+    '<p>Posiziona i punti blu sul piano e trascinali. I triangoli rossi sono fissi. Ogni nodo deve avere una x diversa. Usa + per inserire un nuovo punto con le coordinate.</p><p>Raccogli le stelle e raggiungi il doppio anello. Evita le zone rosse. Con due palline, quella blu segue le stelle dorate e quella rosa segue le stelle rosa.</p><p>Spazio lancia, R riparte, Canc o clic destro elimina un nodo, ⌘/Ctrl Z annulla. Alt + Maiusc + R ripristina la postazione.</p><p>60 punti per le stelle in proporzione, 15 per gli arrivi, fino a 25 per l’efficienza a percorso completo. Ogni nodo libero oltre il riferimento aumenta il divisore del bonus di 0,25.</p><p>Solo il torneo a tempo assegna punti alla squadra. Tutorial ed Esplora servono per allenarsi.</p>',
   );
 $('hint').onclick = () => {
   $('tip').hidden = !$('tip').hidden;
@@ -175,20 +199,30 @@ function tournament() {
       b.onclick = () => navigate(2, n);
       $('stages').append(b);
     });
-    $('finish').onclick = () => finish(r);
+    $('finish').onclick = () => {
+      if (confirm('Consegni il torneo? Le prove mancanti valgono zero. Il risultato sarà definitivo.'))
+        finish(r);
+    };
     return;
   }
+  if (cup.rounds[gameId] || running(cup)) return;
   panel(
-    'Nuovo torneo',
-    '<p>Usate lo stesso codice e la stessa durata per giocare le stesse tre piste. Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><label>Codice gara<input id="code" maxlength="20" required value="STELLE"></label><label>Durata<select id="minutes"><option value="6">6 minuti</option><option value="12" selected>12 minuti</option><option value="18">18 minuti</option></select></label><button class="primary">Inizia torneo →</button></form><button id="rankings">Classifica e risultati</button>',
+    'Torneo a tempo',
+    '<p>Tre prove di difficoltà crescente. Vale il miglior risultato di ciascuna. Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><p id="event"></p><button class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
   );
-  $('rankings').onclick = () => leaderboard();
+  txt('event', session.teamName + ' · ' + cup.code + ' · ' + cup.minutes + ' minuti totali');
+  $('rankings').onclick = () => leaderboard('Classifica');
   $('race-form').onsubmit = (e) => {
     e.preventDefault();
-    const code = input('code').value.trim().toUpperCase().slice(0, 20),
-      minutes = Number($('minutes').value);
-    if (!code) return;
-    const r = { code, minutes, until: Date.now() + minutes * 60000, results: {}, list: matches(code) };
+    const opening = beginRace(session, gameId);
+    if (!opening) return;
+    const r = {
+      code: cup.code,
+      minutes: cup.minutes,
+      until: opening.start + cup.minutes * 60000,
+      results: {},
+      list: stages(cup.code, gameId),
+    };
     team().race = r;
     save();
     navigate(2, r.list[0]!);
@@ -261,7 +295,7 @@ function labels() {
     pos = list.indexOf(index);
   modes.forEach((name, n) => {
     $(name).classList.toggle('active', n === mode);
-    $(name).disabled = mode === 2 && n !== 2;
+    $(name).disabled = (mode === 2 && n !== 2) || (n === 2 && !!cup.rounds[gameId]?.end);
   });
   txt('team-label', 'Squadra · ' + session.teamName);
   txt('group', mode === 2 ? 'Torneo · ' + team().race!.code : groups[l.chapter]);
@@ -300,7 +334,7 @@ function meter() {
   txt(
     'progress',
     mode === 0
-      ? 'Tutorial · ' + grade(progress.total) + ' · Sessione comune'
+      ? 'Tutorial · ' + grade(progress.total) + ' · Allenamento'
       : mode === 1
         ? 'Esplora · Record ' + (team().best[index]?.points ?? '—') + '/100'
         : 'Torneo · ' +
@@ -366,8 +400,8 @@ function finish(r: Race) {
   });
   delete team().race;
   save();
-  navigate(1, r.list[0]!);
-  leaderboard('Torneo concluso · ' + points + ' / 300 punti');
+  deliver(session, gameId);
+  location.replace(new URL('./', document.baseURI));
 }
 setInterval(() => {
   const r = store.team?.race;
@@ -590,6 +624,7 @@ function complete(f: Flight) {
   else {
     const best = mode === 2 ? r!.results : team().best;
     if (better(record, best[index])) best[index] = record;
+    if (mode === 2) submitScore(session, gameId, r!.list.indexOf(index), best[index]!.points);
     save();
   }
   meter();

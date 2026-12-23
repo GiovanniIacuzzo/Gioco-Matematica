@@ -43,14 +43,14 @@ export function installRecovery() {
         : 'Ripristina la postazione';
     get('info').textContent = ending
       ? 'Il punteggio attuale diventerà definitivo. Potrai avviare una nuova squadra dal menu.'
-      : 'Conserva i risultati registrati e torna alla scelta della squadra. Il lancio in corso e le modifiche non confermate andranno persi. Una gara interrotta non entra in classifica.';
+      : 'Conserva i risultati registrati e torna alla scelta della squadra. Il lancio in corso e le modifiche non confermate andranno persi. La gara in corso viene consegnata con i punti già ottenuti.';
     if (before?.state === 'active') {
       const r = report(before, import.meta.env.VITE_MARBLE_ONLY === '1');
       if (!r.complete)
         get('info').textContent +=
-          ' Le prove mancanti (' +
+          ' I tornei ancora da chiudere (' +
           (r.count - r.played) +
-          ') valgono zero. La sessione verrà chiusa come parziale.';
+          '). Le prove mancanti valgono zero. La chiusura è definitiva.';
     }
     get('error').textContent = '';
     get('confirm').textContent = ending
