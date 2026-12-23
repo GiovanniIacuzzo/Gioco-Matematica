@@ -1,3 +1,5 @@
+import {points as hydroPoints} from '../../games/ruscello/web/hydro/model.ts';
+import {levels as hydroLevels} from '../../games/ruscello/web/hydro/levels.ts';
 import {createServer} from 'node:http';
 import {mkdir, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
@@ -90,7 +92,8 @@ export function validateCollectionSession(s){
     !['active','completed'].includes(s.state)||!Number.isInteger(s.revision)||s.revision<1||!Number.isFinite(Date.parse(s.startedAt))||
     s.maximum!==(s.games?.['curve-architect']?900:600)||!Number.isInteger(s.total)||s.total<0||s.total>s.maximum||!s.games||typeof s.games!=='object')throw bad('Collection session structure is invalid.');
   let total=0;const globalAttemptIds=new Set();
-  const expectedLevels={'curve-architect':['curve-01','curve-02','curve-03'],ruscello:['first-stream','stone-switchback','sliding-screen'],'marble-star-challenge':['marble-01','marble-02','marble-03']};
+  const hydro=s.games.ruscello?.scoringVersion==='hydro-v2';
+  const expectedLevels={'curve-architect':['curve-01','curve-02','curve-03'],ruscello:hydro?['hydro-01','hydro-02','hydro-03']:['first-stream','stone-switchback','sliding-screen'],'marble-star-challenge':['marble-01','marble-02','marble-03']};
   for(const gameId of collectionGames(s)){
     const g=s.games[gameId];if(!g||!['not-started','in-progress','completed'].includes(g.status)||typeof g.gameVersion!=='string'||typeof g.scoringVersion!=='string'||
       !Array.isArray(g.levelVersions)||g.levelVersions.length!==3||g.levelVersions.some(x=>typeof x!=='string')||!Array.isArray(g.attempts)||!Array.isArray(g.selectedAttemptIds)||g.selectedAttemptIds.length!==3||!Array.isArray(g.levelScores)||g.levelScores.length!==3||
@@ -108,6 +111,14 @@ export function validateCollectionSession(s){
           if(a.score!==Math.round(Math.round((60*got/max+(goal?15:0)+bonus)*100)/100))throw bad('Curve Architect score mismatch.');
         }else if(gameId==='marble-star-challenge'){
           const got=a.details.collectedStars,max=a.details.maximumStars;if(!Number.isInteger(got)||!Number.isInteger(max)||max<1||got<0||got>max||a.score!==Math.floor(100*got/max))throw bad('Marble score does not match collected stars.');
+        }else if(hydro){
+          const l=hydroLevels[versionIndex], d=a.details;
+          if(!Array.isArray(d.litres)||d.litres.length!==l.targets.length||
+             ![...d.litres,d.lost,d.channels,d.tank].every(v=>Number.isInteger(v*4)&&typeof v==='number'&&v>=0&&v<=100)||
+             d.litres.reduce((a,b)=>a+b,0)+d.lost+d.channels+d.tank!==100||
+             !Array.isArray(d.stars)||d.stars.length!==l.stars.length||!Array.isArray(d.wet)||d.wet.length!==l.red.length||
+             ![...d.stars,...d.wet].every(v=>typeof v==='boolean')||!Number.isInteger(d.used)||d.used<0||d.used>1292||
+             a.levelVersion!=='2.0.0'||a.score!==hydroPoints(l,d,d.used).total)throw bad('Hydro Challenge measurements or score are invalid.');
         }else{
           const peak=a.details.peakPondM2,target=a.details.targetAreaM2,collected=a.details.collected;if(!Number.isFinite(peak)||!Number.isFinite(target)||target<=0||peak<0||!Array.isArray(collected)||collected.length!==3||collected.some(x=>typeof x!=='boolean'))throw bad('Ruscello measurements are invalid.');
           const expected=Math.floor(70*Math.min(1,peak/target))+collected.filter(Boolean).length*10;if(a.score!==expected)throw bad('Ruscello score does not match measured water and objects.');
@@ -115,7 +126,7 @@ export function validateCollectionSession(s){
       }
       ids.add(a.attemptId);globalAttemptIds.add(a.attemptId);}
     let gameTotal=0;for(let i=0;i<3;i++){const selected=g.selectedAttemptIds[i],score=g.levelScores[i],levelId=expectedLevels[gameId][i];if(selected===null){if(score!==null)throw bad('Unplayed level has a score.');continue;}const a=g.attempts.find(x=>x.attemptId===selected);if(!a||a.state!=='concluded'||a.levelId!==levelId||a.score!==score)throw bad('Selected level score does not match an attempt.');const same=g.attempts.filter(x=>x.state==='concluded'&&x.levelId===a.levelId).sort((x,y)=>y.score-x.score||Date.parse(x.concludedAt)-Date.parse(y.concludedAt)||x.attemptId.localeCompare(y.attemptId));if(same[0]?.attemptId!==selected)throw bad('Selected attempt is not the best valid result.');gameTotal+=score;}
-    if(g.scoringVersion!==(gameId==='ruscello'?'peak-retention-v1':gameId==='curve-architect'?'nodes-v1':'stars-proportional-v1')||g.attempts.some(a=>!expectedLevels[gameId].includes(a.levelId))||gameTotal!==g.total||(g.status==='completed'&&(g.levelScores.some(x=>x===null)||!Number.isFinite(Date.parse(g.finalizedAt))))||(g.status!=='completed'&&g.finalizedAt!==null)||(g.status==='not-started'&&g.attempts.length>0)||(g.status==='in-progress'&&g.levelScores.every(x=>x!==null)))throw bad('Game participation totals or state are inconsistent.');total+=gameTotal;
+    if(g.scoringVersion!==(gameId==='ruscello'?(hydro?'hydro-v2':'peak-retention-v1'):gameId==='curve-architect'?'nodes-v1':'stars-proportional-v1')||g.attempts.some(a=>!expectedLevels[gameId].includes(a.levelId))||gameTotal!==g.total||(g.status==='completed'&&(g.levelScores.some(x=>x===null)||!Number.isFinite(Date.parse(g.finalizedAt))))||(g.status!=='completed'&&g.finalizedAt!==null)||(g.status==='not-started'&&g.attempts.length>0)||(g.status==='in-progress'&&g.levelScores.every(x=>x!==null)))throw bad('Game participation totals or state are inconsistent.');total+=gameTotal;
   }
   if(total!==s.total||(s.state==='active'&&s.finalizedAt!==null)||(s.state==='completed'&&!Number.isFinite(Date.parse(s.finalizedAt))))throw bad('Collection total or finalization is inconsistent.');return s;
 }

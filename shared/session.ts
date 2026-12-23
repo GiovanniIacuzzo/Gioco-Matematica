@@ -61,7 +61,7 @@ export function newSharedSession(teamName: string, id = crypto.randomUUID()): Sh
     revision: 1,
     games: {
       'curve-architect': make('1.0.0', 'nodes-v1', ['1.0.0', '1.0.0', '1.0.0']),
-      ruscello: make('0.4.0', 'peak-retention-v1', ['1.2.0', '1.2.0', '1.2.0']),
+      ruscello: make('2.0.0', 'hydro-v2', ['2.0.0', '2.0.0', '2.0.0']),
       'marble-star-challenge': make('1.0.0', 'stars-proportional-v1', ['1.0.0', '1.0.0', '1.0.0']),
     },
     total: 0,
@@ -218,7 +218,7 @@ export function backupData() {
       if (
         k === KEY ||
         k.startsWith(archivePrefix) ||
-        k === 'marble:arena:2' || k === 'curve-architect-v1-app' ||
+        k === 'marble:arena:2' || k === 'hydro:arena:v2' || k === 'curve-architect-v1-app' ||
         k === 'ruscello:collection:history:v1'
       )
         data[k] = store.getItem(k)!;

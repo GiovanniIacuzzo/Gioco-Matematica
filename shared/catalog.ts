@@ -15,10 +15,10 @@ export const gameCatalog = [
   },
   {
     id: 'ruscello',
-    title: 'Ruscello',
-    description: 'Scava il terreno e guida l’acqua fino al laghetto del castoro.',
+    title: 'Hydro Challenge',
+    description: 'Scava i canali e distribuisci 100 litri tra i bacini. Proteggi il villaggio dagli allagamenti.',
     image: 'stream',
-    version: '0.4.0',
+    version: '2.0.0',
   },
 ] as const;
 export type CatalogGameId = (typeof gameCatalog)[number]['id'];

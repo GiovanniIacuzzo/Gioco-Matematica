@@ -17,21 +17,28 @@ const show = installRecovery();
 const loaders = {
   'curve-architect': () => import('../../../../games/interpolation/web/main'),
   'marble-star-challenge': () => import('../../../../games/marble/web/main'),
-  ruscello: () => import('../../../../games/ruscello/web/main'),
+  ruscello: () =>
+    legacyTutorial()
+      ? import('../../../../games/ruscello/web/main')
+      : import('../../../../games/ruscello/web/hydro/main'),
 } satisfies Record<CatalogGameId, () => Promise<unknown>>;
 const practice = import.meta.env.VITE_MARBLE_ONLY === '1';
 const visibleGames = gameCatalog.filter((g) => !practice || g.image === 'marble');
 const params = new URL(location.href).searchParams;
 const selected = visibleGames.find((g) => g.id === params.get('game'));
 const current = readSharedSession();
+function legacyTutorial() {
+  const prior = current?.games.ruscello;
+  return (
+    prior?.scoringVersion === 'peak-retention-v1' &&
+    prior.status === 'in-progress' &&
+    !['explore', 'tournament'].includes(params.get('mode') ?? '')
+  );
+}
 if (params.has('ripristino')) {
   showLobby();
   show();
-} else if (
-  selected &&
-  current?.state === 'active' &&
-  (selected.image !== 'stream' || current.games[selected.id].status !== 'completed')
-) {
+} else if (selected && current?.state === 'active') {
   void loaders[selected.id]().catch(() => {
     showLobby();
     show();
@@ -58,7 +65,7 @@ function showLobby() {
  <button id="change-team">Cambia squadra</button>
  <button id="finish-session">Concludi sessione</button>
  <button id="export-session">Esporta copia locale</button></section>
- <div class="helpbox"><h3>Come si gioca</h3><p>Scegliete il gioco e costruite la pista con funzioni o punti. Lanciate la pallina, osservate la scia e correggete il percorso.</p>
+ <div class="helpbox"><h3>Come si gioca</h3><p>Scegliete una sfida, preparate il percorso e osservate il risultato. Potete riprovare per migliorare il punteggio.</p>
  <p>Il tutorial conta per la sessione. Esplora e Torneo hanno classifiche e record separati.</p></div>
  </aside></div>
  <footer><span>Risultati locali su questa postazione</span><span>Ripristino rapido · Alt + Maiusc + R</span></footer></main>`;
@@ -72,12 +79,12 @@ function showLobby() {
       ? 'Sessione conclusa'
       : s
         ? 'Scegliete la prossima sfida'
-        : 'Dove arriverà la pallina?';
+        : 'Quale sfida scegliete?';
     el('intro-copy').textContent = done
       ? 'Il punteggio è definitivo. La postazione è pronta per una nuova squadra.'
       : s
         ? 'Potete tornare qui in qualsiasi momento per cambiare attività.'
-        : 'Una curva, un lancio e un percorso da inventare insieme.';
+        : 'Disegnate una pista o guidate l’acqua verso i bacini.';
     el('welcome').hidden = !!s;
     el('session-panel').hidden = !s;
     el('lobby-team').textContent = s?.teamName ?? '';
@@ -95,28 +102,33 @@ function showLobby() {
       btn('change-team').textContent = done ? 'Nuova squadra →' : 'Cambia squadra';
       btn('change-team').classList.toggle('main-action', done);
       el('breakdown').replaceChildren(
-        ...visibleGames.filter(g=>s.games[g.id]).map((g) => {
-          const row = document.createElement('p'),
-            scores = s.games[g.id].levelScores;
-          row.textContent =
-            (g.image === 'marble' ? 'Marble' : g.image==='curve' ? 'Curve Architect' : 'Ruscello') +
-            ' · ' +
-            scores.map((v) => v ?? '—').join('   /   ');
-          return row;
-        }),
+        ...visibleGames
+          .filter((g) => s.games[g.id])
+          .map((g) => {
+            const row = document.createElement('p'),
+              scores = s.games[g.id].levelScores;
+            row.textContent =
+              (g.image === 'marble'
+                ? 'Marble'
+                : g.image === 'curve'
+                  ? 'Curve Architect'
+                  : 'Hydro Challenge') +
+              ' · ' +
+              scores.map((v) => v ?? '—').join('   /   ');
+            return row;
+          }),
       );
     }
     const cards = visibleGames.map((g) => {
-      const marble = g.image !== 'stream',
-        p = s?.games[g.id],
+      const p = s?.games[g.id],
         completed = p?.status === 'completed';
       const card = document.createElement('article');
       card.className = 'game-card ' + g.image;
       card.innerHTML =
-        illustration(marble,g.image==='curve') +
-        `<div class="card-copy"><div class="station-tag">${g.image==='curve'?'INTERPOLAZIONE E OTTIMIZZAZIONE':marble ? 'FUNZIONI E TRAIETTORIE' : 'FLUSSI E GEOMETRIA'}</div><h2>${g.title}</h2><p>${g.description}</p><div class="tags">${marble ? '<span>3 livelli guidati</span><span>30 sfide</span><span>Torneo</span>' : '<span>3 livelli</span><span>Simulazione</span>'}</div><div class="actions"></div></div>`;
+        illustration(g.image !== 'stream', g.image === 'curve') +
+        `<div class="card-copy"><div class="station-tag">${g.image === 'curve' ? 'INTERPOLAZIONE E OTTIMIZZAZIONE' : g.image === 'marble' ? 'FUNZIONI E TRAIETTORIE' : 'FLUSSI E GEOMETRIA'}</div><h2>${g.title}</h2><p>${g.description}</p><div class="tags"><span>3 livelli guidati</span><span>30 sfide</span><span>Torneo</span></div><div class="actions"></div></div>`;
       const actions = card.querySelector('.actions')!;
-      if (done || (!marble && completed)) {
+      if (done) {
         actions.textContent =
           !p || p.status === 'not-started' ? 'Non giocato' : 'Risultato · ' + p.total + ' / 300';
       } else {
@@ -133,12 +145,12 @@ function showLobby() {
             ? 'Esplora le sfide →'
             : p?.status === 'in-progress'
               ? 'Riprendi gioco →'
-              : marble && s
+              : s
                 ? 'Tutorial →'
                 : 'Apri gioco →',
           completed ? 'explore' : 'classic',
         );
-        if (marble && s) {
+        if (s) {
           if (!completed) link('Esplora', 'explore');
           link('Torneo', 'tournament');
         }

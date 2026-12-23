@@ -1,0 +1,107 @@
+.hydro #marble-board {
+  touch-action: none;
+}
+.hydro #coords {
+  pointer-events: none;
+}
+.hydro .meter {
+  background: linear-gradient(112deg, #18335e, #116b79);
+}
+.hydro #tools {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.hydro #tools label {
+  flex: 1;
+  min-width: 0;
+}
+.hydro .account {
+  background: #edf5fa;
+  border-radius: 12px;
+  padding: 10px 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 11px;
+  color: #496080;
+  text-align: center;
+}
+.hydro .account b {
+  display: block;
+  color: #19395c;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.hydro #water-targets {
+  display: grid;
+  gap: 7px;
+}
+.hydro #water-targets .row {
+  font-size: 13px;
+  font-weight: 650;
+}
+.hydro .trackbar {
+  background: #e8eef5;
+  height: 7px;
+  border-radius: 5px;
+  margin: 4px 0;
+  position: relative;
+}
+.hydro .trackbar b {
+  display: block;
+  border-radius: 5px;
+  background: #308ae1;
+  height: 100%;
+}
+.hydro .trackbar span {
+  position: absolute;
+  background: #11845e2c;
+  border-left: 2px solid #0b8966;
+  border-right: 2px solid #0b8966;
+  top: -2px;
+  height: 11px;
+}
+.hydro #gates input {
+  padding: 0;
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  cursor: pointer;
+  accent-color: #137968;
+}
+.hydro #warning {
+  color: #b3213e;
+}
+.hydro .rank,
+.hydro #marble-status {
+  white-space: pre-line;
+}
+.hydro #race-form {
+  display: grid;
+  gap: 12px;
+}
+.hydro .tiles button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hydro #level-subtitle {
+  min-height: 38px;
+}
+.hydro .plot:focus-within {
+  outline: 2px solid #326ccc;
+}
+.hydro #budget {
+  font-size: 13px;
+}
+.hydro #duration {
+  font-size: 12px;
+}
+.hydro #marble-math {
+  gap: 7px;
+}
+.hydro #marble-math summary {
+  font-size: 13px;
+}

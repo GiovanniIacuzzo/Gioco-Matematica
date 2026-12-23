@@ -34,7 +34,9 @@ export class Engine {
   private barrierBuffer = 0;
   private barrierCapacity = 0;
 
-  private constructor(private wasm: WasmModule, private handle: number) {}
+  private wasm: WasmModule;
+  private handle: number;
+  private constructor(wasm: WasmModule, handle: number) {this.wasm=wasm;this.handle=handle;}
   reset(d: Domain, dt: number) {
     check(this.wasm._ruscello_reset(this.handle, d.widthM, d.heightM, d.nx, d.ny, dt), 'Configurazione');
   }
