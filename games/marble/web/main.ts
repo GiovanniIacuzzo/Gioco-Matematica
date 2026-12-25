@@ -1,3 +1,5 @@
+import { MarbleEngine } from './engine.ts';
+import { briefing, deliveryPrompt, progressLine, updateClock } from '../../../shared/sprint.ts';
 import { beginRace, deliver, submitScore } from '../../../shared/round.ts';
 import { running, stages } from '../../../shared/cup.ts';
 import { grade } from '../../../shared/score.ts';
@@ -44,7 +46,7 @@ if (heat?.end === null) {
     round.start = heat.start;
     book.rounds.push(round);
   }
-  round.stages = stages(cup.code, gameId);
+  round.stages = stages(cup.code, gameId, cup.minutes);
   const restored: Round['best'] = {};
   heat.best.forEach((v, i) => {
     const n = round!.stages[i]!;
@@ -140,14 +142,14 @@ function labels() {
   $('tip').textContent = mode === 'classic' ? m.curiosity : hints[stage()]!;
   $('progress').textContent =
     mode === 'classic'
-      ? 'Tutorial · ' + grade(session?.games[gameId].total ?? 0) + ' · Allenamento'
+      ? 'Tutorial · ' + session!.games[gameId].levelScores.filter(v => v !== null).length + '/3 completate'
       : mode === 'explore'
         ? 'Record ' +
           (records[index]?.points ?? '—') +
           '/100 · ' +
           Object.keys(records).length +
           '/30 provate'
-        : 'Torneo · ' + total(round!.best) + '/300 · ' + (round!.end ? 'Concluso' : 'Codice ' + round!.code);
+        : progressLine(cup.rounds[gameId]!.best, index);
   for (const id of ['classic', 'tournament', 'explore']) {
     button(id).classList.toggle('active', mode === id);
     button(id).disabled =
@@ -167,12 +169,12 @@ function labels() {
   button('restart').disabled = closed() || tutorialOver;
   button('retry').disabled = closed();
   button('hint').disabled = mode === 'tournament';
-  button('continue').hidden = index === count() - 1 && !tutorialOver;
+  button('continue').hidden = index === count() - 1 && !tutorialOver && mode !== 'tournament';
   button('continue').textContent = tutorialOver
     ? session?.state === 'completed'
       ? 'Vedi risultato →'
       : 'Torna ai giochi →'
-    : 'Continua →';
+    : mode === 'tournament' && index === 2 ? 'Riepilogo gara →' : 'Continua →';
   button('results').textContent =
     mode === 'tournament' ? 'Classifica · Concludi gara' : 'Risultati di esplorazione';
 }
@@ -216,6 +218,8 @@ function cancel(reason: string) {
   if (active && mode === 'classic') recordClassic(reason, true);
   endFlight();
 }
+const projects = new Map<number, ReturnType<typeof edit.snapshot>>();
+let initialized = false;
 function navigate(next: Mode, i: number) {
   if (mode === 'tournament' && expired() && next !== 'tournament') {
     endRound();
@@ -223,6 +227,7 @@ function navigate(next: Mode, i: number) {
   }
 
   if (active && !confirm('Abbandonare il lancio in corso?')) return;
+  if (initialized && mode === 'tournament') projects.set(index, edit.snapshot());
   cancel('navigation');
   trail = [];
   mode = next;
@@ -235,13 +240,16 @@ function navigate(next: Mode, i: number) {
   $('tip').hidden = $('marble-math').hidden = true;
   edit.lock(closed());
   edit.reset(index, mode === 'classic');
+  initialized = true;
+  const saved = mode === 'tournament' ? projects.get(index) : undefined;
+  if (saved) edit.resume(saved);
   labels();
   draw();
   clock();
   message(
     closed()
       ? 'Gara conclusa. Apri la classifica per esportare i risultati.'
-      : 'Aggiungi almeno una curva, poi lancia.',
+      : edit.curves.length ? 'Pista recuperata. Puoi rilanciare.' : 'Aggiungi almeno una curva, poi lancia.',
   );
 }
 function retry() {
@@ -400,7 +408,7 @@ button('prev-level').onclick = () => navigate(mode, index - 1);
 button('continue').onclick = () =>
   mode === 'classic' && session?.games[gameId].status === 'completed'
     ? button('back-menu').click()
-    : navigate(mode, index + 1);
+    : mode === 'tournament' && index === 2 ? standings(round!) : navigate(mode, index + 1);
 button('next-level').onclick = () => navigate(mode, index + 1);
 button('hint').onclick = () => {
   $('tip').hidden = !$('tip').hidden;
@@ -477,17 +485,30 @@ function standings(r: Round) {
   const rows = rank(book.rounds.filter((x) => x.minutes === r.minutes && x.code === r.code));
   panel(
     'Gara · ' + r.code,
-    `<p>${scoring}</p><p id="standing"></p><div id="ranking"></div>
+    `<p id="standing"></p><div id="jump" class="race-jump"></div><p>${scoring}</p><div id="ranking"></div>
  <p>Classifica locale · ${r.minutes} minuti. A parità di punti precede chi consegna prima a partire dal proprio avvio. Il cronometro continua anche in questa finestra.</p>
  <button id="submit-round" class="primary">${r.end ? 'Torna alla squadra' : 'Concludi e registra'}</button>
  <button id="export">Esporta gara e classifica · JSON</button>
  <label>Unisci risultati di altre postazioni<input id="import" type="file" accept=".json,application/json" multiple></label>
  <p id="import-note" role="status">Usa solo file del tuo evento. Le classifiche locali non sono certificate.</p>`,
   );
+  if (r === round && !r.end) {
+    r.stages.forEach((stageId, i) => {
+      const jump = document.createElement('button');
+      jump.textContent = 'P' + (i + 1) + ' · ' + (r.best[stageId]?.points ?? '—');
+      jump.title = atlas[stageId]!.title;
+      jump.onclick = () => navigate('tournament', i);
+      $('jump').append(jump);
+    });
+    const timer = document.createElement('strong');
+    timer.id = 'race-clock';
+    timer.textContent = $('timer').textContent;
+    $('jump').append(timer);
+  }
   $('standing').textContent =
     r.name +
     ' · ' +
-    r.stages.map((n, i) => 'Prova ' + (i + 1) + ' → ' + (r.best[n]?.points ?? 0)).join('  ·  ') +
+    r.stages.map((n, i) => 'Prova ' + (i + 1) + ' → ' + (r.best[n]?.points ?? '—')).join('  ·  ') +
     ' · Totale ' +
     total(r.best) +
     '/300';
@@ -508,7 +529,7 @@ function standings(r: Round) {
   });
   button('submit-round').onclick = () => {
     if (r.end) location.assign(new URL('./', document.baseURI));
-    else if (confirm('Registrare i migliori risultati? Le prove mancanti valgono zero.')) endRound();
+    else if (confirm(deliveryPrompt(cup.rounds[gameId]!.best))) endRound();
   };
   input('import').onchange = async () => {
     try {
@@ -553,11 +574,11 @@ function setup() {
   if (cup.rounds[gameId] || running(cup)) return;
   panel(
     'Torneo a squadre',
-    `<p>Tre prove con difficoltà crescente. Gara unica. Il tempo vale per tutte e tre le prove. Conta il miglior risultato di ciascuna prova.</p>
+    `<p>${briefing(cup.minutes)}</p>
  <label>Nome squadra<input id="team" maxlength="24"></label>
  <label>Codice gara<input id="code" maxlength="16"></label>
- <label>Tempo totale in minuti<select id="duration"><option>6</option><option selected>12</option><option>18</option></select></label>
- <p>${scoring}</p><p>Il tempo parte subito, anche se chiudi la pagina. Il risultato viene registrato alla consegna o allo scadere del tempo.</p>
+ <label>Tempo totale in minuti<select id="duration"><option>${cup.minutes}</option></select></label>
+ <p>${scoring}</p><p>Il tempo parte alla conferma e continua anche se chiudi la pagina. Il risultato viene registrato alla consegna o allo scadere del tempo.</p>
  <button id="begin" class="primary">Avvia il cronometro →</button><p id="notice"></p>`,
   );
   const previous = book.rounds.at(-1);
@@ -571,7 +592,16 @@ function setup() {
   input('code').value = cup.code;
   input('duration').value = String(cup.minutes);
   for (const key of ['team', 'code', 'duration']) input(key).disabled = true;
-  button('begin').onclick = () => {
+  const begin = button('begin');
+  begin.disabled = true;
+  begin.textContent = 'Preparazione del motore…';
+  MarbleEngine.prepare(moduleUrl).then(() => {
+    begin.disabled = false;
+    begin.textContent = 'Avvia il cronometro →';
+  }).catch(() => {
+    begin.textContent = 'Motore non disponibile. Riapri la gara per riprovare.';
+  });
+  begin.onclick = () => {
     const name = input('team').value.trim(),
       code = input('code').value.trim().toUpperCase();
     if (!name || !/^[A-Z0-9-]{1,16}$/.test(code)) {
@@ -613,7 +643,8 @@ function clock() {
     return;
   }
   const t = Math.max(0, Math.ceil((deadline(round) - Date.now()) / 1000));
-  $('timer').textContent = round.end ? 'Fine' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  if (round.end) $('timer').textContent = 'Fine';
+  else updateClock($('timer'), t, cup.minutes);
 }
 button('tournament').onclick = () => {
   if (round && mode === 'tournament') standings(round);

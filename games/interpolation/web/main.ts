@@ -1,3 +1,4 @@
+import { briefing, deliveryPrompt, progressLine, updateClock } from '../../../shared/sprint.ts';
 import { beginRace, deliver, submitScore } from '../../../shared/round.ts';
 import { running, stages } from '../../../shared/cup.ts';
 import { grade } from '../../../shared/score.ts';
@@ -61,6 +62,7 @@ function archive() {
   }
   save();
 }
+let engineFailed = false;
 let mode = 0,
   index = 0,
   l = levels[0]!,
@@ -85,7 +87,7 @@ const gameId = 'curve-architect';
 const cup = session.cup!;
 const heat = cup.rounds[gameId];
 if (heat?.end === null) {
-  const list = stages(cup.code, gameId),
+  const list = stages(cup.code, gameId, cup.minutes),
     prior = team().race;
   const r: Race = {
     code: cup.code,
@@ -200,7 +202,7 @@ function tournament() {
       $('stages').append(b);
     });
     $('finish').onclick = () => {
-      if (confirm('Consegni il torneo? Le prove mancanti valgono zero. Il risultato sarà definitivo.'))
+      if (confirm(deliveryPrompt(cup.rounds[gameId]!.best)))
         finish(r);
     };
     return;
@@ -208,12 +210,17 @@ function tournament() {
   if (cup.rounds[gameId] || running(cup)) return;
   panel(
     'Torneo a tempo',
-    '<p>Tre prove di difficoltà crescente. Vale il miglior risultato di ciascuna. Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><p id="event"></p><button class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
+    '<p>' + briefing(cup.minutes) + ' Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><p id="event"></p><button id="start-race" class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
   );
   txt('event', session.teamName + ' · ' + cup.code + ' · ' + cup.minutes + ' minuti totali');
   $('rankings').onclick = () => leaderboard('Classifica');
+  if (!engine) {
+    $('start-race').disabled = true;
+    txt('start-race', engineFailed ? 'Motore non disponibile. Ricarica la pagina.' : 'Preparazione del motore…');
+  }
   $('race-form').onsubmit = (e) => {
     e.preventDefault();
+    if (!engine) return;
     const opening = beginRace(session, gameId);
     if (!opening) return;
     const r = {
@@ -221,7 +228,7 @@ function tournament() {
       minutes: cup.minutes,
       until: opening.start + cup.minutes * 60000,
       results: {},
-      list: stages(cup.code, gameId),
+      list: stages(cup.code, gameId, cup.minutes),
     };
     team().race = r;
     save();
@@ -265,7 +272,10 @@ $('results').onclick = () => {
 function sequence() {
   return mode === 0 ? [0, 1, 2] : mode === 1 ? levels.slice(3).map((_, i) => i + 3) : team().race!.list;
 }
+const projects = new Map<number, {nodes: Point[]; method: Method}>();
 function navigate(m: number, i: number) {
+  if (mode === 2 && flight?.running && !confirm('Interrompere il tentativo in corso? Il progetto rimane disponibile.')) return;
+  if (mode === 2) projects.set(index, structuredClone({nodes, method}));
   dialog.close();
   stop();
   mode = m;
@@ -321,7 +331,9 @@ function labels() {
   $('next-level').disabled = pos === list.length - 1;
   $('results').hidden = mode === 0;
   txt('results', mode === 1 ? 'Risultati di esplorazione' : 'Classifica · Concludi gara');
-  txt('timer', mode === 2 ? remaining(team().race!) : '');
+  if (mode === 2) {
+    updateClock($('timer'), Math.max(0, Math.ceil((team().race!.until - Date.now()) / 1000)), cup.minutes);
+  } else txt('timer', '');
 }
 function meter() {
   const got = flight?.balls.flatMap((b) => b.seen).filter(Boolean).length ?? 0,
@@ -334,14 +346,10 @@ function meter() {
   txt(
     'progress',
     mode === 0
-      ? 'Tutorial · ' + grade(progress.total) + ' · Allenamento'
+      ? 'Tutorial · ' + progress.levelScores.filter(v => v !== null).length + '/3 completate'
       : mode === 1
         ? 'Esplora · Record ' + (team().best[index]?.points ?? '—') + '/100'
-        : 'Torneo · ' +
-          Object.values(team().race!.results)
-            .reduce((s, a) => s + a.points, 0)
-            .toFixed(2) +
-          '/300',
+        : progressLine(cup.rounds[gameId]!.best, sequence().indexOf(index)),
   );
 }
 function recordTutorial(f: Flight, abandoned = false) {
@@ -372,7 +380,7 @@ function recordTutorial(f: Flight, abandoned = false) {
     void persistSharedSession(session);
 }
 function stop() {
-  if (flight?.running) recordTutorial(flight, true);
+  if (mode === 0 && flight?.running) recordTutorial(flight, true);
   flight?.dispose();
   paused = false;
   txt('pause', 'Pausa');
@@ -388,6 +396,8 @@ function remaining(r: Race) {
   return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 }
 function finish(r: Race) {
+  if (team().race !== r) return;
+  stop();
   const results = Object.values(r.results),
     points = Number(results.reduce((s, v) => s + v.points, 0).toFixed(2));
   store.ranking.push({
@@ -411,7 +421,7 @@ setInterval(() => {
     return;
   }
   if (mode === 2) {
-    txt('timer', remaining(r));
+    updateClock($('timer'), Math.max(0, Math.ceil((r.until - Date.now()) / 1000)), cup.minutes);
     if ($('raceTitle')) txt('raceTitle', r.code + ' · ' + remaining(r));
   }
 }, 250);
@@ -440,8 +450,9 @@ function openLevel(i: number) {
   stop();
   index = i;
   l = levels[i]!;
-  method = l.methods[0]!;
-  nodes = l.initial.slice();
+  const saved = mode === 2 ? projects.get(i) : undefined;
+  method = saved?.method ?? l.methods[0]!;
+  nodes = saved?.nodes ?? l.initial.slice();
   history = [];
   labels();
   selected = -1;
@@ -651,6 +662,12 @@ function complete(f: Flight) {
           ? 'Ogni tratto unisce due punti vicini. Spostando un nodo cambi solo i segmenti che lo toccano.'
           : 'La spline raccorda polinomi cubici con la stessa pendenza e la stessa derivata seconda nei nodi interni.',
   );
+  if (mode === 2) {
+    txt('math-text', 'Stelle ' + got + '/' + total + ' · Arrivo ' + result.goal + '/15 · Efficienza ' + Number(result.efficiency.toFixed(2)) + '/25');
+    txt('math-detail', !goal ? 'Controlla la scia vicino al portale. Ogni pallina deve arrivare.' :
+      got < total ? 'Arrivo raggiunto. Correggi la pista vicino alle stelle mancanti.' :
+      nodes.length > l.par ? 'Prova a eliminare ' + (nodes.length - l.par) + ' nodi senza perdere stelle.' : 'Pista completa con il massimo punteggio.');
+  }
   const done = mode === 0 && progress.status === 'completed';
   $('marble-game-finale').hidden = !done;
   $('retry').hidden = done;
@@ -747,7 +764,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 const requested = new URLSearchParams(location.search).get('mode');
-if (team().race) navigate(2, team().race!.list[0]!);
+if (team().race) {
+  const next = cup.rounds[gameId]!.best.findIndex(v => v === null);
+  navigate(2, team().race!.list[Math.max(0, next)]!);
+}
 else {
   const explore = requested === 'explore' || progress.status === 'completed';
   const pending = progress.levelScores.findIndex((v) => v === null);
@@ -759,11 +779,18 @@ const dir = typeof __MARBLE_ENGINE_PATH__ === 'string' ? __MARBLE_ENGINE_PATH__ 
 physics(new URL(dir + '/marble.js', document.baseURI).href)
   .then((m) => {
     engine = m;
+    if ($('start-race')) {
+      $('start-race').disabled = false;
+      txt('start-race', 'Avvia il cronometro →');
+    }
     refresh();
   })
-  .catch(() =>
-    txt(
-      'warning',
-      'Motore non disponibile. Controlla marble.js e marble.wasm in apps/web/public/wasm e ricarica.',
-    ),
-  );
+  .catch(() => {
+    engineFailed = true;
+    const message = 'Motore non disponibile. Ricarica la pagina o verifica la compilazione WebAssembly.';
+    txt('warning', message);
+    if ($('start-race')) {
+      $('start-race').disabled = true;
+      txt('start-race', message);
+    }
+  });

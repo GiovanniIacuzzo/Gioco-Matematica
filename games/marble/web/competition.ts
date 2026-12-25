@@ -29,7 +29,7 @@ export function tournament(name: string, code: string, minutes: number): Round {
     minutes,
     start: Date.now(),
     end: null,
-    stages: drawCode(code),
+    stages: drawCode(code, minutes),
     best: {},
     tries: 0,
     index: 0,
@@ -86,7 +86,7 @@ export function readStandings(raw: string, code: string, minutes: number, ids: s
     data.standings.length > 500
   )
     throw Error('Scegli una classifica esportata a gara conclusa.');
-  const stages = drawCode(code);
+  const stages = drawCode(code, minutes);
   return data.standings.map((row: Round) => {
     if (row.code !== code || row.minutes !== minutes || JSON.stringify(row.stages) !== JSON.stringify(stages))
       throw Error('Codice, prove o durata diversi da questa gara.');

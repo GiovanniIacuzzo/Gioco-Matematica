@@ -1,3 +1,4 @@
+import { stagePools, supportedMinutes } from './sprint.ts';
 import { gameCatalog, type CatalogGameId as Id } from './catalog.ts';
 import type { SharedSession } from './session.ts';
 export type Heat = { start: number; end: number | null; best: (number | null)[] };
@@ -9,17 +10,17 @@ export const deadlineOf = (c: Cup, h: Heat) => h.start + c.minutes * 60000;
 export const finished = (c: Cup) => ids(c).every((id) => !!c.rounds[id]?.end);
 export function createCup(code: string, minutes: number, practice = false): Cup {
   code = code.trim().toUpperCase();
-  if (!/^[A-Z0-9-]{1,16}$/.test(code) || ![6, 12, 18].includes(minutes))
+  if (!/^[A-Z0-9-]{1,16}$/.test(code) || !supportedMinutes(minutes))
     throw Error('Scegli un codice di 1–16 lettere, cifre o trattini e una durata valida.');
   return { code, minutes, practice, rounds: {} };
 }
-// One advanced chapter per band. A different salt keeps the games independent.
-export function stages(code: string, id: Id) {
+// The default preserves the original two-argument API used by older tools.
+export function stages(code: string, id: Id, minutes = 12) {
   let seed = 2166136261;
   for (const ch of id + '|' + code.trim().toUpperCase()) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
-  return [5, 15, 25].map((base) => {
+  return stagePools(minutes, id).map((pool) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return base + Math.floor((seed / 4294967296) * 5) + (id === 'marble-star-challenge' ? 0 : 3);
+    return pool[Math.floor((seed / 4294967296) * pool.length)]! + (id === 'marble-star-challenge' ? 0 : 3);
   });
 }
 export function startHeat(c: Cup, id: Id, now = Date.now()) {
@@ -60,7 +61,7 @@ export function validCup(c: Cup): boolean {
     !c ||
     typeof c.code !== 'string' ||
     !/^[A-Z0-9-]{1,16}$/.test(c.code) ||
-    ![6, 12, 18].includes(c.minutes) ||
+    !supportedMinutes(c.minutes) ||
     typeof c.practice !== 'boolean' ||
     !c.rounds ||
     Array.isArray(c.rounds) ||

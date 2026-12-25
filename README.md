@@ -1,4 +1,6 @@
-# Giochi di squadra
+# Matematica in gioco
+
+Tre giochi a squadre per sperimentare con funzioni, interpolazione e flussi. [Guida alla prova locale del torneo](docs/torneo.md).
 
 ## Avvio della postazione
 
@@ -26,11 +28,11 @@ Dopo la prima installazione bastano l’attivazione di Emscripten, `nvm use 24.2
 
 ## Torneo ufficiale
 
-Dal menu iniziale apri **Imposta codice e durata del torneo**. Scegli un codice e 6, 12 o 18 minuti per gioco. La durata predefinita è 12 minuti, quindi una sessione completa può richiedere 36 minuti oltre alle pause fra i giochi. Usa lo stesso codice e la stessa durata per tutte le squadre che vuoi confrontare. Cambia codice per variare le prove.
+Dal menu iniziale apri **Codice e durata**. Scegli 5, 8 (predefinito) o 10 minuti per gioco, per un massimo di 15, 24 o 30 minuti di gara complessivi, oltre alle pause fra i giochi. Usa lo stesso codice e la stessa durata per tutte le squadre. Cambia codice per variare le prove.
 
-Tutorial ed Esplora sono allenamenti. I loro dati locali non entrano nel voto o nel file ufficiale. Una squadra può disputare una gara per ciascun gioco, in qualunque ordine. Il timer parte alla conferma nel minigioco. La gara comprende tre prove scelte fra i capitoli 2, 4 e 6 delle sfide. Puoi cambiare prova e riprovare finché resta tempo. Vale il miglior risultato concluso entro il limite.
+Tutorial ed Esplora sono allenamenti. I loro dati locali non entrano nel voto o nel file ufficiale. Una squadra può disputare una gara per ciascun gioco, in qualunque ordine. Il timer parte alla conferma nel minigioco. La gara comprende tre prove selezionate in base al codice, al gioco e alla durata. Le sessioni già create da 6, 12 o 18 minuti conservano le prove e le regole originali. Puoi cambiare prova e riprovare finché resta tempo. Vale il miglior risultato concluso entro il limite.
 
-Il tempo continua tornando al menu, ricaricando o chiudendo la pagina. Alla riapertura una gara scaduta viene consegnata. Per consegnare prima usa il pulsante in fondo ai comandi di gioco. Le prove mancanti valgono zero. Le consegne sono definitive. **Concludi sessione** e **Cambia squadra** chiudono anche la gara in corso.
+Il tempo continua tornando al menu, ricaricando o chiudendo la pagina. Alla riapertura una gara scaduta viene consegnata. Per consegnare prima usa il pulsante in fondo ai comandi di gioco. Le prove mancanti valgono zero. Cambiando prova nella stessa pagina si mantengono curve, nodi e scavi. Uscendo o ricaricando si perdono i progetti temporanei. Le consegne sono definitive. **Concludi sessione** e **Cambia squadra** chiudono anche la gara in corso.
 
 Il risultato di ogni minigioco è la media delle sue tre prove. Il voto finale è la somma dei nove punteggi divisa per nove e arrotondata a un decimale. La terza consegna chiude la sessione. Le prove mancanti si distinguono da uno zero effettivo nel JSON e nel riepilogo. La modalità di sviluppo del solo Marble considera tre prove.
 
@@ -45,7 +47,7 @@ Il risultato di ogni minigioco è la media delle sue tre prove. Il voto finale �
 
 ## Demo per telefono e GitHub Pages
 
-1. Applica la patch dalla radice con `unzip -o ~/Downloads/Torneo-Matematica.zip`. Verifica con `git status --short` che sia presente anche `.github/workflows/torneo-pages.yml`. Evita di includere risultati di squadra nel commit.
+1. Verifica la versione in locale prima di pubblicare. Tieni i risultati delle squadre fuori dal commit.
 2. Dopo il push del workflow sul ramo principale, apri **Settings → Pages → Build and deployment → Source** e scegli **GitHub Actions**. Verifica che il sito possa essere reso pubblico.
 3. In **Actions → Matematica in gioco - Demo Pages** seleziona **Run workflow** sul ramo principale. Il workflow compila i motori, esegue i test e pubblica solo `apps/web/dist`. Il link effettivo appare nel job di deploy.
 4. Per distribuire la versione verificata crea una release, per esempio `v0.5.0-rc.1`, sul commit testato. La pubblicazione di una release rilancia il deploy. Un normale push lascia la demo invariata. Per tornare alla versione precedente avvia il workflow sul relativo tag che contiene il workflow.

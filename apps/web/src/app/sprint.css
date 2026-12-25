@@ -1,0 +1,37 @@
+.hydro .meter { --race-base: linear-gradient(112deg, #18335e, #116b79); }
+/* The phone layout moves the same meter into its own grid. */
+body .marble-app .meter:has(#timer[data-phase]),
+body.phone-mode .phone-game .meter:has(#timer[data-phase]) {
+  background-image: linear-gradient(90deg, #70f4ce var(--time-left), #ffffff28 0),
+    var(--race-base, linear-gradient(115deg, #182851, #294a98));
+  background-repeat: no-repeat;
+  background-size: 100% 4px, 100% 100%;
+  background-position: bottom, center;
+}
+#timer[data-phase] {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body #timer:is([data-phase="warning"], [data-phase="final"]) {
+  border-radius: 8px;
+  padding: 2px 6px;
+  background: #ffe3a2;
+  color: #482700;
+}
+body #timer[data-phase="final"] {
+  color: #fff;
+  background: #a51d35;
+  outline: 1px solid #ffc9cc;
+}
+body #timer[data-phase="final"]::before { content: "! "; }
+.race-jump {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#race-clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,3 +1,4 @@
+import { briefing, deliveryPrompt, progressLine, updateClock, isSprint } from '../../../../shared/sprint.ts';
 import { beginRace, deliver, submitScore } from '../../../../shared/round.ts';
 import { running, stages } from '../../../../shared/cup.ts';
 import { grade } from '../../../../shared/score.ts';
@@ -65,6 +66,7 @@ function archive() {
   save();
 }
 
+let engineFailed = false;
 let mode = 0,
   index = 0,
   l = levels[0]!,
@@ -88,7 +90,7 @@ const gameId = 'ruscello';
 const cup = session.cup!;
 const heat = cup.rounds[gameId];
 if (heat?.end === null) {
-  const list = stages(cup.code, gameId),
+  const list = stages(cup.code, gameId, cup.minutes),
     prior = team().race;
   const r: Race = {
     code: cup.code,
@@ -128,7 +130,7 @@ $('back-menu').onclick = () => location.assign(new URL('./', document.baseURI));
 $('help').onclick = () =>
   panel(
     'Come si gioca',
-    '<p>Scava nella terra marrone con la pala. Unisci la diga gialla ai bacini e attraversa le stelle. La roccia grigia è fissa. Per raccogliere una stella servono almeno 2 L nella sua area nello stesso istante.</p><p>Trascina per tracciare una barriera o usa il divisore a V nelle sfide avanzate. Regola il varco e il ritardo. Dopo l’apertura il progetto è bloccato. Riparti mantiene lo scavo.</p><p>50 punti per la distribuzione, 20 per le stelle, 10 per la sicurezza se raggiungi i volumi richiesti, fino a 20 per il costo se completi tutti gli obiettivi. Ogni cella scavata e ogni cella costruita costano 1. Le zone rosse devono restare asciutte.</p><p>Spazio apre la diga, R riparte, Cmd/Ctrl Z annulla. Usa le frecce sul campo e Invio per usare la pala. Alt + Maiusc + R ripristina la postazione.</p><p>Solo il torneo a tempo assegna punti alla squadra. Tutorial ed Esplora servono per allenarsi.</p>',
+    '<p>Scava nella terra marrone con la pala. Unisci la diga gialla ai bacini e attraversa le stelle. La roccia grigia è fissa. Per raccogliere una stella servono almeno 2 L nella sua area nello stesso istante.</p><p>Trascina per tracciare una barriera o usa il divisore a V nelle sfide avanzate. Regola il varco e il ritardo. Dopo l’apertura il progetto è bloccato. Riparti mantiene lo scavo.</p><p>50 punti per la distribuzione, 20 per le stelle, fino a 10 per la sicurezza e 20 per il costo. Nelle gare da 5, 8 e 10 minuti i due bonus crescono con la precisione dei volumi. Per il bonus costo servono tutte le stelle. Un allagamento annulla entrambi i bonus. Ogni cella scavata e ogni cella costruita costano 1. Le zone rosse devono restare asciutte.</p><p>Spazio apre la diga, R riparte, Cmd/Ctrl Z annulla. Usa le frecce sul campo e Invio per usare la pala. Alt + Maiusc + R ripristina la postazione.</p><p>Solo il torneo a tempo assegna punti alla squadra. Tutorial ed Esplora servono per allenarsi.</p>',
   );
 $('hint').onclick = () => {
   $('tip').hidden = !$('tip').hidden;
@@ -195,7 +197,7 @@ function tournament() {
       $('stages').append(b);
     });
     $('finish').onclick = () => {
-      if (confirm('Consegni il torneo? Le prove mancanti valgono zero. Il risultato sarà definitivo.'))
+      if (confirm(deliveryPrompt(cup.rounds[gameId]!.best)))
         finish(r);
     };
     return;
@@ -203,12 +205,17 @@ function tournament() {
   if (cup.rounds[gameId] || running(cup)) return;
   panel(
     'Torneo a tempo',
-    '<p>Tre prove di difficoltà crescente. Vale il miglior risultato di ciascuna. Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><p id="event"></p><button class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
+    '<p>' + briefing(cup.minutes) + ' Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><p id="event"></p><button id="start-race" class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
   );
   txt('event', session.teamName + ' · ' + cup.code + ' · ' + cup.minutes + ' minuti totali');
   $('rankings').onclick = () => leaderboard('Classifica');
+  if (!engine) {
+    $('start-race').disabled = true;
+    txt('start-race', engineFailed ? 'Motore non disponibile. Ricarica la pagina.' : 'Preparazione del motore…');
+  }
   $('race-form').onsubmit = (e) => {
     e.preventDefault();
+    if (!engine) return;
     const opening = beginRace(session, gameId);
     if (!opening) return;
     const r = {
@@ -216,7 +223,7 @@ function tournament() {
       minutes: cup.minutes,
       until: opening.start + cup.minutes * 60000,
       results: {},
-      list: stages(cup.code, gameId),
+      list: stages(cup.code, gameId, cup.minutes),
     };
     team().race = r;
     save();
@@ -264,7 +271,10 @@ $('results').onclick = () => {
 function sequence() {
   return mode === 0 ? [0, 1, 2] : mode === 1 ? levels.slice(3).map((_, i) => i + 3) : team().race!.list;
 }
+const projects = new Map<number, Plan>();
 function navigate(m: number, i: number) {
+  if (mode === 2 && flow && !flow.done && !confirm('Interrompere il tentativo in corso? Il progetto rimane disponibile.')) return;
+  if (mode === 2) projects.set(index, structuredClone(plan));
   dialog.close();
   stop();
   mode = m;
@@ -321,13 +331,17 @@ function labels() {
   $('next-level').disabled = pos === list.length - 1;
   $('results').hidden = mode === 0;
   txt('results', mode === 1 ? 'Risultati di esplorazione' : 'Classifica · Concludi gara');
-  txt('timer', mode === 2 ? remaining(team().race!) : '');
+  if (mode === 2) {
+    updateClock($('timer'), Math.max(0, Math.ceil((team().race!.until - Date.now()) / 1000)), cup.minutes);
+  } else txt('timer', '');
 }
 function remaining(r: Race) {
   const n = Math.max(0, Math.ceil((r.until - Date.now()) / 1000));
   return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 }
 function finish(r: Race) {
+  if (team().race !== r) return;
+  stop();
   const results = Object.values(r.results),
     points = Number(results.reduce((s, v) => s + v.points, 0).toFixed(2));
   store.ranking.push({
@@ -351,7 +365,7 @@ setInterval(() => {
     return;
   }
   if (mode === 2) {
-    txt('timer', remaining(r));
+    updateClock($('timer'), Math.max(0, Math.ceil((r.until - Date.now()) / 1000)), cup.minutes);
     if ($('raceTitle')) txt('raceTitle', r.code + ' · ' + remaining(r));
   }
 }, 250);
@@ -421,8 +435,7 @@ function draw() {
 }
 function account() {
   const s = flow?.s ?? empty(l),
-    value = points(l, s, used),
-    r = team().race;
+    value = points(l, s, used, mode === 2 && isSprint(cup.minutes));
   const amount = s.litres.reduce((a, b) => a + b, 0);
   txt(
     'score-line',
@@ -431,10 +444,10 @@ function account() {
   txt(
     'progress',
     mode === 0
-      ? 'Tutorial · ' + grade(progress.total) + ' · Allenamento'
+      ? 'Tutorial · ' + progress.levelScores.filter(v => v !== null).length + '/3 completate'
       : mode === 1
         ? 'Esplora · Record ' + (team().best[index]?.points ?? '—') + '/100'
-        : 'Torneo · ' + Object.values(r?.results ?? {}).reduce((a, b) => a + b.points, 0) + '/300',
+        : progressLine(cup.rounds[gameId]!.best, sequence().indexOf(index)),
   );
   txt('tank', litres(s.tank));
   txt('channels', litres(s.channels));
@@ -446,7 +459,7 @@ function account() {
     s.wet.some(Boolean)
       ? 'Zona allagata'
       : flow
-        ? 'Q ≈ ' + ((amount * rate) / Math.max(1, flow.tick)).toFixed(1) + ' L/s'
+        ? 'Q media ≈ ' + ((amount * rate) / Math.max(1, flow.tick)).toFixed(1) + ' L/s'
         : '36 × 36',
   );
   s.litres.forEach((v, i) => {
@@ -489,7 +502,7 @@ function stop() {
 function openLevel(i: number) {
   index = i;
   l = levels[i]!;
-  plan = fresh(l);
+  plan = (mode === 2 ? projects.get(i) : undefined) ?? fresh(l);
   history = [];
   labels();
   $('tool').value = 'dig';
@@ -668,7 +681,7 @@ function complete(f: Flow) {
     finish(r);
     return;
   }
-  const v = points(l, f.s, used),
+  const v = points(l, f.s, used, mode === 2 && isSprint(cup.minutes)),
     result = { points: v.total, used, complete: v.water === 50 && v.stars === 20 && !!v.safe };
   if (mode === 0) record('concluded');
   else {
@@ -732,6 +745,17 @@ function complete(f: Flow) {
         : 'Continua →',
   );
   txt('marble-status', 'Prova conclusa · ' + v.total + ' / 100 punti');
+  if (mode === 2) {
+    const gaps = l.targets.map((target, i) => {
+      const diff = target - f.s.litres[i]!;
+      if (diff > l.tol) return names[i] + ' · mancano ' + (diff - l.tol) + ' L';
+      if (l.targets.length > 1 && diff < -l.tol) return names[i] + ' · togli ' + (-diff - l.tol) + ' L';
+      return '';
+    }).filter(Boolean);
+    txt('math-detail', f.s.wet.some(Boolean) ? 'Proteggi le zone rosse per recuperare i bonus.' :
+      gaps.join(' · ') || (v.stars < 20 ? 'Fai passare almeno 2 L insieme su ogni stella.' :
+      used > l.par ? 'Prova a risparmiare ' + (used - l.par) + ' celle.' : 'Tutti gli obiettivi raggiunti.'));
+  }
 }
 $('launch').onclick = () => {
   if (!engine || drag || flow || !used || (mode === 0 && progress.status === 'completed')) return;
@@ -801,7 +825,10 @@ document.addEventListener('keydown', (e) => {
   }
 });
 const requested = new URLSearchParams(location.search).get('mode');
-if (team().race) navigate(2, team().race!.list[0]!);
+if (team().race) {
+  const next = cup.rounds[gameId]!.best.findIndex(v => v === null);
+  navigate(2, team().race!.list[Math.max(0, next)]!);
+}
 else {
   const explore =
     requested === 'explore' ||
@@ -822,6 +849,18 @@ else {
 Engine.load(new URL(__RUSCELLO_ENGINE_PATH__ + '/ruscello.js', document.baseURI).href)
   .then((e) => {
     engine = e;
+    if ($('start-race')) {
+      $('start-race').disabled = false;
+      txt('start-race', 'Avvia il cronometro →');
+    }
     edit();
   })
-  .catch(() => txt('warning', 'Motore non disponibile. Avvia la raccolta con npm run dev:game.'));
+  .catch(() => {
+    engineFailed = true;
+    const message = 'Motore non disponibile. Ricarica la pagina o verifica la compilazione WebAssembly.';
+    txt('warning', message);
+    if ($('start-race')) {
+      $('start-race').disabled = true;
+      txt('start-race', message);
+    }
+  });

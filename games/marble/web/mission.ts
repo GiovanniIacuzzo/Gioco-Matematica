@@ -33,8 +33,8 @@ export function points(hit: boolean[], used: number, par: number) {
   const bonus = hit[n] ? 5 : 0;
   return { goal, efficiency, bonus, total: goal + efficiency + bonus };
 }
-export function drawCode(code: string) {
-  return stages(code, 'marble-star-challenge');
+export function drawCode(code: string, minutes = 12) {
+  return stages(code, 'marble-star-challenge', minutes);
 }
 export class Flight {
   readonly engines: MarbleEngine[] = [];

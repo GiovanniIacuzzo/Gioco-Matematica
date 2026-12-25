@@ -7,7 +7,9 @@ Il browser apre `apps/web/index.html`. Il modulo `apps/web/src/app/bootstrap.ts`
 | `apps/web/` | Menu, avvio, configurazione Vite, cache e risorse pubbliche |
 | `shared/` | Catalogo, sessione di squadra e registrazione offline |
 | [games/marble](../../games/marble/README.md) | Marble Star Challenge |
-| [games/ruscello](../../games/ruscello/README.md) | Ruscello |
+| [games/interpolation](../../games/interpolation/README.md) | Curve Architect, con il motore fisico di Marble |
+| `shared/sprint.ts` | Profili del torneo, selezione delle prove e indicazioni sul tempo |
+| [games/ruscello](../../games/ruscello/README.md) | Hydro Challenge e motore Ruscello |
 | `tools/build/` | Avvio dei processi e copia dei moduli compilati |
 | `tools/results/` | Verifica e salvataggio dei risultati |
 | `tests/` | Contratti comuni, prove di integrazione e browser |
@@ -15,4 +17,4 @@ Il browser apre `apps/web/index.html`. Il modulo `apps/web/src/app/bootstrap.ts`
 
 Ogni gioco dichiara i propri target CMake. La radice applica le opzioni comuni e aggiunge le due cartelle. La modalità Marble compila solo il target `marble_wasm`. La distribuzione completa richiede entrambi i motori per la cache offline.
 
-Per mantenere il formato dei dati, le prove di Marble salvano una sessione v2 con Ruscello non giocato. La schermata mostra i 300 punti disponibili in prova. Il formato completo continua a prevedere 600 punti.
+Il torneo usa il formato ufficiale v3. Ogni gioco offre tre prove da 100 punti. Il risultato su 100 è la media dei nove migliori punteggi per prova (tre in modalità solo Marble), con zero per le prove mancanti. I dati di allenamento restano separati.

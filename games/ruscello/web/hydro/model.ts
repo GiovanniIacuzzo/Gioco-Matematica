@@ -126,7 +126,7 @@ export function measure(l: Level, pos: Float32Array, s: Reading) {
     if (v > 0) s.wet[i] = true;
   });
 }
-export function points(l: Level, s: Reading, used: number) {
+export function points(l: Level, s: Reading, used: number, gradual = false) {
   const excess = l.targets.reduce(
     (v, t, i) =>
       v + Math.max(0, (l.targets.length === 1 ? t - s.litres[i]! : Math.abs(s.litres[i]! - t)) - l.tol),
@@ -137,9 +137,12 @@ export function points(l: Level, s: Reading, used: number) {
     Math.floor(50 * (1 - excess / (l.targets.reduce((a, b) => a + b, 0) - l.tol * l.targets.length))),
   );
   const stars = Math.floor((20 * s.stars.filter(Boolean).length) / s.stars.length);
-  const safe = water === 50 && !s.wet.some(Boolean) ? 10 : 0;
+  // Legacy sessions and scored tutorials retain their original rules.
+  const precision = gradual ? water / 50 : Number(water === 50);
+  const dry = !s.wet.some(Boolean);
+  const safe = dry ? Math.round(10 * precision) : 0;
   const efficiency =
-    water === 50 && stars === 20 && safe ? Math.floor(20 * Math.min(1, l.par / Math.max(1, used))) : 0;
+    dry && stars === 20 ? Math.floor(20 * precision * Math.min(1, l.par / Math.max(1, used))) : 0;
   return { water, stars, safe, efficiency, total: water + stars + safe + efficiency };
 }
 export class Flow {

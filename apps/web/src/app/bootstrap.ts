@@ -1,3 +1,5 @@
+import { defaultMinutes, durations } from '../../../../shared/sprint.ts';
+import './sprint.css';
 import { createCup, running, deadlineOf } from '../../../../shared/cup';
 import { deliver } from '../../../../shared/round';
 import { demo } from '../../../../shared/session';
@@ -164,7 +166,7 @@ function showLobby() {
     screen.classList.remove('enter');
     void screen.offsetWidth;
     screen.classList.add('enter');
-    document.title = screen.querySelector('h1')!.textContent + ' · Matematica in gioco';
+    document.title = (screen.querySelector('h1')?.innerText.trim().replace(/\s+/g, ' ') || 'Torneo') + ' · Matematica in gioco';
     window.scrollTo(0, 0);
   }
   function welcome() {
@@ -175,10 +177,15 @@ function showLobby() {
  <form id="team-form"><label for="team-name">Nome della squadra</label>
  <div class="input"><input id="team-name" maxlength="24" autocomplete="off" placeholder="Es. I Fuori Asse" required><button class="cta">Inizia →</button></div>
  <button type="button" class="suggest" id="suggest">⤨ &nbsp; Suggerisci un nome</button>
- <details class="settings"><summary>Imposta codice e durata del torneo</summary><div><label>Codice gara<input id="event-code" maxlength="16" value="SFIDA"></label><label>Tempo per gioco<select id="event-time"><option value="6">6 minuti</option><option value="12" selected>12 minuti</option><option value="18">18 minuti</option></select></label></div><p>Usa lo stesso codice e la stessa durata per tutte le squadre. Cambia codice per variare le prove.</p></details>
+ <details class="settings"><summary>Codice e durata · <span id="event-summary"></span></summary><div><label>Codice gara<input id="event-code" maxlength="16" value="SFIDA"></label><label>Tempo per gioco<select id="event-time">${durations.map(n => `<option value="${n}" ${n === defaultMinutes ? 'selected' : ''}>${n} min · ${n === 5 ? 'Sprint' : n === 8 ? 'Standard' : 'Avanzato'}</option>`).join('')}</select></label></div><p>Usate lo stesso codice e la stessa durata per tutte le squadre. Aumentando il tempo cambiano anche le sfide.</p></details>
  <p id="team-error"  role="alert"></p></form></div>
  <section class="demo"><div id="cover"></div><div class="demo-buttons"></div></section></div>`);
     const name = document.querySelector<HTMLInputElement>('#team-name')!;
+    const duration = document.querySelector<HTMLSelectElement>('#event-time')!;
+    const showDuration = () => text('event-summary', duration.value + ' min per gioco' +
+      (practice ? '' : ' · ' + Number(duration.value) * 3 + ' min totali'));
+    duration.onchange = showDuration;
+    showDuration();
     const suggestions = [
       'I Fuori Asse',
       'Le Parabole',
@@ -273,6 +280,7 @@ function showLobby() {
  <div id="game-cards"></div><div class="bottom"><button id="change-team" class="${done ? 'cta' : ''}">${done ? 'Nuova squadra →' : 'Cambia squadra'}</button>
  ${done ? '' : '<button id="finish-session">Concludi sessione</button>'}</div></div>`);
     text('lobby-team', s.teamName);
+    document.title = s.teamName + ' · Matematica in gioco';
     $('save-now').hidden = s.saveState === 'saved';
     $('save-now').onclick = () => void retry();
     $('download').hidden = !Object.keys(cup.rounds).length;

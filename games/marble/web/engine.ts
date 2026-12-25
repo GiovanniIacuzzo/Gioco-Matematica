@@ -28,10 +28,19 @@ export class MarbleEngine {
   private readonly pointers: number[] = [];
   private readonly starCount: number;
   private buffers: number[] = [];
-  static async create(level: MarbleLevel, curves: Curve[], url: string) {
+  // Stage one fresh instance before the clock starts. Never share live simulations.
+  private static ready?: {url: string; module: WasmModule};
+  static async prepare(url: string) {
+    if (this.ready?.url !== url) this.ready = {url, module: await this.instantiate(url)};
+  }
+  private static async instantiate(url: string) {
     const file = await import(/* @vite-ignore */ url);
     const factory = (file.default ?? file) as Factory;
-    const mod = await factory({ locateFile: (name) => new URL(name, url).href });
+    return factory({ locateFile: (name) => new URL(name, url).href });
+  }
+  static async create(level: MarbleLevel, curves: Curve[], url: string) {
+    const mod = this.ready?.url === url ? this.ready.module : await this.instantiate(url);
+    this.ready = undefined;
     return new MarbleEngine(mod, level, curves);
   }
   private alloc(bytes: number) {

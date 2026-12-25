@@ -162,6 +162,15 @@ export function editor(level: () => Mission, refresh: () => void) {
     get drafts() {
       return drafts;
     },
+    snapshot() {
+      return structuredClone({ drafts, current: read(), editing });
+    },
+    resume(saved: { drafts: Draft[]; current: Draft; editing: number }) {
+      apply(saved.drafts, false);
+      editing = saved.editing;
+      load(saved.current);
+      render();
+    },
     lock(flag: boolean) {
       locked = flag;
       for (const el of document.querySelectorAll<HTMLInputElement>(
