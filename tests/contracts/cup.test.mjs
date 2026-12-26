@@ -54,7 +54,7 @@ test('One timer per game, best score only, expiry exclusive and no restart', () 
     c = s.cup;
   const t = Date.now();
   startHeat(c, marble, t);
-  assert.throws(() => startHeat(c, 'ruscello', t));
+  assert.throws(() => startHeat(c, 'chess', t));
   assert.ok(recordHeat(c, marble, 0, 90, t + 1));
   assert.equal(recordHeat(c, marble, 0, 20, t + 2), false);
   assert.equal(recordHeat(c, marble, 1, 100, t + 360000), false);
@@ -86,7 +86,7 @@ test('Nine best scores are averaged without double rounding and the server freez
   for (const id of ids(c)) {
     startHeat(c, id);
     for (let i = 0; i < 3; i++)
-      recordHeat(c, id, i, id === 'curve-architect' ? 82.36 : id === 'ruscello' ? 60 : 100);
+      recordHeat(c, id, i, id === 'curve-architect' ? 82.36 : id === 'chess' ? 60 : 100);
     s.revision++;
     assert.equal(await post(official(s)), 200);
     closeHeat(c, id);
@@ -100,9 +100,9 @@ test('Nine best scores are averaged without double rounding and the server freez
   assert.equal(saved.result.score100, 80.8);
   assert.equal(saved.games, undefined);
   assert.equal(saved.result.complete, true);
-  final.cup.rounds.ruscello.best[0] = 80;
+  final.cup.rounds.chess.best[0] = 80;
   final.revision++;
   assert.equal(await post(final), 409);
-  final.cup.rounds.ruscello.best[0] = 101;
+  final.cup.rounds.chess.best[0] = 101;
   assert.equal(await post(final), 400);
 });

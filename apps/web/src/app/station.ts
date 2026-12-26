@@ -42,7 +42,7 @@ export function exportScores() {
       'Stato',
       'Marble',
       'Curve',
-      'Hydro',
+      'Scacchi',
       'Stato salvataggio',
       'Sessione',
       'Inizio UTC',
@@ -58,7 +58,7 @@ export function exportScores() {
       String(s.cup?.minutes ?? ''),
       r.played + ' di ' + r.count,
       r.complete ? 'Completa' : s.state === 'completed' ? 'Parziale' : 'In corso',
-      ...['marble-star-challenge', 'curve-architect', 'ruscello'].map((id) =>
+      ...['marble-star-challenge', 'curve-architect', 'chess'].map((id) =>
         s.cup && !s.cup.rounds[id as keyof typeof s.cup.rounds]
           ? ''
           : String(r.games.find((g) => g.id === id)?.score100 ?? '').replace('.', ','),

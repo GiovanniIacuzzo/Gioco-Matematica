@@ -9,12 +9,13 @@ Il browser apre `apps/web/index.html`. Il modulo `apps/web/src/app/bootstrap.ts`
 | [games/marble](../../games/marble/README.md) | Marble Star Challenge |
 | [games/interpolation](../../games/interpolation/README.md) | Curve Architect, con il motore fisico di Marble |
 | `shared/sprint.ts` | Profili del torneo, selezione delle prove e indicazioni sul tempo |
-| [games/ruscello](../../games/ruscello/README.md) | Hydro Challenge e motore Ruscello |
+| [games/chess](../../games/chess/README.md) | Scacco Tattico, motore e grafica SVG |
+| [games/ruscello](../../games/ruscello/README.md) | Simulatore storico Ruscello, fuori dal torneo |
 | `tools/build/` | Avvio dei processi e copia dei moduli compilati |
 | `tools/results/` | Verifica e salvataggio dei risultati |
 | `tests/` | Contratti comuni, prove di integrazione e browser |
 | `assets/` | Sorgenti e provenienza delle icone della raccolta |
 
-Ogni gioco dichiara i propri target CMake. La radice applica le opzioni comuni e aggiunge le due cartelle. La modalità Marble compila solo il target `marble_wasm`. La distribuzione completa richiede entrambi i motori per la cache offline.
+La build web usa il target `marble_wasm` per Marble e Curve. Scacco Tattico è scritto in JavaScript con un adattatore TypeScript. Il simulatore Ruscello rimane disponibile per le prove native.
 
 Il torneo usa il formato ufficiale v3. Ogni gioco offre tre prove da 100 punti. Il risultato su 100 è la media dei nove migliori punteggi per prova (tre in modalità solo Marble), con zero per le prove mancanti. I dati di allenamento restano separati.

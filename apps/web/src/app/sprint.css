@@ -1,4 +1,3 @@
-.hydro .meter { --race-base: linear-gradient(112deg, #18335e, #116b79); }
 /* The phone layout moves the same meter into its own grid. */
 body .marble-app .meter:has(#timer[data-phase]),
 body.phone-mode .phone-game .meter:has(#timer[data-phase]) {

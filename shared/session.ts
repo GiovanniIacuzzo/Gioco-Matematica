@@ -40,7 +40,7 @@ export interface SharedSession {
   maximum: 600 | 900;
   saveState: 'pending' | 'saved';
 }
-const KEY = import.meta.env?.VITE_MARBLE_ONLY === '1' ? 'marble:cup:v1' : 'matematica:cup:v1';
+const KEY = import.meta.env?.VITE_MARBLE_ONLY === '1' ? 'marble:cup:v1' : 'matematica:cup:v2';
 export function newSharedSession(teamName: string, id: string = crypto.randomUUID()): SharedSession {
   const make = (gameVersion: string, scoringVersion: string, levelVersions: string[]): Participation => ({
     status: 'not-started',
@@ -65,7 +65,7 @@ export function newSharedSession(teamName: string, id: string = crypto.randomUUI
     revision: 1,
     games: {
       'curve-architect': make('1.0.0', 'nodes-v1', ['1.0.0', '1.0.0', '1.0.0']),
-      ruscello: make('2.0.0', 'hydro-v2', ['2.0.0', '2.0.0', '2.0.0']),
+      chess: make('1.0.0', 'tactics-v1', ['1.0.0', '1.0.0', '1.0.0']),
       'marble-star-challenge': make('1.0.0', 'stars-proportional-v1', ['1.0.0', '1.0.0', '1.0.0']),
     },
     total: 0,

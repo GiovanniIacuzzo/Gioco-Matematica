@@ -5,24 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { report } from '../../shared/score.ts';
 import { newSharedSession, recordSharedAttempt } from '../../shared/session.ts';
-import { levels } from '../../games/ruscello/web/hydro/levels.ts';
-import { empty } from '../../games/ruscello/web/hydro/model.ts';
 import { createResultsServer, validateCollectionSession } from '../../tools/results/service.mjs';
 function play(s, id, i) {
-  const l = levels[i],
-    n = [2, 2, 3][i];
+  const n = [2, 2, 3][i];
   const [prefix, details] =
-    id === 'ruscello'
-      ? [
-          'hydro',
-          {
-            ...empty(l),
-            litres: l.targets,
-            tank: 100 - l.targets.reduce((a, b) => a + b),
-            stars: l.stars.map(() => true),
-            used: l.par,
-          },
-        ]
+    id === 'chess'
+      ? ['chess', { solved: true }]
       : id === 'curve-architect'
         ? ['curve', { maximumStars: n, collectedStars: n, goal: true, used: [1, 1, 2][i] }]
         : ['marble', { maximumStars: 3, collectedStars: 3 }];

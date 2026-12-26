@@ -9,7 +9,7 @@ nvm use
 bash tools/prova-torneo.sh
 ```
 
-Lo script installa le dipendenze del progetto, compila i motori, esegue i test e prepara la demo statica con verifica TypeScript. Apri [la demo locale](http://127.0.0.1:8181/) dopo la compilazione. Questa prova conserva i risultati nel browser e non pubblica nulla. Per testare anche il servizio di salvataggio, arresta il server con Ctrl+C e usa `npm run dev:game` sulla porta 5173.
+Lo script installa le dipendenze del progetto, compila il motore di Marble, esegue i test e prepara la demo statica con verifica TypeScript. Apri [la demo locale](http://127.0.0.1:8181/) dopo la compilazione. Questa prova conserva i risultati nel browser e non pubblica nulla. Per testare anche il servizio di salvataggio, arresta il server con Ctrl+C e usa `npm run dev:game` sulla porta 5173.
 
 ## Scegli la durata prima di creare la squadra
 
@@ -21,17 +21,21 @@ Lo script installa le dipendenze del progetto, compila i motori, esegue i test e
 
 I tempi per prova sono suggerimenti. Il cronometro è unico per minigioco. Parte alla conferma e continua anche se la pagina viene chiusa. Le pause tra giochi sono libere. La consegna anticipata è definitiva. Un lancio ancora in corso alla scadenza non assegna punti.
 
-Inizia con **SFIDA**, 8 minuti. In Marble si passa da una parabola ai raccordi e alle onde. In Curve si lavora con vincoli, oscillazioni e due piste. In Hydro si passa da un bacino alla divisione del flusso e alle paratie. Confronta soltanto squadre con lo stesso codice, durata e versione. Le combinazioni sono selezionate in base alla complessità delle operazioni. I tempi effettivi vanno misurati con la classe.
+Inizia con **SFIDA**, 8 minuti. In Marble si passa da una parabola ai raccordi e alle onde. In Curve si lavora con vincoli, oscillazioni e due piste. In Scacco Tattico si cercano matti in due e tre mosse. Confronta soltanto squadre con lo stesso codice, durata e versione. Le combinazioni sono selezionate in base alla complessità delle operazioni. I tempi effettivi vanno misurati con la classe.
 
 ## Collaudo prima dell'evento
 
 1. Crea una squadra e verifica il tempo nella schermata di avvio. Il cronometro deve partire solo quando confermi.
-2. In ciascun gioco crea un progetto, cambia prova e torna indietro. Verifica curve, nodi o canali. La cronologia di annullamento si azzera. Ricaricando la pagina si mantengono i record e la scadenza, non i progetti.
+2. In ciascun gioco crea un progetto, cambia prova e torna indietro. Verifica curve, nodi o posizioni. La cronologia di annullamento si azzera. Ricaricando la pagina si mantengono i record e la scadenza, non i progetti.
 3. Prova a migliorare un risultato. Un punteggio inferiore deve lasciare invariato il record. Apri il riepilogo e annulla una consegna con prove mancanti.
 4. In una partita da 5 minuti controlla gli ultimi 60 e 30 secondi e la consegna automatica. Ripeti su telefono in verticale e in orizzontale.
 5. Concludi i tre giochi, esporta il JSON e verifica la media delle nove prove. Crea una seconda squadra con lo stesso codice e la stessa durata e confronta i livelli.
 6. Durante una prova con i ragazzi annota per ogni minigioco il tempo al primo risultato e quante squadre arrivano a tentare la terza prova. Se molte si fermano prima, controlla quali azioni fanno perdere più tempo.
 
-## Punteggio di Hydro
+## Scacco Tattico
 
-Nei nuovi tornei, con A punti acqua su 50, il fattore di precisione è A/50. Senza allagamenti la sicurezza vale 10 volte questo fattore, arrotondato all'intero più vicino. Con tutte le stelle anche il bonus costo è moltiplicato per lo stesso fattore e arrotondato per difetto. Un allagamento annulla entrambi i bonus. Per 100 punti restano necessari tutti gli obiettivi e il rispetto del costo ideale. Tutorial, Esplora e sessioni da 6, 12 o 18 minuti mantengono le regole precedenti.
+Il profilo da 5 minuti prevede matti in 1, 2 e 3 mosse. Quello da 8 minuti propone 2, 2 e 3 mosse. Quello da 10 minuti propone 2, 3 e 3 mosse. La consegna richiede scacco a ogni mossa. Il giocatore muove dal lato in basso.
+
+Una sequenza di tre mosse assegna 33, 67 e 100 punti cumulativi. Una mossa legale sbagliata riporta alla posizione iniziale della prova e conserva il record. Una destinazione illegale non conta come tentativo. Si può cambiare prova tra due turni. Dopo una ricarica restano i record e la scadenza, le posizioni ricominciano da capo.
+
+La raccolta usa la chiave locale matematica:cup:v2. Esportare i risultati precedenti dalla vecchia versione prima del cambio. Le gare della versione con Hydro rimangono separate e vanno concluse con la versione precedente.

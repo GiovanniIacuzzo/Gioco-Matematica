@@ -21,8 +21,7 @@ export function watchPhone() {
 
 function mountPhone() {
   const app = document.querySelector<HTMLElement>('.marble-app')!;
-  const marble = !!get('family'),
-    hydro = !!get('tools');
+  const marble = !!get('family');
   const canvas = get('marble-board') as HTMLCanvasElement;
   const abort = new AbortController(),
     options = { signal: abort.signal };
@@ -94,7 +93,7 @@ function mountPhone() {
   resize();
   const scroller = get('p-scroll'),
     toggle = btn('p-toggle');
-  const label = marble ? 'Pista' : hydro ? 'Canali' : 'Nodi';
+  const label = marble ? 'Pista' : 'Nodi';
   function fold(value: boolean) {
     scroller.dataset.hint = get('level-subtitle').textContent ?? '';
     shell.classList.toggle('folded', value);
@@ -146,7 +145,6 @@ function mountPhone() {
     'marble-math',
     'level-title',
     ...(marble ? ['add-curve'] : []),
-    ...(hydro ? ['tools'] : []),
   ]) {
     observer.observe(get(id), {
       attributes: true,

@@ -1,0 +1,411 @@
+body:has(.tactics) {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 18% 0, #223630, transparent 65%), #121b1c;
+  color: #f6f7ed;
+}
+.tactics {
+  max-width: 1160px;
+  margin: auto;
+  padding: 0 24px 20px;
+  font:
+    500 16px/1.5 system-ui,
+    sans-serif;
+  --mint: #bbeb8f;
+  --soft: #b6c8c0;
+}
+.tactics [hidden] {
+  display: none !important;
+}
+.tactics header,
+.tactics .row,
+.tactics .buttons,
+.tactics nav,
+.tactics #line,
+.tactics #side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tactics header {
+  height: 80px;
+  margin: auto;
+  max-width: 1040px;
+}
+.tactics header strong {
+  font-size: 21px;
+  letter-spacing: -0.7px;
+}
+.tactics header small {
+  margin-left: auto;
+  max-width: 28%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tactics .brand {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--mint);
+  padding: 3px;
+}
+.tactics button {
+  font: inherit;
+  font-weight: 650;
+  font-size: 15px;
+  cursor: pointer;
+  background: #334340;
+  color: #f2f6f0;
+  border: 1px solid #ffffff0f;
+  border-radius: 11px;
+  padding: 10px 16px;
+  touch-action: manipulation;
+}
+.tactics button:hover {
+  filter: brightness(1.13);
+}
+.tactics button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.tactics button:focus-visible {
+  outline: 3px solid #ffbc54;
+  outline-offset: -3px;
+  z-index: 6;
+}
+.tactics .game {
+  display: grid;
+  grid-template-columns: minmax(0, min(65vw, calc(100svh - 110px), 676px)) minmax(320px, 354px);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(16px, 3vw, 42px);
+}
+.tactics .boardbox {
+  width: 100%;
+  min-width: 0;
+}
+.tactics #board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    0 5px #0f1817,
+    0 20px 42px #0003;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  container-type: inline-size;
+}
+.tactics #board button {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tactics #board .olive {
+  background: #789956;
+  color: #f2f1d7;
+}
+.tactics #board .cream {
+  background: #eef0d3;
+  color: #547339;
+}
+.tactics #board .last {
+  background: #d6d973;
+}
+.tactics #board .olive.last {
+  background: #b3c453;
+}
+.tactics #board .check {
+  background: radial-gradient(#ff684c, #eab474);
+}
+.tactics #board .picked {
+  background: #f4d759;
+}
+.tactics #board svg {
+  width: 94%;
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 #15242029);
+}
+.tactics #board em,
+.tactics #board sub {
+  position: absolute;
+  font: bold max(9px, 1.8cqw)/1 system-ui;
+  top: 3%;
+  left: 5%;
+  pointer-events: none;
+}
+.tactics #board sub {
+  top: auto;
+  left: auto;
+  bottom: 3%;
+  right: 5%;
+}
+.tactics .dot:after,
+.tactics .take:after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  width: 30%;
+  height: 30%;
+  background: #122d2459;
+}
+.tactics .take:after {
+  width: 88%;
+  height: 88%;
+  background: none;
+  border: 0.75cqw solid #19302169;
+}
+.tactics article {
+  background: #202d2d;
+  border: 1px solid #ffffff13;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 15px 40px #0002;
+}
+.tactics .row {
+  justify-content: space-between;
+}
+.tactics small {
+  color: var(--mint);
+  text-transform: uppercase;
+  letter-spacing: 1.55px;
+  font-weight: 750;
+  font-size: 12px;
+}
+.tactics #timer {
+  font:
+    700 22px ui-monospace,
+    monospace;
+}
+.tactics #timer.urgent {
+  color: #ffac7b;
+}
+.tactics nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 18px 0 24px;
+  gap: 6px;
+}
+.tactics nav:has(:nth-child(4)) {
+  grid-template-columns: repeat(5, 1fr);
+}
+.tactics nav button {
+  padding: 9px 0;
+  font-size: 14px;
+}
+.tactics nav .current {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+  color: var(--mint);
+  background: #304937;
+}
+.tactics #side {
+  font-size: 14px;
+  color: var(--soft);
+}
+.tactics i {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid #c9d6cb;
+}
+.tactics .light {
+  background: #fffcef;
+}
+.tactics .dark {
+  background: #101618;
+}
+.tactics h1 {
+  font-size: clamp(25px, 2.4vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -1px;
+  margin: 9px 0;
+}
+.tactics p {
+  color: var(--soft);
+  margin: 10px 0 18px;
+  font-size: 15px;
+}
+.tactics #line span {
+  flex: 1;
+  text-align: center;
+  padding: 9px 0;
+  background: #152120;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #c4cfc8;
+}
+.tactics #line .ok {
+  color: var(--mint);
+}
+.tactics #feedback {
+  min-height: 68px;
+  padding: 12px;
+  background: #ffffff08;
+  border-left: 3px solid #80ac9c;
+  border-radius: 4px 10px 10px 4px;
+  color: #e3ebe2;
+  font-size: 14px;
+}
+.tactics #feedback.win {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.tactics #feedback.wrong {
+  border-color: #ff9968;
+  color: #ffc2ac;
+}
+.tactics .buttons button {
+  flex: 1;
+}
+.tactics .go {
+  display: block;
+  width: 100%;
+  background: var(--mint);
+  color: #15291d;
+  padding: 13px;
+  margin-top: 12px;
+  font-size: 16px;
+}
+.tactics #deliver {
+  background: transparent;
+  color: var(--soft);
+  width: 100%;
+  margin-top: 12px;
+  border-color: #53605e;
+}
+.tactics dialog {
+  background: #233331;
+  color: white;
+  text-align: center;
+  border-radius: 16px;
+  border: none;
+}
+.tactics dialog::backdrop {
+  background: #1119;
+}
+.tactics dialog button {
+  width: 60px;
+  padding: 4px;
+  margin: 10px 2px;
+}
+.tactics .brief {
+  max-width: 490px;
+  margin: 5vh auto;
+  padding: 32px;
+}
+.tactics .brief svg {
+  width: 75px;
+}
+@media (max-width: 770px) and (orientation: portrait), (max-width: 600px) {
+  .tactics {
+    padding: 0 9px 24px;
+    max-width: 560px;
+  }
+  .tactics header {
+    height: 60px;
+    gap: 6px;
+  }
+  .tactics header strong {
+    font-size: 17px;
+    margin-right: auto;
+  }
+  .tactics header small {
+    display: none;
+  }
+  .tactics header button {
+    padding: 9px;
+  }
+  .tactics .game {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tactics article {
+    width: 100%;
+    padding: 14px;
+  }
+  .tactics nav {
+    margin: 8px 0 12px;
+  }
+  .tactics nav:has(:nth-child(4)) {
+    display: flex;
+    overflow: auto;
+  }
+  .tactics nav button {
+    min-width: 42px;
+  }
+  .tactics #side {
+    float: right;
+    font-size: 12px;
+  }
+  .tactics #goal {
+    clear: both;
+    margin: 7px 0 10px;
+  }
+  .tactics h1 {
+    font-size: 21px;
+  }
+  .tactics #feedback {
+    min-height: 0;
+    margin: 8px 0;
+  }
+  .tactics #timer {
+    font-size: 18px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 601px) {
+  .tactics {
+    padding: 5px 12px;
+  }
+  .tactics header {
+    height: 44px;
+    margin-bottom: 6px;
+  }
+  .tactics .brand {
+    width: 35px;
+    height: 35px;
+  }
+  .tactics .game {
+    grid-template-columns: minmax(0, calc(100svh - 66px)) minmax(280px, 420px);
+    align-items: start;
+  }
+  .tactics article {
+    max-height: calc(100svh - 62px);
+    overflow: auto;
+    padding: 12px;
+  }
+  .tactics nav {
+    margin: 6px 0;
+  }
+  .tactics h1 {
+    font-size: 20px;
+  }
+  .tactics #feedback,
+  .tactics p {
+    margin: 6px 0;
+    min-height: 0;
+    font-size: 13px;
+  }
+  .tactics button {
+    padding: 7px;
+  }
+  .tactics #side {
+    float: right;
+    font-size: 12px;
+  }
+}

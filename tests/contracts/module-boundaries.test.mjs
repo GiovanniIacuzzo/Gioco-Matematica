@@ -5,11 +5,11 @@ import test from 'node:test';
 import ts from 'typescript';
 
 test('game imports stay within their own module or shared services', () => {
-  for (const game of ['marble','ruscello','interpolation']) {
+  for (const game of ['marble','ruscello','interpolation','chess']) {
     const root = resolve('games', game);
     const allowed = [root, resolve('shared')];
     for (const name of readdirSync(root, {recursive:true})) {
-      if (!name.endsWith('.ts')) continue;
+      if (!name.endsWith('.ts') && !(game === 'chess' && name.endsWith('.mjs'))) continue;
       const file = join(root, name);
       for (const {fileName} of ts.preProcessFile(readFileSync(file, 'utf8')).importedFiles) {
         if (!fileName.startsWith('.')) continue;

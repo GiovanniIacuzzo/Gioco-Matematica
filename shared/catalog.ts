@@ -14,11 +14,11 @@ export const gameCatalog = [
     version: '1.0.0',
   },
   {
-    id: 'ruscello',
-    title: 'Hydro Challenge',
-    description: 'Scava i canali e distribuisci 100 litri tra i bacini. Proteggi il villaggio dagli allagamenti.',
-    image: 'stream',
-    version: '2.0.0',
+    id: 'chess',
+    title: 'Scacco Tattico',
+    description: 'Trova una forchetta, conquista la donna e dai scacco matto in tre mosse.',
+    image: 'chess',
+    version: '1.0.0',
   },
 ] as const;
 export type CatalogGameId = (typeof gameCatalog)[number]['id'];

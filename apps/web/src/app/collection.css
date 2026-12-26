@@ -241,18 +241,18 @@ body:has(.lobby) {
 .station-panel form {
   margin: 0;
 }
-.lobby #game-cards:has(.stream) .game-card {
+.lobby #game-cards:has(.chess) .game-card {
   display: grid;
   grid-template-columns: 30% 1fr;
 }
-.lobby #game-cards:has(.stream) .art {
+.lobby #game-cards:has(.chess) .art {
   height: 100%;
   background: #213773;
 }
-.lobby #game-cards:has(.stream) .stream .art {
+.lobby #game-cards:has(.chess) .chess .art {
   background: #164b57;
 }
-.lobby #game-cards:has(.stream) .card-copy {
+.lobby #game-cards:has(.chess) .card-copy {
   padding: 17px;
 }
 @media (max-width: 900px) {
@@ -263,10 +263,10 @@ body:has(.lobby) {
     gap: 15px;
     grid-template-columns: 1.3fr 1fr;
   }
-  .lobby #game-cards:has(.stream) .game-card {
+  .lobby #game-cards:has(.chess) .game-card {
     display: block;
   }
-  .lobby #game-cards:has(.stream) .art {
+  .lobby #game-cards:has(.chess) .art {
     height: auto;
   }
   .lobby .actions button:first-child {

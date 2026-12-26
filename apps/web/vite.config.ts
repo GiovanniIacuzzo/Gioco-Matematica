@@ -1,12 +1,12 @@
 import { defineConfig } from 'vite';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { precache } from './service-worker.mjs';
 
 export default defineConfig(({command}) => {
-  const wasmNames = ['ruscello.js', 'ruscello.wasm', 'marble.js', 'marble.wasm'];
+  const wasmNames = ['marble.js', 'marble.wasm'];
   const publicWasm = resolve('apps/web/public/wasm');
   const productionEngine = command === 'build' && wasmNames.every(name => existsSync(resolve(publicWasm, name)));
   const hash = createHash('sha256');
@@ -27,6 +27,8 @@ export default defineConfig(({command}) => {
       name: 'ruscello-offline',
       apply: 'build',
       closeBundle() {
+        for (const ext of ['js', 'wasm'])
+          rmSync(resolve('apps/web/dist/wasm/ruscello.' + ext), {force:true});
         if (!productionEngine) return;
         const directory = resolve('apps/web/dist');
         mkdirSync(resolve(directory, enginePath), {recursive: true});

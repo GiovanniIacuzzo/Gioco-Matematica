@@ -1,6 +1,6 @@
 # Matematica in gioco
 
-Tre giochi a squadre per sperimentare con funzioni, interpolazione e flussi. [Guida alla prova locale del torneo](docs/torneo.md).
+Tre giochi a squadre per sperimentare con funzioni, interpolazione e strategia. [Guida alla prova locale del torneo](docs/torneo.md).
 
 ## Avvio della postazione
 
@@ -22,7 +22,7 @@ Dopo la prima installazione bastano l’attivazione di Emscripten, `nvm use 24.2
 
 - [Marble](games/marble/README.md) contiene il gioco, il motore e i test specifici.
 - [Curve Architect](games/interpolation/web/main.ts) gestisce le sfide di interpolazione.
-- [Hydro Challenge](games/ruscello/web/hydro/main.ts) mantiene simulazione, livelli e interfaccia.
+- [Scacco Tattico](games/chess/README.md) propone combinazioni di scacchi su una scacchiera 2D.
 - [Avvio web](apps/web/src/app/bootstrap.ts) gestisce menu e caricamento.
 - [Struttura](docs/architecture/repository.md) descrive i servizi condivisi.
 
@@ -49,7 +49,7 @@ Il risultato di ogni minigioco è la media delle sue tre prove. Il voto finale �
 
 1. Verifica la versione in locale prima di pubblicare. Tieni i risultati delle squadre fuori dal commit.
 2. Dopo il push del workflow sul ramo principale, apri **Settings → Pages → Build and deployment → Source** e scegli **GitHub Actions**. Verifica che il sito possa essere reso pubblico.
-3. In **Actions → Matematica in gioco - Demo Pages** seleziona **Run workflow** sul ramo principale. Il workflow compila i motori, esegue i test e pubblica solo `apps/web/dist`. Il link effettivo appare nel job di deploy.
+3. In **Actions → Matematica in gioco - Demo Pages** seleziona **Run workflow** sul ramo principale. Il workflow compila il motore di Marble, esegue i test e pubblica solo `apps/web/dist`. Il link effettivo appare nel job di deploy.
 4. Per distribuire la versione verificata crea una release, per esempio `v0.5.0-rc.1`, sul commit testato. La pubblicazione di una release rilancia il deploy. Un normale push lascia la demo invariata. Per tornare alla versione precedente avvia il workflow sul relativo tag che contiene il workflow.
 5. Le relatrici possono aprire il link, creare una squadra e giocare. Per installare la web app, su iPhone usa Safari e la voce **Aggiungi alla schermata Home** nel menu di condivisione. Su Android usa il menu di Chrome. Dopo il primo caricamento online, attendi il completamento della cache e ricarica. Per ricevere un aggiornamento chiudi tutte le schede del gioco e riaprilo.
 
@@ -116,9 +116,9 @@ npm run dev:game
 
 `dev:game` ricompila Wasm in modo incrementale prima di servire l'app su
 loopback. `npm run build:wasm` genera solo il motore. `npm run dev` apre
-l'anteprima dell'interfaccia con i comandi della partita disabilitati.
+l’anteprima. Scacco Tattico funziona anche senza WebAssembly.
 
-Apri l’indirizzo stampato da Vite. In Hydro Challenge scava i canali, apri la diga e controlla i volumi nei bacini.
+Apri l’indirizzo stampato da Vite. In Scacco Tattico seleziona un pezzo e la casa di arrivo oppure trascinalo.
 
 Per una prova della build di produzione, genera il motore con `npm run build:wasm`, esegui
 `npm run build` e servi `apps/web/dist` con `npm run preview:game`.

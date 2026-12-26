@@ -8,8 +8,7 @@ import { cupReport } from '../../shared/score.ts';
 import { durations, pace, defaultMinutes, formatTime, deliveryPrompt, progressLine, updateClock } from '../../shared/sprint.ts';
 import { tournament } from '../../games/marble/web/competition.ts';
 import { matches, merge } from '../../shared/track/contest.ts';
-import { levels } from '../../games/ruscello/web/hydro/levels.ts';
-import { empty, points } from '../../games/ruscello/web/hydro/model.ts';
+import { puzzles, training } from '../../games/chess/web/puzzles.mjs';
 import { levels as curves } from '../../games/interpolation/web/levels.ts';
 import { atlas } from '../../games/marble/web/atlas.ts';
 import { sample } from '../../games/interpolation/web/math.ts';
@@ -66,31 +65,8 @@ test('Stage selection is reproducible and references real challenge boards', () 
             const {nodes, method}=routes[n];
             assert.ok(sample(curves[n].fixed.concat(nodes),method).length>1);
           }
-        } else assert.ok(list.every(n=>levels[n].chapter>0));
+        } else assert.ok(list.every(n=>n>=3 && puzzles[n] && !training.includes(n)));
       }
-    }
-  }
-});
-
-test('Hydro rewards precision progressively across the threshold and keeps legacy scores',()=>{
-  const l = levels[8], s = empty(l);
-  s.stars.fill(true);
-  s.litres[0]=59;
-  assert.equal(points(l,s,l.par,true).total,100);
-  s.litres[0]=58.75;
-  assert.equal(points(l,s,l.par).total,69);
-  assert.equal(points(l,s,l.par,true).total,98);
-  for(const level of levels) {
-    const reading=empty(level);
-    reading.stars.fill(true);
-    reading.litres=[...level.targets];
-    assert.equal(points(level,reading,level.par,true).total,100);
-    let last = 100;
-    for(let i=1;i<=level.targets[0]*4;i++) {
-      reading.litres[0]-=0.25;
-      const score=points(level,reading,level.par,true).total;
-      assert.ok(score>=0 && score<=last && last-score<=3);
-      last=score;
     }
   }
 });

@@ -28,7 +28,7 @@ const show = installRecovery();
 const loaders = {
   'curve-architect': () => import('../../../../games/interpolation/web/main'),
   'marble-star-challenge': () => import('../../../../games/marble/web/main'),
-  ruscello: () => import('../../../../games/ruscello/web/hydro/main'),
+  chess: () => import('../../../../games/chess/web/main'),
 } satisfies Record<CatalogGameId, () => Promise<unknown>>;
 const practice = import.meta.env.VITE_MARBLE_ONLY === '1';
 const visibleGames = gameCatalog.filter((g) => !practice || g.image === 'marble');
@@ -62,7 +62,7 @@ if (expire() || (selected && live && selected.id !== live)) {
 } else if (selected && current?.state === 'active') {
   void loaders[selected.id]()
     .then(() => {
-      if (navigator.maxTouchPoints > 0)
+      if (selected.id !== 'chess' && navigator.maxTouchPoints > 0)
         void import('./phone').then((m) => m.watchPhone()).catch(console.error);
     })
     .catch(() => {
@@ -153,11 +153,11 @@ function showLobby() {
       'Collega i punti',
     ],
     [
-      'Flussi e proporzioni',
-      'Hydro Challenge',
-      'Distribuisci 100 litri senza sprechi.',
-      'Scava un canale nella terra e apri la diga. Controlla i litri nei bacini, evita le zone rosse e risparmia sullo scavo.',
-      'Guida l’acqua',
+      'Logica e strategia',
+      'Scacco Tattico',
+      'Trova la sequenza che porta al matto.',
+      'Muovi un pezzo e osserva la risposta. Impara a conquistare la donna, poi dai scacco matto prima che scada il tempo.',
+      'Trova la mossa',
     ],
   ];
 
@@ -239,7 +239,7 @@ function showLobby() {
     };
     visibleGames.forEach((g, i) => {
       const b = document.createElement('button');
-      b.textContent = ['Marble', 'Curve', 'Hydro'][i]!;
+      b.textContent = ['Marble', 'Curve', 'Scacchi'][i]!;
       b.title = g.title;
       b.onclick = () => draw(i);
       document.querySelector('.demo-buttons')!.append(b);

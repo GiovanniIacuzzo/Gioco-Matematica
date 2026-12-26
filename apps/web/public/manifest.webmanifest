@@ -2,7 +2,7 @@
   "name":"Matematica in gioco",
   "short_name":"Matematica",
   "lang":"it",
-  "description":"Tre tornei a tempo tra rampe, curve e canali.",
+  "description":"Tre tornei a tempo tra rampe, curve e scacchi.",
   "id":"./","start_url":"./","scope":"./","display":"standalone",
   "theme_color":"#223568","background_color":"#f7f9ff",
   "icons":[
