@@ -8,7 +8,8 @@ import { cupReport } from '../../shared/score.ts';
 import { durations, pace, defaultMinutes, formatTime, deliveryPrompt, progressLine, updateClock } from '../../shared/sprint.ts';
 import { tournament } from '../../games/marble/web/competition.ts';
 import { matches, merge } from '../../shared/track/contest.ts';
-import { puzzles, training } from '../../games/chess/web/puzzles.mjs';
+import {slot} from '../../shared/chessSlots.ts';
+import { puzzle, training } from '../../games/chess/web/puzzles.ts';
 import { levels as curves } from '../../games/interpolation/web/levels.ts';
 import { atlas } from '../../games/marble/web/atlas.ts';
 import { sample } from '../../games/interpolation/web/math.ts';
@@ -65,7 +66,7 @@ test('Stage selection is reproducible and references real challenge boards', () 
             const {nodes, method}=routes[n];
             assert.ok(sample(curves[n].fixed.concat(nodes),method).length>1);
           }
-        } else assert.ok(list.every(n=>n>=3 && puzzles[n] && !training.includes(n)));
+        } else assert.ok(list.every(n=>puzzle(slot(n)) && !training.includes(slot(n))));
       }
     }
   }

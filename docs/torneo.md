@@ -21,7 +21,7 @@ Lo script installa le dipendenze del progetto, compila il motore di Marble, eseg
 
 I tempi per prova sono suggerimenti. Il cronometro è unico per minigioco. Parte alla conferma e continua anche se la pagina viene chiusa. Le pause tra giochi sono libere. La consegna anticipata è definitiva. Un lancio ancora in corso alla scadenza non assegna punti.
 
-Inizia con **SFIDA**, 8 minuti. In Marble si passa da una parabola ai raccordi e alle onde. In Curve si lavora con vincoli, oscillazioni e due piste. In Scacco Tattico si cercano matti in due e tre mosse. Confronta soltanto squadre con lo stesso codice, durata e versione. Le combinazioni sono selezionate in base alla complessità delle operazioni. I tempi effettivi vanno misurati con la classe.
+Inizia con **SFIDA**, 8 minuti. In Marble si passa da una parabola ai raccordi e alle onde. In Curve si lavora con vincoli, oscillazioni e due piste. In Scacco Tattico si guadagna materiale e si pianifica una sequenza di matto. Confronta soltanto squadre con lo stesso codice, durata e versione. Le combinazioni sono selezionate in base alla complessità delle operazioni. I tempi effettivi vanno misurati con la classe.
 
 ## Collaudo prima dell'evento
 
@@ -34,8 +34,14 @@ Inizia con **SFIDA**, 8 minuti. In Marble si passa da una parabola ai raccordi e
 
 ## Scacco Tattico
 
-Il profilo da 5 minuti prevede matti in 1, 2 e 3 mosse. Quello da 8 minuti propone 2, 2 e 3 mosse. Quello da 10 minuti propone 2, 3 e 3 mosse. La consegna richiede scacco a ogni mossa. Il giocatore muove dal lato in basso.
+Il timer è unico per le tre prove. Le prime due richiedono un guadagno materiale, prima diretto e poi combinato. Muovi solo il tuo colore. La terza richiede di prevedere l’intera sequenza con entrambi i colori. Dai scacco a ogni tuo turno. Inserisci anche le difese del rivale, poi premi **Esegui piano**. Puoi cambiare prova e correggere la bozza senza penalità. Il tempo di conferma determina la validità della risposta, anche se la riproduzione finisce dopo la scadenza.
 
-Una sequenza di tre mosse assegna 33, 67 e 100 punti cumulativi. Una mossa legale sbagliata riporta alla posizione iniziale della prova e conserva il record. Una destinazione illegale non conta come tentativo. Si può cambiare prova tra due turni. Dopo una ricarica restano i record e la scadenza, le posizioni ricominciano da capo.
+| Durata | Conquista | Strategia | Previsione |
+|---|---|---|---|
+| 5 minuti | 1 mossa | 2 mosse | Matto in 2 |
+| 8 minuti | 2 mosse | 2 mosse | Matto in 3 |
+| 10 minuti | 2 mosse | 3 mosse | Matto in 3 avanzato |
 
-La raccolta usa la chiave locale matematica:cup:v2. Esportare i risultati precedenti dalla vecchia versione prima del cambio. Le gare della versione con Hydro rimangono separate e vanno concluse con la versione precedente.
+Ogni prova vale 100 punti. Il punteggio è la percentuale arrotondata delle mosse proprie corrette consecutive, meno 5 punti per errore fino a 25 punti di penalità, con minimo zero. Il record non scende. Le mosse illegali non pesano. Una mossa legale sbagliata riporta all’inizio della prova. Nella terza prova conta la parte corretta del piano consegnato fino al primo errore, anche se è una risposta avversaria. Ogni piano errato costa una sola penalità. Riparti non azzera gli errori. Il miglior punteggio è conservato anche tornando al menu. La classifica locale usa il tempo impiegato come spareggio.
+
+La raccolta usa la chiave locale `matematica:cup:v3` per separare i tornei precedenti, disputati con regole diverse. Terminare le gare ed esportare i risultati dalla versione precedente prima di aggiornare. Non importare vecchie gare nel nuovo torneo. La versione per il solo Marble mantiene la chiave di prima.

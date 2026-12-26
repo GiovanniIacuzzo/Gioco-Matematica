@@ -1,4 +1,4 @@
-import { chessScene } from '../../../../games/chess/web/pieces.mjs';
+import { chessScene } from '../../../../games/chess/web/pieces.ts';
 const star =
   '<path d="M0 -23 L7 -8 L24 -6 L12 6 L15 23 L0 15 L-15 23 L-12 6 L-24 -6 L-7 -8Z" stroke-linejoin="round" stroke-width="4" fill="#ffca37" stroke="#ffe494"/><path fill="#fff1b0" d="M0 -19L0 0L-19 -5L-6 -6Z"/>';
 const stars = (points: number[][]) =>

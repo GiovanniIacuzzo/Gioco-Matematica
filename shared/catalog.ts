@@ -16,9 +16,9 @@ export const gameCatalog = [
   {
     id: 'chess',
     title: 'Scacco Tattico',
-    description: 'Trova una forchetta, conquista la donna e dai scacco matto in tre mosse.',
+    description: 'Conquista materiale, combina gli attacchi e prevedi le risposte fino al matto.',
     image: 'chess',
-    version: '1.0.0',
+    version: '2.0.0',
   },
 ] as const;
 export type CatalogGameId = (typeof gameCatalog)[number]['id'];

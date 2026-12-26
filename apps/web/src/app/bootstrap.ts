@@ -155,8 +155,8 @@ function showLobby() {
     [
       'Logica e strategia',
       'Scacco Tattico',
-      'Trova la sequenza che porta al matto.',
-      'Muovi un pezzo e osserva la risposta. Impara a conquistare la donna, poi dai scacco matto prima che scada il tempo.',
+      'Guadagna materiale e prevedi il matto.',
+      'Conquista materiale, prepara una combinazione e prevedi le risposte del rivale fino allo scacco matto.',
       'Trova la mossa',
     ],
   ];

@@ -1,3 +1,4 @@
+import {chessPools} from './chessSlots.ts'
 import type { CatalogGameId } from './catalog.ts';
 
 export const durations = [5, 8, 10] as const;
@@ -16,17 +17,17 @@ const pools: Record<5 | 8 | 10, Pools> = {
   5: {
     'marble-star-challenge': [[0, 1, 2], [10, 11, 12], [5, 6, 7]],
     'curve-architect': [[5, 6, 7, 8], [0, 1], [15, 16, 17]],
-    chess: [[5,6,7,8,9], [15,16,17,18,19], [25,26,27,28,29]],
+    chess: chessPools(['cup-take','cup-pin'],['cup-double','cup-discovery'],['final-18','final-19','final-20','final-21','final-22']),
   },
   8: {
     'marble-star-challenge': [[10, 11, 12, 13, 14], [5, 6, 7, 8, 9], [15, 16, 17, 18, 19]],
     'curve-architect': [[5, 6, 7, 8, 9], [15, 16, 17, 18], [25, 26, 27, 28]],
-    chess: [[15,16,17], [18,19], [25,26,27,28,29]],
+    chess: chessPools(['cup-fork','cup-pawn','cup-diagonal'],['cup-remove','cup-deflect'],['final-28','final-30','final-32']),
   },
   10: {
     'marble-star-challenge': [[5, 6, 7, 8, 9], [15, 16, 17, 18, 19], [25, 26, 27, 28, 29]],
     'curve-architect': [[2, 3, 4], [20, 21, 22, 23, 24], [25, 26, 27, 28, 29]],
-    chess: [[15,16,17,18,19], [25,26], [27,28,29]],
+    chess: chessPools(['cup-diagonal','cup-discovery'],['cup-lure','cup-sac','cup-offer'],['final-29','final-31']),
   },
 };
 export function stagePools(minutes: number, id: CatalogGameId) {

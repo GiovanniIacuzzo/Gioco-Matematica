@@ -1,5 +1,5 @@
 // Each silhouette shares the same base and differs in its crown and interior cuts.
-const forms = {
+const forms: Record<string, [string, string]> = {
   p: ['M20 46Q25 37 25 31A11 11 0 1 1 39 31Q39 37 44 46Z', 'M24 33H40'],
   r: ['M17 46L20 26L14 22V10H22V16H28V10H36V16H42V10H50V22L44 26L47 46Z', 'M20 25H44M20 40H44'],
   b: ['M18 46Q28 40 23 35C9 25 29 15 32 9C35 15 55 25 41 35Q36 40 46 46Z', 'M23 35H41M39 18L30 28M24 40H40'],
@@ -13,12 +13,12 @@ const forms = {
     'M19 38Q32 33 45 38M32 32L28 25M32 32L36 25',
   ],
 };
-export function piece(p) {
+export function piece(p: string) {
   const kind = p.toLowerCase(),
     light = p !== kind,
     ink = '#182127',
     fill = light ? '#fffdf2' : '#243036';
-  const [body, lines] = forms[kind];
+  const [body, lines] = forms[kind]!;
   const crown =
     kind === 'q'
       ? [
@@ -37,7 +37,7 @@ export function piece(p) {
 export function chessScene() {
   let cells = '';
   for (let i = 0; i < 18; i++) {
-    const p = { 1: 'k', 4: 'p', 6: 'p', 8: 'N', 11: 'r', 13: 'B', 16: 'P' }[i];
+    const p = ({ 1: 'k', 4: 'p', 6: 'p', 8: 'N', 11: 'r', 13: 'B', 16: 'P' } as Record<number, string>)[i];
     cells +=
       '<g transform="translate(' +
       108 * (i % 6) +

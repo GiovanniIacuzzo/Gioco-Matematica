@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { legal, play, position, uci, check } from '../web/engine.mjs';
-import { puzzles, training, pointsFor } from '../web/puzzles.mjs';
+import { legal, play, position, uci, check } from '../web/engine.ts';
+import { puzzles, training, puzzle, tutorial } from '../web/puzzles.ts';
+import { slot, slots } from '../../../shared/chessSlots.ts';
+import { pointsFor, restore, score, evaluate } from '../web/match.ts';
+import { balance, refute } from '../web/engine.ts';
 import { stages } from '../../../shared/cup.ts';
 
 test('Initial position perft through depth three', () => {
@@ -28,29 +31,91 @@ function winning(s, n) {
 test('Every puzzle is legal, checking combinations are unique and forced', () => {
   for (const [id, p] of puzzles.entries()) {
     let s = position(p.fen);
+    const base = balance(s, s.side),
+      side = s.side;
+    const count = (p.moves.length + 1) / 2;
     assert.equal(s.board.length, 64);
     assert.ok(!check(s, !s.side));
     for (const [i, move] of p.moves.entries()) {
       const moves = legal(s);
-      if (p.mate) assert.deepEqual(i % 2 ? moves.map(uci) : winning(s, p.count - i / 2), [move], String(id));
+      if (p.kind === 'mate')
+        assert.deepEqual(i % 2 ? moves.map(uci) : winning(s, count - i / 2), [move], String(id));
       const m = moves.find((a) => uci(a) === move);
       assert.ok(m, move);
-      if (!p.mate && i === p.moves.length - 1) assert.equal(s.board[m[1]].toLowerCase(), 'q');
       s = play(s, m);
-      if (!p.mate && !i && p.count > 1) assert.ok(check(s));
+      if (p.kind === 'material' && !i && count > 1) assert.ok(check(s));
     }
-    if (p.mate) assert.ok(check(s) && !legal(s).length);
+    if (p.kind === 'mate') assert.ok(check(s) && !legal(s).length);
+    else assert.ok(balance(s, side) > base, p.id);
   }
 });
-test('Reserved positions, increasing difficulty, partial points', () => {
-  assert.equal(pointsFor(2, 3), 67);
-  for (const min of [5, 8, 10])
-    for (let i = 0; i < 200; i++) {
-      const ids = stages('TEST' + i, 'chess', min);
-      assert.ok(ids.every((id) => id >= 3 && !training.includes(id)));
+test('Stable keys, six chapters, dedicated tournament positions and different finals', () => {
+  const all = [...tutorial, ...training, ...Object.values(slots)];
+  assert.equal(training.length, 30);
+  assert.equal(new Set(all).size, all.length);
+  assert.deepEqual([...all].sort(), puzzles.map((p) => p.id).sort());
+  for (let i = 0; i < 200; i++) {
+    const finals = new Set();
+    for (const t of [5, 8, 10]) {
+      const ids = stages('TEST' + i, 'chess', t).map(slot);
+      assert.equal(new Set(ids).size, 3);
       assert.deepEqual(
-        ids.map((id) => puzzles[id].count),
-        min === 5 ? [1, 2, 3] : min === 8 ? [2, 2, 3] : [2, 3, 3],
+        ids.map((id) => puzzle(id).kind),
+        ['material', 'material', 'mate'],
+      );
+      assert.equal(puzzle(ids[2]).moves.length, t === 5 ? 3 : 5);
+      finals.add(ids[2]);
+    }
+    assert.equal(finals.size, 3);
+  }
+});
+test('Penalty cap, partial credit and plan evaluation', () => {
+  assert.equal(pointsFor(2, 3), 67);
+  assert.equal(score(3, 5, 1), 62);
+  assert.equal(score(5, 5, 25), 75);
+  assert.equal(score(0, 5, 4), 0);
+  const line = puzzle('final-31').moves;
+  assert.deepEqual(evaluate(line, line), { complete: true, prefix: 5 });
+  assert.deepEqual(evaluate([...line.slice(0, 4), 'e2e1q'], line), { complete: false, prefix: 4 });
+});
+test('Restore a live draft, penalties, drawings and selected slot. Reject malformed moves.', () => {
+  const ids = stages('SFIDA', 'chess', 8).map(slot);
+  const m = restore(ids, null, true);
+  m.slot = 2;
+  m.games[0].step = 2;
+  m.games[0].errors = 2;
+  m.games[1].marks.push({ from: 2, to: 36, color: 0 });
+  m.games[2].draft = puzzle(ids[2]).moves.slice(0, 2);
+  assert.deepEqual(restore(ids, JSON.stringify(m), true), m);
+  m.games[2].draft.push('a1a1');
+  assert.deepEqual(restore(ids, JSON.stringify(m), true), restore(ids, null, true));
+});
+test('Defensive analysis finds an escape after the wrong check', () => {
+  const s = position(puzzle('final-20').fen);
+  const t = play(
+    s,
+    legal(s).find((m) => uci(m) === 'a4a3'),
+  );
+  assert.equal(uci(refute(t, 1, true)), 'b2b1');
+});
+test('Sacrifices force acceptance. Material gains survive any immediate recapture.', () => {
+  for (const p of puzzles.filter((p) => p.kind === 'material')) {
+    let s = position(p.fen);
+    const side = s.side,
+      base = balance(s, side);
+    for (const [i, m] of p.moves.entries()) {
+      if (i === 1 && p.moves.length === 5) assert.deepEqual(legal(s).map(uci), [m], p.id);
+      s = play(
+        s,
+        legal(s).find((x) => uci(x) === m),
       );
     }
+    for (const reply of legal(s)) assert.ok(balance(play(s, reply), side) > base, p.id);
+  }
+});
+test('The rehearsal accepts a saved draft in the last chapter, independently of tournament state', () => {
+  const m = restore(training, null, false);
+  const g = m.games.at(-1);
+  g.draft = puzzle(g.id).moves.slice(0, 3);
+  assert.deepEqual(restore(training, JSON.stringify(m), false), m);
 });
