@@ -1,137 +1,161 @@
 # Matematica in gioco
 
-Tre giochi a squadre per sperimentare con funzioni, interpolazione e strategia. [Guida alla prova locale del torneo](docs/torneo.md).
+**Italiano** · [English](README.en.md)
 
-## Avvio della postazione
+[**Gioca nel browser**](https://giovanniiacuzzo.github.io/Gioco-Matematica/) · [Lezione di 15 minuti](#lezione-di-15-minuti) · [Avvio locale](#avvio-locale) · [Segnala un problema](https://github.com/GiovanniIacuzzo/Gioco-Matematica/issues/new)
 
-Da una cartella estratta, con nvm, Python 3, CMake ≥ 3.24 ed Emscripten 4.0.10 già installati, apri il terminale nella directory che contiene `package.json`.
+Una pallina manca l’ultima stella. Conviene alzare tutta la rampa o cambiarne l’inclinazione?
 
-```sh
-source "$HOME/emsdk/emsdk_env.sh"
+**Matematica in gioco** raccoglie tre minigiochi per sperimentare con le funzioni, l’interpolazione e la logica. Si può giocare da soli, in famiglia o a squadre. Ogni tentativo offre un’occasione per fare una previsione, verificarla e spiegare cosa si è imparato.
+
+## Prima partita
+
+Per giocare bastano un browser aggiornato e una connessione al primo avvio. Puoi usare un computer, un tablet o uno smartphone. Non servono un account GitHub o conoscenze di programmazione.
+
+1. [Apri il gioco](https://giovanniiacuzzo.github.io/Gioco-Matematica/) in una sola scheda. Inserisci un nome di fantasia, anche se giochi da solo, e premi **Inizia**.
+2. Premi **Scegli il gioco** e apri **Tutorial** sotto *Marble Star Challenge*. In *La prima rampa* modifica la retta e lancia la pallina.
+3. Prosegui con **Esplora** per scegliere un livello. Quando la squadra è pronta, **Torneo a tempo** avvia la procedura di gara. Il cronometro parte alla conferma.
+
+**Per una lezione senza rete**, apri prima il gioco online sul dispositivo che userai, attendi il caricamento e ricarica la pagina. Disattiva la connessione e prova ad aprire il livello scelto nello stesso browser. La disponibilità offline dipende dalla memoria del browser. Evita la navigazione privata e conserva il link nei preferiti.
+
+## I giochi e la matematica
+
+### Marble Star Challenge
+
+**Costruisci una pista con il grafico di una funzione.** La pallina deve raccogliere le stelle evitando gli ostacoli. Può anche staccarsi dalla pista, perciò la forma del grafico e la traiettoria della pallina possono essere diverse.
+
+Nella retta $y=mx+q$, aumentare $q$ di una unità alza ogni punto di una unità. Aumentare $m$ di $0{,}1$ alza la pista di $0{,}2$ in $x=2$ e di $0{,}8$ in $x=8$. Se la prima stella è già a portata di mano e l’ultima è troppo in alto, quale modifica proveresti?
+
+### Curve Architect
+
+**Scegli i punti attraverso cui deve passare la pista.** Questi punti si chiamano *nodi*. L’interpolazione costruisce una curva che li attraversa. La sfida è raccogliere le stelle usando i nodi con criterio.
+
+Con $n$ nodi di ascisse distinte esiste un unico polinomio di grado al più $n-1$ che passa per tutti. Spostare un nodo può modificare il grafico anche molto lontano. Con i **segmenti**, invece, cambiano solo i tratti adiacenti. La **spline cubica naturale** raccorda polinomi cubici mantenendo continue le prime due derivate.
+
+*Prova con gli stessi nodi.* Confronta i tre metodi nel terzo livello del tutorial, *Cambio di passo*. Quale pista oscilla di più vicino ai bordi? Aggiungere un punto migliora sempre il risultato?
+
+### Scacco Tattico
+
+**Risolvi una posizione di scacchi.** Seleziona un pezzo e la casa di arrivo oppure trascinalo. Le prime combinazioni insegnano a guadagnare materiale. Nella prova finale del torneo inserisci anche le risposte dell’avversario e premi **Esegui piano**.
+
+Il legame con la matematica è nel ragionamento per casi. Per dimostrare un matto forzato in due devi trovare una prima mossa tale che, **per ogni** difesa legale, **esista** una tua risposta che dia matto. La risposta può cambiare da un ramo all’altro. Il gioco ti chiede di inserire una sequenza. Riesci a spiegare anche le alternative?
+
+## Lezione di 15 minuti
+
+Per una classe di quinta superiore basta anche un solo computer collegato al proiettore. Apri *La prima rampa* e dividi la classe in coppie.
+
+| Tempo | Attività |
+|---|---|
+| 0–3 min | Fai un lancio. Chiedi a ogni coppia di individuare la prima stella mancata e annotare se la pallina passa sopra o sotto. |
+| 3–8 min | Una persona propone una modifica a $m$ o a $q$. L’altra disegna la nuova retta prima del lancio. Poi si scambiano i ruoli. |
+| 8–12 min | Prova due proposte sullo schermo. Confronta il punto in cui passa la retta con quello in cui passa la pallina. |
+| 12–15 min | Chiedi come inclinare la retta mantenendo fisso un punto $(x_0,y_0)$. Verificate insieme la relazione $q=y_0-mx_0$. |
+
+## Torneo a squadre
+
+Prima di creare le squadre, apri **Codice e durata**. Imposta lo stesso codice, ad esempio `SFIDA`, e la stessa durata su ogni dispositivo. Il codice seleziona le prove. Ogni postazione conserva i propri risultati.
+
+| Durata per gioco | Tempo massimo per tre giochi, pause escluse |
+|---|---|
+| 5 min | 15 min |
+| **8 min** (predefinita) | **24 min** |
+| 10 min | 30 min |
+
+Il ramo `main` prevede **cinque prove per gioco**. La [demo pubblica](https://giovanniiacuzzo.github.io/Gioco-Matematica/) viene aggiornata separatamente. Prima di confrontare le squadre verifica in **Come si gioca** che tutte le postazioni mostrino lo stesso numero di prove.
+
+- Un solo timer copre le cinque prove di ciascun gioco. Puoi cambiare prova e riprovare. Il tempo continua a scorrere anche se chiudi la pagina.
+- Conta il miglior risultato di ogni prova, fino a 100 punti. Le prove mancanti valgono zero. Il voto su 100 è la media dei 15 risultati, arrotondata a un decimale. Tutorial ed Esplora sono esclusi.
+- La consegna è definitiva. **Cambia squadra** e **Concludi sessione** chiudono anche la gara in corso. [Regole e collaudo del torneo](docs/torneo.md).
+
+<details><summary><strong>Salvare, esportare e recuperare i risultati</strong></summary>
+
+Nella demo i dati restano nel browser. Prima di cancellarli o cambiare computer, usa **Scarica risultato** per salvare il file JSON della squadra. Per una tabella apribile in un foglio di calcolo scegli **Gestisci postazione → Esporta punteggi** su ogni dispositivo e raccogli i CSV.
+
+Per recuperare una squadra scegli **Gestisci postazione → Apri una sessione** su una postazione libera e seleziona il JSON della squadra. L’archivio completo del browser ha un formato diverso. Se la pagina si blocca usa **Ripristina → Ricarica la squadra attuale**. Potresti perdere il tentativo in corso.
+
+Con `npm run dev:game` il servizio locale salva anche `results/<sessionId>.json` e conserva la revisione precedente in `results/.previous/`. Il voto è nel campo `result.score100`. Tieni i dati delle squadre fuori da Git.
+
+</details>
+
+## Avvio locale
+
+Per giocare su un altro computer puoi semplicemente aprire [la demo](https://giovanniiacuzzo.github.io/Gioco-Matematica/). Segui i passaggi qui sotto se vuoi eseguire il codice di `main`, modificare i giochi o salvare i risultati anche su disco.
+
+### 1. Prepara il computer
+
+I comandi usano il Terminale di macOS o Linux. Su Windows usa [Ubuntu con WSL](https://learn.microsoft.com/it-it/windows/wsl/install) ed esegui tutti i passaggi nella finestra di Ubuntu.
+
+Servono [Git](https://git-scm.com/downloads), [Python 3](https://www.python.org/downloads/), [CMake](https://cmake.org/download/) 3.24 o successivo, un compilatore C++20, Make e [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) per installare la versione di Node.js prevista dal progetto. Dopo aver installato nvm riapri il terminale.
+
+- **macOS** — `xcode-select --install` installa gli strumenti da riga di comando di Apple, inclusi Git, Make e Clang. Installa anche CMake e verifica che `cmake --version` funzioni nel terminale.
+- **Ubuntu 24.04 / WSL** — `sudo apt update && sudo apt install -y git python3 cmake build-essential curl` installa gli strumenti di base. Installa nvm separatamente.
+
+### 2. Scarica il progetto
+
+```bash
+cd "$HOME"
+git clone https://github.com/GiovanniIacuzzo/Gioco-Matematica.git
+cd Gioco-Matematica
+```
+
+Puoi anche [scaricare i sorgenti in formato ZIP](https://github.com/GiovanniIacuzzo/Gioco-Matematica/archive/refs/heads/main.zip). In questo caso salta i tre comandi precedenti, estrai l’archivio e apri il terminale nella cartella che contiene `package.json`. Lo ZIP contiene i sorgenti da compilare. Il doppio clic su `index.html` da solo non avvia il gioco.
+
+### 3. Installa gli strumenti del progetto
+
+Esegui questi comandi una sola volta. Emscripten compila il motore C++ di Marble in WebAssembly per il browser. Se hai già `$HOME/emsdk`, salta la riga `git clone` qui sotto.
+
+```bash
 nvm install
 nvm use
 npm ci
-npm run dev:game
-```
-
-Apri [la postazione](http://127.0.0.1:5173/) in una sola scheda. Scegli un nome di fantasia, guarda le tre anteprime e scegli il torneo o l’allenamento. Se esiste già una sessione, la pagina mostra direttamente i progressi o il risultato. **Come si gioca** riapre le anteprime.
-
-Dopo la prima installazione bastano l’attivazione di Emscripten, `nvm use 24.22.3` e `npm run dev:game`. Per provare il solo Marble usa `npm run dev:marble`, con memoria separata e risultati in `results/practice/`.
-
-## Dove lavorare
-
-- [Marble](games/marble/README.md) contiene il gioco, il motore e i test specifici.
-- [Curve Architect](games/interpolation/web/main.ts) gestisce le sfide di interpolazione.
-- [Scacco Tattico](games/chess/README.md) propone combinazioni di scacchi su una scacchiera 2D.
-- [Avvio web](apps/web/src/app/bootstrap.ts) gestisce menu e caricamento.
-- [Struttura](docs/architecture/repository.md) descrive i servizi condivisi.
-
-## Torneo ufficiale
-
-Dal menu iniziale apri **Codice e durata**. Scegli 5, 8 (predefinito) o 10 minuti per gioco, per un massimo di 15, 24 o 30 minuti di gara complessivi, oltre alle pause fra i giochi. Usa lo stesso codice e la stessa durata per tutte le squadre. Cambia codice per variare le prove.
-
-Tutorial ed Esplora sono allenamenti. I loro dati locali non entrano nel voto o nel file ufficiale. Una squadra può disputare una gara per ciascun gioco, in qualunque ordine. Il timer parte alla conferma nel minigioco. La gara comprende cinque prove selezionate in base al codice, al gioco e alla durata. Le gare precedenti restano separate. Concludile ed esportale prima di aggiornare. Puoi cambiare prova e riprovare finché resta tempo. Vale il miglior risultato concluso entro il limite.
-
-Il tempo continua tornando al menu, ricaricando o chiudendo la pagina. Alla riapertura una gara scaduta viene consegnata. Per consegnare prima usa il pulsante in fondo ai comandi di gioco. Le prove mancanti valgono zero. Cambiando prova nella stessa pagina si mantengono curve, nodi e posizioni di scacchi. Uscendo o ricaricando si perdono i progetti temporanei. Le consegne sono definitive. **Concludi sessione** e **Cambia squadra** chiudono anche la gara in corso.
-
-Il risultato di ogni minigioco è la media delle sue cinque prove. Il voto finale è la somma dei quindici punteggi divisa per quindici e arrotondata a un decimale. La terza consegna chiude la sessione. Le prove mancanti si distinguono da uno zero effettivo nel JSON e nel riepilogo. La modalità di sviluppo del solo Marble considera cinque prove.
-
-## Salvataggio e recupero
-
-- In locale, avvia il servizio con `npm run dev:game`. Il browser conserva i progressi. La conferma **Salvato su questo computer** indica che il servizio ha risposto per la revisione inviata.
-- Ogni gara avviata aggiorna il file di squadra `results/<sessionId>.json`. La revisione precedente è in `results/.previous/`. Il formato 3 conserva codice, durata, orari, cinque migliori punteggi per gioco e riepilogo. Il voto finale è `result.score100`. I tre voti sono in `result.games`. I file dei tutorial delle versioni precedenti rimangono separati e non vengono convertiti.
-- **Gestisci postazione → Esporta punteggi** produce un CSV con le sessioni che hanno avviato almeno un torneo nel browser, distinguendo quelle in corso, parziali e complete. Per confrontare i voti filtra per codice, durata e stato. **Scarica risultato** produce il JSON ufficiale della squadra. L’archivio completo del browser è una copia tecnica distinta.
-- Il menu ritenta gli invii pendenti. In caso di conflitto o spazio insufficiente scarica una copia prima di uscire. Per recuperare una squadra su un browser libero usa **Gestisci postazione → Apri una sessione** e seleziona il suo JSON. I risultati chiusi restano definitivi. Per riprendere una sessione attiva su un altro computer evita di chiuderla sulla postazione originale e verifica che gli orologi siano allineati.
-- **Ripristina** oppure **⌥ + ⇧ + R** apre il pannello di emergenza. Scegli **Ricarica la squadra attuale** per continuare. Un lancio ancora in corso e gli interventi sulla pista non confermati possono andare persi.
-- La postazione è pensata per attività supervisionate. Il servizio verifica formato, intervalli, progressione e totali. Le misure e l’orologio dipendono dal dispositivo dei partecipanti. Non è previsto un sistema di certificazione delle gare remote.
-
-## Demo per telefono e GitHub Pages
-
-1. Verifica la versione in locale prima di pubblicare. Tieni i risultati delle squadre fuori dal commit.
-2. Dopo il push del workflow sul ramo principale, apri **Settings → Pages → Build and deployment → Source** e scegli **GitHub Actions**. Verifica che il sito possa essere reso pubblico.
-3. In **Actions → Matematica in gioco - Demo Pages** seleziona **Run workflow** sul ramo principale. Il workflow compila il motore di Marble, esegue i test e pubblica solo `apps/web/dist`. Il link effettivo appare nel job di deploy.
-4. Per distribuire la versione verificata crea una release, per esempio `v0.5.0-rc.1`, sul commit testato. La pubblicazione di una release rilancia il deploy. Un normale push lascia la demo invariata. Per tornare alla versione precedente avvia il workflow sul relativo tag che contiene il workflow.
-5. Le relatrici possono aprire il link, creare una squadra e giocare. Per installare la web app, su iPhone usa Safari e la voce **Aggiungi alla schermata Home** nel menu di condivisione. Su Android usa il menu di Chrome. Dopo il primo caricamento online, attendi il completamento della cache e ricarica. Per ricevere un aggiornamento chiudi tutte le schede del gioco e riaprilo.
-
-La demo statica usa solo la memoria del browser. Un cambio di dispositivo o di profilo, oppure la cancellazione dei dati del sito, può rendere inaccessibili i risultati. Chiedi alle relatrici il JSON scaricato se desideri vedere il punteggio. Il sito non contatta il servizio Node e non include la cartella dei risultati.
-
-Per provare localmente lo stesso pacchetto della demo, esegui questi comandi in una shell con Emscripten attivo e usa un indirizzo distinto dalla postazione con servizio Node.
-
-```sh
-npm run build:wasm
-VITE_STATIC_DEMO=1 npm run build
-python3 -m http.server 8181 --bind 127.0.0.1 --directory apps/web/dist
-```
-
-Apri [la demo locale](http://127.0.0.1:8181/).
-
-## Core nativo
-
-Installa CMake ≥ 3.24 e un compilatore C++20. Dalla radice:
-
-```sh
-cmake --preset native-release
-cmake --build --preset native-release
-ctest --preset native-release
-./build/native-release/games/ruscello/sim-cli/ruscello-sim --status
-node --experimental-strip-types tests/integration/level.mjs
-./build/native-release/games/marble/tests/marble-numerical-tests
-```
-
-L'ultimo comando richiede Node.js 24. Riproduce un tentativo con
-terreno intatto e uno con passaggio scavato, applicando le regole del gioco
-alle misure del core nativo. Su Windows vedere [Compilazione](docs/development/build.md).
-
-## Gioco in locale
-
-Per provare `main` in una cartella separata, clona il repository con
-`git clone --branch main https://github.com/GiovanniIacuzzo/Gioco-Matematica.git Gioco-Matematica-verticale`.
-Il [collaudo scolastico precedente](docs/development/school-demo.md) resta documentato.
-
-La versione Node 24.22.3 è fissata in `.nvmrc` mentre la demo usa Node 24. Da una shell
-con nvm già caricato, nella radice:
-
-```sh
-nvm install
-nvm use
-npm ci
-```
-
-Per una nuova installazione dell'SDK nella home su macOS:
-
-```sh
 git clone --branch 4.0.10 --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
 "$HOME/emsdk/emsdk" install 4.0.10
 "$HOME/emsdk/emsdk" activate 4.0.10
 ```
 
-Se la cartella esiste già, esegui `install` e `activate` dall'SDK esistente.
-Nella shell che userai per il gioco:
+### 4. Avvia i giochi
 
-```sh
+Dalla cartella del progetto, al primo avvio e ogni volta che riapri il terminale, esegui il blocco seguente. Se hai usato Git, torna nella cartella con `cd "$HOME/Gioco-Matematica"`.
+
+```bash
 source "$HOME/emsdk/emsdk_env.sh"
+nvm use
 npm run doctor
 npm run dev:game
 ```
 
-`dev:game` ricompila Wasm in modo incrementale prima di servire l'app su
-loopback. `npm run build:wasm` genera solo il motore. `npm run dev` apre
-l’anteprima. Scacco Tattico funziona anche senza WebAssembly.
+Apri [http://127.0.0.1:5173/](http://127.0.0.1:5173/) sullo stesso computer. Lascia il terminale aperto mentre giochi. Premi **Ctrl+C** nel terminale per fermare il servizio.
 
-Apri l’indirizzo stampato da Vite. In Scacco Tattico seleziona un pezzo e la casa di arrivo oppure trascinalo.
+**Se qualcosa va storto**, controlla l’output di `npm run doctor`. Se manca `emcmake`, verifica il percorso di `emsdk_env.sh`. Se Node è diverso dalla versione 24, esegui `nvm install` e `nvm use` nella cartella del progetto. Se la porta 5173 è occupata, arresta la precedente istanza del gioco.
 
-Per una prova della build di produzione, genera il motore con `npm run build:wasm`, esegui
-`npm run build` e servi `apps/web/dist` con `npm run preview:game`.
-I JSON sono scritti in `<radice-progetto>/results/`; senza servizio il gioco
-conserva una coda locale e mostra che il salvataggio è in attesa.
-Vedere [Dimostrazione in classe](docs/education/reveal.md).
-Per la parità numerica e il collaudo con Chrome vedere [WebAssembly](games/ruscello/bindings/wasm/README.md).
+## Autore e motivazione
 
-## Documentazione
+Sono **Giovanni Giuseppe Iacuzzo**, dottorando in Matematica e Intelligenza Artificiale all’Università degli Studi di Enna “Kore”. Mi occupo di modellazione matematica e ottimizzazione. Ho ideato e sviluppato *Matematica in gioco* per gli incontri di orientamento con le classi quinte delle scuole superiori.
 
-- [Stato](docs/STATUS.md), [piano](docs/IMPLEMENTATION_PLAN.md), [avanzamento](docs/PROGRESS.md) e [roadmap](docs/ROADMAP.md)
-- [Contratti tra core e browser](docs/architecture/protocol.md)
-- [Modello matematico](docs/mathematics/model.md) e [limiti](docs/mathematics/limitations.md)
-- [Provenienza delle illustrazioni](assets/licenses/README.md)
+Volevo che, davanti a una formula, uno studente avesse un motivo per chiedersi «Che cosa succede se cambio questo valore?». Quando una pallina sfiora una stella, quella domanda nasce spontaneamente. Il momento che mi interessa di più è quello prima del secondo lancio, quando la squadra deve mettersi d’accordo su cosa cambiare e perché.
 
-La licenza del progetto è ancora da definire. Vedere [Politica di licenza](LICENSE_POLICY.md).
+[GitHub](https://github.com/GiovanniIacuzzo) · [ORCID](https://orcid.org/0009-0006-9560-1563) · [giovanni.iacuzzo@unikore.it](mailto:giovanni.iacuzzo@unikore.it)
+
+## Segnalazioni e contributi
+
+**Hai trovato un problema?** [Apri una segnalazione su GitHub](https://github.com/GiovanniIacuzzo/Gioco-Matematica/issues/new) oppure [scrivimi](mailto:giovanni.iacuzzo@unikore.it). Indica gioco, livello, dispositivo, browser, passaggi per riprodurre il problema, risultato atteso e risultato osservato. Per il torneo aggiungi codice e durata. Oscura i dati degli studenti nelle immagini.
+
+**Vuoi proporre una correzione?** Crea un [fork](https://github.com/GiovanniIacuzzo/Gioco-Matematica/fork), clona la tua copia e crea un ramo dedicato con `git switch -c fix/nome-correzione`. Dopo aver configurato gli strumenti, esegui i controlli dalla radice del progetto.
+
+```bash
+npm run build:wasm
+npm test
+npm run build
+```
+
+Invia il ramo al tuo fork e [apri una pull request](https://github.com/GiovanniIacuzzo/Gioco-Matematica/compare) verso `main`. Descrivi il problema, la modifica e come l’hai verificata. Per le modifiche didattiche indica anche l’effetto che hai osservato durante il gioco.
+
+### Guida al codice
+
+| Area | Dove iniziare |
+|---|---|
+| Interfaccia e servizi condivisi | [Menu e avvio](apps/web/src/app/bootstrap.ts) · [Architettura](docs/architecture/repository.md) |
+| Minigiochi | [Marble e motore fisico](games/marble/README.md) · [Interpolazione](games/interpolation/web/math.ts) · [Scacchi](games/chess/README.md) |
+| Torneo e pubblicazione | [Gare e punteggi](shared/cup.ts) · [Selezione delle prove](shared/sprint.ts) · [GitHub Pages](.github/workflows/torneo-pages.yml) |
+
+**Licenza.** La licenza del progetto è ancora da definire. Consulta la [politica di licenza](LICENSE_POLICY.md) e le [note sulle dipendenze di terze parti](THIRD_PARTY_NOTICES.md).
