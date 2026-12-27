@@ -14,7 +14,7 @@ import { levels as curves } from '../../games/interpolation/web/levels.ts';
 import { atlas } from '../../games/marble/web/atlas.ts';
 import { sample } from '../../games/interpolation/web/math.ts';
 
-test('Three timed rounds per game, including imports and deadline boundaries', () => {
+test('Five timed rounds per game, including imports and deadline boundaries', () => {
   assert.deepEqual(durations, [5,8,10]);
   assert.equal(defaultMinutes, 8);
   for (const minutes of [...durations, 6, 12, 18]) {
@@ -28,7 +28,11 @@ test('Three timed rounds per game, including imports and deadline boundaries', (
       assert.ok(recordHeat(cup,id,0,100,start));
       assert.ok(recordHeat(cup,id,1,80,start+1));
       assert.ok(!recordHeat(cup,id,1,30,start+2));
-      assert.ok(recordHeat(cup,id,2,60,end-1));
+      assert.ok(recordHeat(cup,id,2,60,start+3));
+      assert.ok(recordHeat(cup,id,3,80,start+4));
+      assert.ok(recordHeat(cup,id,4,80,end-1));
+      assert.ok(!recordHeat(cup,id,5,100,end-1));
+      assert.ok(!recordHeat(cup,id,4,100,end));
       assert.ok(!recordHeat(cup,id,2,100,end));
       closeHeat(cup,id,end+1000);
       assert.equal(h.end,end);
@@ -37,7 +41,7 @@ test('Three timed rounds per game, including imports and deadline boundaries', (
     finalizeSharedSession(s);
     assert.ok(validOfficial(JSON.parse(JSON.stringify(official(s)))));
     assert.equal(cupReport(cup).score100,80);
-    const entry = {id:'1',name:'A',code:'SFIDA',minutes,points:240,used:5};
+    const entry = {id:'1',name:'A',code:'SFIDA',minutes,points:400,used:5};
     assert.deepEqual(merge([], [entry]),[entry]);
   }
   for(const n of [0,4,7,9,11,45]) assert.throws(()=>createCup('A',n));
@@ -51,7 +55,7 @@ test('Stage selection is reproducible and references real challenge boards', () 
       const code = 'GARA-'+i;
       for(const id of ids(createCup(code,minutes))) {
         const list = stages(code,id,minutes);
-        assert.equal(new Set(list).size,3);
+        assert.equal(new Set(list).size,5);
         assert.deepEqual(list,stages(' '+code.toLowerCase(),id,minutes));
         if (minutes % 6 === 0) assert.deepEqual(list,stages(code,id));
         if(id === 'marble-star-challenge') {
@@ -74,10 +78,10 @@ test('Stage selection is reproducible and references real challenge boards', () 
 
 test('Pacing and delivery distinguish zero from an unplayed stage',()=>{
   for(const m of durations) assert.equal(pace(m).reduce((a,b)=>a+b),m*60);
-  assert.deepEqual(pace(8).map(formatTime),['2:00','2:40','3:20']);
-  assert.match(deliveryPrompt([null,0,null]),/1, 3/);
-  assert.match(progressLine([0,24.5,null],0),/Record 0 · 24.5/);
-  assert.match(progressLine([0,24.5,null],2),/Record —/);
+  assert.deepEqual(pace(8).map(formatTime),['0:58','1:16','1:36','1:56','2:14']);
+  assert.match(deliveryPrompt([null,0,null,100,null]),/1, 3, 5/);
+  assert.match(progressLine([0,24.5,null,0,null],0),/Record 0 · 24.5/);
+  assert.match(progressLine([0,24.5,null,0,null],2),/Record —/);
   const el={dataset:{},setAttribute(){},parentElement:null};
   for(const [seconds,phase] of [[61,'active'],[60,'warning'],[30,'final']]) {
     updateClock(el,seconds,8);

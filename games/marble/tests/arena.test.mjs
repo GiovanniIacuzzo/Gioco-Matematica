@@ -19,8 +19,8 @@ test('Tournament codes replay across teams and select distinct bands', () => {
     const stages = drawCode('Arena-' + i);
     assert.deepEqual(stages, drawCode(' ARENA-' + i + ' '));
     assert.deepEqual(
-      stages.map((n) => Math.floor(n / 10)),
-      [0, 1, 2],
+      stages.map((n) => Math.floor(n / 5)),
+      [2, 1, 3, 4, 5],
     );
   }
 });

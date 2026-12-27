@@ -40,7 +40,7 @@ export interface SharedSession {
   maximum: 600 | 900;
   saveState: 'pending' | 'saved';
 }
-const KEY = import.meta.env?.VITE_MARBLE_ONLY === '1' ? 'marble:cup:v1' : 'matematica:cup:v3';
+const KEY = import.meta.env?.VITE_MARBLE_ONLY === '1' ? 'marble:cup:v2' : 'matematica:cup:v4';
 export function newSharedSession(teamName: string, id: string = crypto.randomUUID()): SharedSession {
   const make = (gameVersion: string, scoringVersion: string, levelVersions: string[]): Participation => ({
     status: 'not-started',
@@ -272,9 +272,9 @@ export function backupData() {
       if (
         k === KEY ||
         k.startsWith(archivePrefix) ||
-        k === 'marble:arena:2' ||
+        k === 'marble:arena:3' ||
         k === 'hydro:arena:v2' ||
-        k === 'curve-architect-v1-app' ||
+        k === 'curve-architect-v2-app' ||
         k === 'ruscello:collection:history:v1'
       )
         data[k] = store.getItem(k)!;
@@ -322,7 +322,7 @@ export function recordSharedAttempt(
   s.total = Object.values(s.games).reduce((n, x) => n + x.total, 0);
   s.revision++;
   if (!s.cup) s.saveState = 'pending';
-  if (report(s, KEY === 'marble:cup:v1').complete) finalizeSharedSession(s);
+  if (report(s, KEY === 'marble:cup:v2').complete) finalizeSharedSession(s);
   return true;
 }
 export function finalizeSharedSession(s: SharedSession) {
@@ -384,7 +384,7 @@ async function send(s: SharedSession, foreground = false) {
 export async function restoreResult(raw: string) {
   if (rawSession()) throw Error('Cambia squadra prima di aprire un file.');
   const parsed = JSON.parse(raw);
-  if (!validOfficial(parsed) || parsed.cup.practice !== (KEY === 'marble:cup:v1'))
+  if (!validOfficial(parsed) || parsed.cup.practice !== (KEY === 'marble:cup:v2'))
     throw Error('Seleziona un risultato di torneo per questa modalità.');
   const { schemaVersion, gameId, ...data } = official(parsed);
   const s = { ...newSharedSession(data.teamName, data.sessionId), ...data };

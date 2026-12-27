@@ -18,4 +18,4 @@ Il browser apre `apps/web/index.html`. Il modulo `apps/web/src/app/bootstrap.ts`
 
 La build web usa il target `marble_wasm` per Marble e Curve. Scacco Tattico è scritto in JavaScript con un adattatore TypeScript. Il simulatore Ruscello rimane disponibile per le prove native.
 
-Il torneo usa il formato ufficiale v3. Ogni gioco offre tre prove da 100 punti. Il risultato su 100 è la media dei nove migliori punteggi per prova (tre in modalità solo Marble), con zero per le prove mancanti. I dati di allenamento restano separati.
+Il torneo usa il formato ufficiale v3. Ogni gioco offre cinque prove da 100 punti. Il risultato su 100 è la media dei quindici migliori punteggi per prova (cinque in modalità solo Marble), con zero per le prove mancanti. I dati di allenamento restano separati.

@@ -1,4 +1,4 @@
-import { stagePools, supportedMinutes } from './sprint.ts';
+import { emptyScores, stageCount, stagePools, supportedMinutes } from './sprint.ts';
 import { gameCatalog, type CatalogGameId as Id } from './catalog.ts';
 import type { SharedSession } from './session.ts';
 export type Heat = { start: number; end: number | null; best: (number | null)[] };
@@ -26,7 +26,7 @@ export function stages(code: string, id: Id, minutes = 12) {
 export function startHeat(c: Cup, id: Id, now = Date.now()) {
   if (!ids(c).includes(id) || running(c) || c.rounds[id])
     throw Error('Gara già registrata o altro torneo in corso.');
-  const h: Heat = { start: now, end: null, best: [null, null, null] };
+  const h: Heat = { start: now, end: null, best: emptyScores() };
   c.rounds[id] = h;
   return h;
 }
@@ -39,7 +39,7 @@ export function recordHeat(c: Cup, id: Id, index: number, value: number, now = D
     now >= deadlineOf(c, h) ||
     !Number.isInteger(index) ||
     index < 0 ||
-    index >= 3 ||
+    index >= stageCount ||
     !Number.isFinite(value) ||
     value < 0 ||
     value > 100
@@ -79,7 +79,7 @@ export function validCup(c: Cup): boolean {
         h.start < 8640000000000000 - 1080000 &&
         (h.end === null || (Number.isSafeInteger(h.end) && h.end >= h.start && h.end <= deadlineOf(c, h))) &&
         Array.isArray(h.best) &&
-        h.best.length === 3 &&
+        h.best.length === stageCount &&
         h.best.every(
           (v) =>
             v === null || (typeof v === 'number' && v >= 0 && v <= 100 && Math.round(v * 100) / 100 === v),

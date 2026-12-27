@@ -733,3 +733,11 @@ body:has(.arena) {
     flex: auto;
   }
 }
+
+.arena .slots {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.arena .slots span {font-size: 12px; padding: 6px 0;}
+.arena .slots b {display:block; font-size:clamp(10px,1.1vw,13px);}

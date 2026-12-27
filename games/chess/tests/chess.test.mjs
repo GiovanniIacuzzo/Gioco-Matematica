@@ -58,13 +58,13 @@ test('Stable keys, six chapters, dedicated tournament positions and different fi
     const finals = new Set();
     for (const t of [5, 8, 10]) {
       const ids = stages('TEST' + i, 'chess', t).map(slot);
-      assert.equal(new Set(ids).size, 3);
+      assert.equal(new Set(ids).size, 5);
       assert.deepEqual(
         ids.map((id) => puzzle(id).kind),
-        ['material', 'material', 'mate'],
+        ['material','material','material',t===5?'material':'mate','mate'],
       );
-      assert.equal(puzzle(ids[2]).moves.length, t === 5 ? 3 : 5);
-      finals.add(ids[2]);
+      assert.equal(puzzle(ids[4]).moves.length, t === 5 ? 3 : 5);
+      finals.add(ids[4]);
     }
     assert.equal(finals.size, 3);
   }
@@ -81,13 +81,13 @@ test('Penalty cap, partial credit and plan evaluation', () => {
 test('Restore a live draft, penalties, drawings and selected slot. Reject malformed moves.', () => {
   const ids = stages('SFIDA', 'chess', 8).map(slot);
   const m = restore(ids, null, true);
-  m.slot = 2;
+  m.slot = 4;
   m.games[0].step = 2;
   m.games[0].errors = 2;
   m.games[1].marks.push({ from: 2, to: 36, color: 0 });
-  m.games[2].draft = puzzle(ids[2]).moves.slice(0, 2);
+  m.games[4].draft = puzzle(ids[4]).moves.slice(0, 2);
   assert.deepEqual(restore(ids, JSON.stringify(m), true), m);
-  m.games[2].draft.push('a1a1');
+  m.games[4].draft.push('a1a1');
   assert.deepEqual(restore(ids, JSON.stringify(m), true), restore(ids, null, true));
 });
 test('Defensive analysis finds an escape after the wrong check', () => {

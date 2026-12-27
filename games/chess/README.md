@@ -6,7 +6,7 @@ Il giocatore vede sempre il proprio colore in basso. Si gioca con due tocchi o t
 
 - **Tutorial** comprende tre posizioni introduttive. Usa Indizio e poi Mostra mossa.
 - **Esplora** propone 30 posizioni raggruppate in sei capitoli. Tocca il nome del capitolo per aprire il selettore. Il livello 30 permette di provare la pianificazione della finale.
-- **Torneo** sceglie tre prove da un insieme di 22 posizioni riservate. Vedi le [regole](../../docs/torneo.md).
+- **Torneo** sceglie cinque prove da un insieme di 22 posizioni riservate. Vedi le [regole](../../docs/torneo.md).
 - **Disegna** abilita cerchi e frecce. Tocca una casa o trascina tra due case. Usa il pallino per cambiare colore e Muovi per tornare ai pezzi. Il tasto destro disegna anche in modalità di gioco. Ripetere il segno lo rimuove.
 - **Audio** attiva un breve effetto di mossa. Il gioco parte in silenzio.
 - **Classifica** confronta i risultati di scacchi consegnati nello stesso browser per codice e durata. Il CSV della raccolta rimane disponibile nel menu.

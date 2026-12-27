@@ -11,7 +11,7 @@ import {
   type Cup,
 } from '../../../shared/cup.ts';
 const app = document.getElementById('app')!;
-const root = 'tactics:preview:v2';
+const root = 'tactics:preview:v3';
 function read<T>(key: string, initial: T): T {
   try {
     return JSON.parse(localStorage.getItem(root + key) ?? 'null') ?? initial;

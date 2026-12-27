@@ -7,6 +7,7 @@ import { mount } from '../../../shared/track/view.ts';
 import { readSharedSession, recordSharedAttempt, persistSharedSession } from '../../../shared/session.ts';
 import './style.css';
 import layout from './layout.txt?raw';
+import { tournamentLevel } from './finals.ts';
 import { levels } from './levels.ts';
 import {
   type Point,
@@ -32,7 +33,7 @@ const txt = (id: string, s: unknown) => {
   $(id).textContent = String(s);
 };
 const canvas = document.querySelector<HTMLCanvasElement>('#marble-board')!;
-const key = 'curve-architect-v1-app';
+const key = 'curve-architect-v2-app';
 let store: Store = { ranking: [], archive: [] };
 function warn() {
   txt('warning', 'Salvataggio locale non disponibile. Esporta i risultati prima di uscire.');
@@ -179,7 +180,7 @@ function leaderboard(title = 'Classifica tornei') {
       )
       .map(
         (a) =>
-          a.code + ' · ' + a.minutes + ' min · ' + a.name + ' · ' + a.points + '/300 · ' + a.used + ' nodi',
+          a.code + ' · ' + a.minutes + ' min · ' + a.name + ' · ' + a.points + '/500 · ' + a.used + ' nodi',
       )
       .join('\n') || 'Nessuna gara conclusa.',
   );
@@ -210,7 +211,7 @@ function tournament() {
   if (cup.rounds[gameId] || running(cup)) return;
   panel(
     'Torneo a tempo',
-    '<p>' + briefing(cup.minutes) + ' Il tempo continua anche uscendo dal gioco.</p><form id="race-form"><p id="event"></p><button id="start-race" class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
+    '<p>' + briefing(cup.minutes) + ' Il tempo continua anche uscendo dal gioco.</p><p>Una stella in più per ogni pallina. Raggiungi il portale con pochi nodi.</p><form id="race-form"><p id="event"></p><button id="start-race" class="primary">Avvia il cronometro →</button></form><button id="rankings">Classifica e risultati</button>',
   );
   txt('event', session.teamName + ' · ' + cup.code + ' · ' + cup.minutes + ' minuti totali');
   $('rankings').onclick = () => leaderboard('Classifica');
@@ -428,7 +429,7 @@ setInterval(() => {
 function download() {
   const link = document.createElement('a');
   link.download = 'Curve-Architect-' + Date.now() + '.json';
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }));
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({...store, stagesPerRace: 5}, null, 2)], { type: 'application/json' }));
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
@@ -436,7 +437,9 @@ $('file').onchange = async () => {
   try {
     const file = input('file').files?.[0];
     if (!file) return;
-    store.ranking = merge(store.ranking, JSON.parse(await file.text()).ranking);
+    const imported = JSON.parse(await file.text());
+    if (imported.stagesPerRace !== 5) throw Error('Formato incompatibile');
+    store.ranking = merge(store.ranking, imported.ranking);
     save();
     leaderboard();
     txt('warning', 'Classifiche unite.');
@@ -449,7 +452,7 @@ $('file').onchange = async () => {
 function openLevel(i: number) {
   stop();
   index = i;
-  l = levels[i]!;
+  l = mode === 2 ? tournamentLevel(levels[i]!) : levels[i]!;
   const saved = mode === 2 ? projects.get(i) : undefined;
   method = saved?.method ?? l.methods[0]!;
   nodes = saved?.nodes ?? l.initial.slice();

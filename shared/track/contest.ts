@@ -1,4 +1,4 @@
-import { supportedMinutes } from '../sprint.ts';
+import { gameMaximum, supportedMinutes } from '../sprint.ts';
 import { stages } from '../cup.ts';
 export type Result = { points: number; used: number; complete: boolean };
 export type RecordMap = Record<number, Result>;
@@ -26,7 +26,7 @@ export function merge(entries: Entry[], data: unknown) {
         supportedMinutes(t.minutes) &&
         Number.isFinite(t.points) &&
         t.points >= 0 &&
-        t.points <= 300 &&
+        t.points <= gameMaximum &&
         Number.isInteger(t.used) &&
         t.used >= 0,
     )

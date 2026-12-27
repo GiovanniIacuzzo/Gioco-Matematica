@@ -13,35 +13,32 @@ Lo script installa le dipendenze del progetto, compila il motore di Marble, eseg
 
 ## Scegli la durata prima di creare la squadra
 
-| Profilo | Minuti per gioco | Prova 1 | Prova 2 | Prova 3 | Totale massimo |
-|---|---:|---:|---:|---:|---:|
-| Sprint | 5 | 1 min 15 s | 1 min 40 s | 2 min 05 s | 15 min |
-| Standard | 8 | 2 min | 2 min 40 s | 3 min 20 s | 24 min |
-| Avanzato | 10 | 2 min 30 s | 3 min 20 s | 4 min 10 s | 30 min |
+| Minuti per gioco | P1 | P2 | P3 | P4 | P5 | Tre giochi |
+|---|---:|---:|---:|---:|---:|---:|
+| 5 | 0:36 | 0:48 | 1:00 | 1:12 | 1:24 | 15 min |
+| 8 | 0:58 | 1:16 | 1:36 | 1:56 | 2:14 | 24 min |
+| 10 | 1:12 | 1:36 | 2:00 | 2:24 | 2:48 | 30 min |
 
-I tempi per prova sono suggerimenti. Il cronometro è unico per minigioco. Parte alla conferma e continua anche se la pagina viene chiusa. Le pause tra giochi sono libere. La consegna anticipata è definitiva. Un lancio ancora in corso alla scadenza non assegna punti.
+I tempi suggeriti in minuti e secondi lasciano più spazio alle prove finali. Il timer è unico per gioco. Parte alla conferma e continua anche se la pagina viene chiusa. Le pause tra giochi sono libere. La consegna anticipata è definitiva. Un lancio ancora in corso alla scadenza non assegna punti.
 
-Inizia con **SFIDA**, 8 minuti. In Marble si passa da una parabola ai raccordi e alle onde. In Curve si lavora con vincoli, oscillazioni e due piste. In Scacco Tattico si guadagna materiale e si pianifica una sequenza di matto. Confronta soltanto squadre con lo stesso codice, durata e versione. Le combinazioni sono selezionate in base alla complessità delle operazioni. I tempi effettivi vanno misurati con la classe.
+Inizia con il codice **SFIDA** e 8 minuti. Confronta squadre con lo stesso codice, durata e versione. Per ogni prova conta il miglior risultato, fino a 100 punti. Ogni gioco vale fino a 500 punti. Il voto finale su 100 è la somma dei quindici record divisa per quindici, arrotondata a un decimale. Le prove mancanti valgono zero.
 
-## Collaudo prima dell'evento
+## Le sfide
 
-1. Crea una squadra e verifica il tempo nella schermata di avvio. Il cronometro deve partire solo quando confermi.
-2. In ciascun gioco crea un progetto, cambia prova e torna indietro. Verifica curve, nodi o posizioni. La cronologia di annullamento si azzera. Ricaricando la pagina si mantengono i record e la scadenza, non i progetti.
-3. Prova a migliorare un risultato. Un punteggio inferiore deve lasciare invariato il record. Apri il riepilogo e annulla una consegna con prove mancanti.
-4. In una partita da 5 minuti controlla gli ultimi 60 e 30 secondi e la consegna automatica. Ripeti su telefono in verticale e in orizzontale.
-5. Concludi i tre giochi, esporta il JSON e verifica la media delle nove prove. Crea una seconda squadra con lo stesso codice e la stessa durata e confronta i livelli.
-6. Durante una prova con i ragazzi annota per ogni minigioco il tempo al primo risultato e quante squadre arrivano a tentare la terza prova. Se molte si fermano prima, controlla quali azioni fanno perdere più tempo.
+- **Marble Star Challenge** richiede di raccogliere le stelle in ordine, con un passaggio aggiuntivo lungo la traiettoria. Nelle piste doppie controlla quale tratto spetta a ogni biglia.
+- **Curve Architect** aggiunge una stella per pista. Regola i nodi per raggiungerla mantenendo la precisione sul resto della curva. L’obiettivo sul numero di nodi rimane invariato.
+- **Scacco Tattico** prevede Conquista, Attacco, Strategia, Combinazione e Previsione. Nelle prime quattro prove il rivale risponde automaticamente. A 5 minuti si affrontano quattro tattiche di materiale e un matto in due. A 8 e 10 minuti la quarta prova è un matto in due e la quinta un matto in tre.
 
-## Scacco Tattico
+Nella quinta prova di scacchi prevedi l’intera sequenza con entrambi i colori. Dai scacco a ogni tuo turno. Inserisci anche le difese del rivale, poi premi **Esegui piano**. Puoi cambiare prova e correggere la bozza senza penalità. Il tempo di conferma determina la validità della risposta, anche se la riproduzione finisce dopo la scadenza.
 
-Il timer è unico per le tre prove. Le prime due richiedono un guadagno materiale, prima diretto e poi combinato. Muovi solo il tuo colore. La terza richiede di prevedere l’intera sequenza con entrambi i colori. Dai scacco a ogni tuo turno. Inserisci anche le difese del rivale, poi premi **Esegui piano**. Puoi cambiare prova e correggere la bozza senza penalità. Il tempo di conferma determina la validità della risposta, anche se la riproduzione finisce dopo la scadenza.
+Ogni prova vale 100 punti. Il punteggio è la percentuale arrotondata delle mosse proprie corrette consecutive, meno 5 punti per errore fino a 25 punti di penalità, con minimo zero. Il record non scende. Le mosse illegali non pesano. Una mossa legale sbagliata riporta all’inizio della prova. Nella quinta prova conta la parte corretta del piano consegnato fino al primo errore, anche se è una risposta avversaria. Ogni piano errato costa una sola penalità. Riparti non azzera gli errori. Il miglior punteggio è conservato anche tornando al menu. La classifica locale usa il tempo impiegato come spareggio.
 
-| Durata | Conquista | Strategia | Previsione |
-|---|---|---|---|
-| 5 minuti | 1 mossa | 2 mosse | Matto in 2 |
-| 8 minuti | 2 mosse | 2 mosse | Matto in 3 |
-| 10 minuti | 2 mosse | 3 mosse | Matto in 3 avanzato |
+## Collaudo prima dell’evento
 
-Ogni prova vale 100 punti. Il punteggio è la percentuale arrotondata delle mosse proprie corrette consecutive, meno 5 punti per errore fino a 25 punti di penalità, con minimo zero. Il record non scende. Le mosse illegali non pesano. Una mossa legale sbagliata riporta all’inizio della prova. Nella terza prova conta la parte corretta del piano consegnato fino al primo errore, anche se è una risposta avversaria. Ogni piano errato costa una sola penalità. Riparti non azzera gli errori. Il miglior punteggio è conservato anche tornando al menu. La classifica locale usa il tempo impiegato come spareggio.
+Concludi ed esporta le gare precedenti prima di aggiornare. Le nuove sessioni locali usano le chiavi `matematica:cup:v4` e `marble:cup:v2`. Le vecchie gare da tre prove restano separate.
 
-La raccolta usa la chiave locale `matematica:cup:v3` per separare i tornei precedenti, disputati con regole diverse. Terminare le gare ed esportare i risultati dalla versione precedente prima di aggiornare. Non importare vecchie gare nel nuovo torneo. La versione per il solo Marble mantiene la chiave di prima.
+1. Crea una squadra e avvia una gara. Cambia prova, torna indietro e verifica il progetto. Ricaricando la pagina controlla i record e la scadenza.
+2. Prova a migliorare un risultato. Un punteggio inferiore deve lasciare invariato il record. Annulla una consegna con prove mancanti.
+3. Controlla gli avvisi a 60 e 30 secondi e la consegna automatica. Ripeti su telefono.
+4. Concludi i tre giochi, esporta il JSON e verifica la media delle quindici prove. Confronta i livelli con una seconda squadra a parità di codice e durata.
+5. Durante la prova in classe annota quanto tempo resta quando i ragazzi aprono la quinta sfida. Se pochi riescono a tentarla passa a 10 minuti. Se la maggior parte finisce in anticipo prova il profilo da 5 minuti.

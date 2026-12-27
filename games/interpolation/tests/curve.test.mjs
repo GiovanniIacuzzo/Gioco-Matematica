@@ -66,7 +66,7 @@ test('Efficienza e classifica', () => {
   assert.equal(score(2, 3, true, 2, 3).total, 55);
   assert.ok(better({ points: 100, used: 1 }, { points: 100, used: 2 }));
   assert.deepEqual(matches('UNO'), matches('UNO'));
-  assert.equal(new Set(matches('UNO')).size, 3);
+  assert.equal(new Set(matches('UNO')).size, 5);
   assert.throws(() => merge([], [{ points: 900 }]));
 });
 
@@ -117,3 +117,20 @@ test('Una sessione precedente resta leggibile, il passaggio a 900 riguarda solo 
   old.finalizedAt = old.startedAt;
   assert.equal(validateSession(readSharedSession()).maximum, 600);
 });
+
+import {tournamentLevel} from '../web/finals.ts'
+test('Every tournament lane gains a reachable checkpoint without increasing the node budget',()=>{
+ for(const [i,l] of levels.entries()){
+ if(i<3)continue
+ const t=tournamentLevel(l)
+ const {nodes,method}=routes[i]
+ assert.equal(t.par,nodes.length)
+ const f=new Flight(mod,t,sample(t.fixed.concat(nodes),method))
+ try{while(f.running)f.step()
+ f.balls.forEach((b,j)=>{
+ assert.equal(b.seen.length,l.lanes[j].stars.length+1)
+ assert.ok(b.goal&&b.seen.every(Boolean),l.title)
+ })
+ }finally{f.dispose()}
+ }
+})

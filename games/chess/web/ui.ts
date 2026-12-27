@@ -97,13 +97,13 @@ export function mount(api: Api) {
     ol.replaceChildren();
     for (const x of r) {
       const li = document.createElement('li');
-      li.textContent = x.name + ' · ' + sum(x.best) + '/300 · ' + formatTime(Math.floor(x.elapsed / 1000));
+      li.textContent = x.name + ' · ' + sum(x.best) + '/500 · ' + formatTime(Math.floor(x.elapsed / 1000));
       ol.append(li);
     }
     btn('export').disabled = !r.length;
     btn('export').onclick = () => {
       const rows = [
-        'Squadra;P1;P2;P3;Totale;Millisecondi',
+        'Squadra;P1;P2;P3;P4;P5;Totale;Millisecondi',
         ...r.map((x) =>
           [
             '"' + x.name.replace(/^([\s=+@-])/, "'$1").replaceAll('"', '""') + '"',
@@ -125,9 +125,10 @@ export function mount(api: Api) {
   if (race && !active()) {
     if (api.heat()) return api.home();
     get('stage').innerHTML =
-      `<article class="brief"><small>Torneo · ${api.minutes} minuti</small><h1>Tre prove, una squadra</h1>
+      `<article class="brief"><small>Torneo · ${api.minutes} minuti</small><h1>Cinque prove, una squadra</h1>
  <p>${briefing(api.minutes)}</p>
- <ol><li><b>Conquista</b> · Guadagna materiale.</li><li><b>Strategia</b> · Combina più attacchi.</li><li><b>Previsione</b> · Muovi entrambi i colori e conferma il piano di matto.</li></ol>
+ <ol>${list.map((id,i)=>'<li><b>'+['Conquista','Attacco','Strategia','Combinazione','Previsione'][i]+'</b> · '+puzzle(id).title+'</li>').join('')}</ol>
+ <p>Nelle prime quattro prove il rivale risponde da solo. Nella quinta muovi entrambi i colori e conferma il piano prima della scadenza.</p>
  <p>Ogni errore costa 5 punti, fino a 25 per prova. Le mosse illegali e le modifiche alla bozza sono gratuite. Il record resta valido. Il tempo scorre anche se esci.</p>
  <button id="start" class="go">Avvia il torneo · ${api.minutes}:00</button></article>`;
     btn('start').onclick = () => {
@@ -189,8 +190,8 @@ export function mount(api: Api) {
       api.finish();
       const best = api.heat()!.best;
       get('stage').innerHTML =
-        `<article class="brief"><small>${expired ? 'Tempo scaduto' : 'Gara consegnata'}</small><h1>${sum(best)} / 300 punti</h1>
- <p>${best.map((n, i) => 'P' + (i + 1) + ' · ' + (n ?? 0)).join('　')}</p><p>Punteggio del gioco · ${(sum(best) / 3).toFixed(1)} / 100</p>
+        `<article class="brief"><small>${expired ? 'Tempo scaduto' : 'Gara consegnata'}</small><h1>${sum(best)} / 500 punti</h1>
+ <p>${best.map((n, i) => 'P' + (i + 1) + ' · ' + (n ?? 0)).join('　')}</p><p>Punteggio del gioco · ${(sum(best) / best.length).toFixed(1)} / 100</p>
  <button class="go" id="return">Torna ai giochi →</button></article>`;
       btn('return').onclick = api.home;
     }
@@ -295,7 +296,7 @@ export function mount(api: Api) {
         (plan && !race
           ? 'Previsione · '
           : race
-            ? ['Conquista', 'Strategia', 'Previsione'][match.slot] + ' · '
+            ? ['Conquista', 'Attacco', 'Strategia', 'Combinazione', 'Previsione'][match.slot] + ' · '
             : '') + p.title;
       get('goal').textContent = plan
         ? 'Muovi entrambi i colori. Dai scacco a ogni tuo turno.'

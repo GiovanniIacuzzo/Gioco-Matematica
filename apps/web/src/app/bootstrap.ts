@@ -1,4 +1,4 @@
-import { defaultMinutes, durations } from '../../../../shared/sprint.ts';
+import { defaultMinutes, durations, stageCount, emptyScores } from '../../../../shared/sprint.ts';
 import './sprint.css';
 import { createCup, running, deadlineOf } from '../../../../shared/cup';
 import { deliver } from '../../../../shared/round';
@@ -18,7 +18,7 @@ import {
 import { installRecovery, exportStation } from './recovery';
 import { scene, medal, animateScene } from './scenes';
 import { monitor, exportTeam, exportScores, saveLabel } from './station';
-import { report, grade, printable } from '../../../../shared/score';
+import { report, printable } from '../../../../shared/score';
 import { restoreResult, type SharedSession } from '../../../../shared/session';
 monitor();
 history.scrollRestoration = 'manual';
@@ -248,7 +248,7 @@ function showLobby() {
   }
   function guide(i = 0) {
     display(`<div class="brief"><div class="eyebrow">Prima di giocare</div><h1>${practice ? 'Scopri Marble' : 'Tre giochi, una squadra.'}</h1>
- <p>Solo il torneo fa punteggio. ${active?.cup ? 'Avete ' + active.cup.minutes + ' minuti per le tre prove di ogni gioco.' : 'Ogni gara comprende tre prove a tempo.'} Allenatevi prima con Tutorial ed Esplora.</p>
+ <p>Solo il torneo fa punteggio. ${active?.cup ? 'Avete ' + active.cup.minutes + ' minuti per le cinque prove di ogni gioco.' : 'Ogni gara comprende cinque prove a tempo.'} Allenatevi prima con Tutorial ed Esplora.</p>
  <div class="tabs"></div>
  <div class="feature"><div id="sample">${scene(i, true)}</div><div class="feature-copy"><small>0${i + 1} &nbsp; / &nbsp; ${scenes[i]![0]}</small><h2>${scenes[i]![1]}</h2><p>${scenes[i]![3]}</p>
  <button id="forward">${i === visibleGames.length - 1 ? 'Rivedi dall’inizio ↺' : 'Prossimo gioco →'}</button></div></div>
@@ -288,7 +288,7 @@ function showLobby() {
     $('rules').onclick = () => {
       const rule = document.createElement('dialog');
       rule.className = 'rules';
-      rule.innerHTML = `<h2>Il punteggio della squadra</h2><p>Conta solo il torneo. Per ogni gioco avete una gara di ${cup.minutes} minuti su tre prove. Potete riprovare fino alla consegna o allo scadere del tempo, anche se uscite dalla pagina.</p><p>Teniamo il miglior punteggio di ogni prova. Le prove mancanti valgono zero. Ogni gioco pesa allo stesso modo.</p><p><strong>${printable(Number(r.games.reduce((a, g) => a + g.raw, 0).toFixed(2)))} punti ÷ ${r.count * 3} prove = ${printable(r.score100)}/100</strong>. Arrotondiamo il voto finale a un decimale.</p><form method="dialog"><button class="cta">Capito</button></form>`;
+      rule.innerHTML = `<h2>Il punteggio della squadra</h2><p>Conta solo il torneo. Per ogni gioco avete una gara di ${cup.minutes} minuti su cinque prove. Potete riprovare fino alla consegna o allo scadere del tempo, anche se uscite dalla pagina.</p><p>Teniamo il miglior punteggio di ogni prova. Le prove mancanti valgono zero. Ogni gioco pesa allo stesso modo.</p><p><strong>${printable(Number(r.games.reduce((a, g) => a + g.raw, 0).toFixed(2)))} punti ÷ ${r.count * stageCount} prove = ${printable(r.score100)}/100</strong>. Arrotondiamo il voto finale a un decimale.</p><form method="dialog"><button class="cta">Capito</button></form>`;
       screen.append(rule);
       rule.onclose = () => rule.remove();
       rule.showModal();
@@ -297,7 +297,7 @@ function showLobby() {
       const p = s.games[g.id];
       if (!p) return;
       const heat = cup.rounds[g.id],
-        scores = heat?.best ?? [null, null, null],
+        scores = heat?.best ?? emptyScores(),
         complete = !!heat?.end;
       const card = document.createElement('article');
       card.className = 'game-card ' + g.image;
@@ -311,13 +311,13 @@ function showLobby() {
         '</h3><p>' +
         scenes[i]![2] +
         '</p><div class="mini"><strong>' +
-        (heat ? grade(r.games[i]!.raw) : '— / 100') +
+        (heat ? printable(r.games[i]!.score100) + ' / 100' : '— / 100') +
         '</strong><span>' +
         (complete ? 'Consegnato' : heat ? 'In gara' : done ? 'Non disputato' : 'Da giocare') +
         '</span></div><div class="slots">' +
         scores
           .map(
-            (v, k) => '<span>Prova ' + (k + 1) + ' <b>' + (v === null ? '—' : printable(v)) + '</b></span>',
+            (v, k) => '<span>P' + (k + 1) + ' <b>' + (v === null ? '—' : printable(v)) + '</b></span>',
           )
           .join('') +
         '</div><div class="actions"></div></div>';

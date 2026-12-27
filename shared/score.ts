@@ -1,3 +1,4 @@
+import { gameMaximum } from './sprint.ts';
 import { ids, type Cup } from './cup.ts';
 import type { SharedSession } from './session.ts';
 import { gameCatalog } from './catalog.ts';
@@ -13,7 +14,7 @@ export function cupReport(c: Cup) {
     return {
       id,
       title: gameCatalog.find((g) => g.id === id)!.title,
-      score100: normalized(raw),
+      score100: normalized(raw, gameMaximum),
       played: h?.end ? 1 : 0,
       raw,
     };
@@ -23,7 +24,7 @@ export function cupReport(c: Cup) {
   return {
     score100: normalized(
       games.reduce((sum, g) => sum + g.raw, 0),
-      count * 300,
+      count * gameMaximum,
     ),
     played,
     count,

@@ -1,4 +1,5 @@
 import { MarbleEngine } from './engine.ts';
+import { tournamentMission } from './finals.ts';
 import { briefing, deliveryPrompt, progressLine, updateClock } from '../../../shared/sprint.ts';
 import { beginRace, deliver, submitScore } from '../../../shared/round.ts';
 import { running, stages } from '../../../shared/cup.ts';
@@ -85,8 +86,9 @@ let last = 0,
   raf = 0,
   generation = 0;
 const stage = () => (mode === 'tournament' ? round!.stages[index]! : index);
-const level = () => (mode === 'classic' ? tutorial[index]! : atlas[stage()]!);
-const count = () => (mode === 'explore' ? 30 : 3);
+const finals = atlas.map(tournamentMission);
+const level = () => mode === 'classic' ? tutorial[index]! : (mode === 'tournament' ? finals : atlas)[stage()]!;
+const count = () => (mode === 'explore' ? atlas.length : mode === 'tournament' ? round!.stages.length : tutorial.length);
 const closed = () => mode === 'tournament' && !!round?.end;
 const deadline = (r: Round) => r.start + r.minutes * 60000;
 const expired = () => !!round && !round.end && Date.now() >= deadline(round);
@@ -174,7 +176,7 @@ function labels() {
     ? session?.state === 'completed'
       ? 'Vedi risultato →'
       : 'Torna ai giochi →'
-    : mode === 'tournament' && index === 2 ? 'Riepilogo gara →' : 'Continua →';
+    : mode === 'tournament' && index === count() - 1 ? 'Riepilogo gara →' : 'Continua →';
   button('results').textContent =
     mode === 'tournament' ? 'Classifica · Concludi gara' : 'Risultati di esplorazione';
 }
@@ -408,7 +410,7 @@ button('prev-level').onclick = () => navigate(mode, index - 1);
 button('continue').onclick = () =>
   mode === 'classic' && session?.games[gameId].status === 'completed'
     ? button('back-menu').click()
-    : mode === 'tournament' && index === 2 ? standings(round!) : navigate(mode, index + 1);
+    : mode === 'tournament' && index === count() - 1 ? standings(round!) : navigate(mode, index + 1);
 button('next-level').onclick = () => navigate(mode, index + 1);
 button('hint').onclick = () => {
   $('tip').hidden = !$('tip').hidden;
@@ -511,7 +513,7 @@ function standings(r: Round) {
     r.stages.map((n, i) => 'Prova ' + (i + 1) + ' → ' + (r.best[n]?.points ?? '—')).join('  ·  ') +
     ' · Totale ' +
     total(r.best) +
-    '/300';
+    '/500';
   rows.forEach((entry, k) => {
     const div = document.createElement('div');
     div.className = 'rank';
@@ -522,7 +524,7 @@ function standings(r: Round) {
       entry.name +
       ' · ' +
       total(entry.best) +
-      '/300 · ' +
+      '/500 · ' +
       Math.ceil((entry.end! - entry.start) / 1000) +
       ' s';
     $('ranking').append(div);
@@ -574,7 +576,7 @@ function setup() {
   if (cup.rounds[gameId] || running(cup)) return;
   panel(
     'Torneo a squadre',
-    `<p>${briefing(cup.minutes)}</p>
+    `<p>${briefing(cup.minutes)}</p><p>Una stella in più per pista. Raccogli le stelle in ordine e punta al diamante finale.</p>
  <label>Nome squadra<input id="team" maxlength="24"></label>
  <label>Codice gara<input id="code" maxlength="16"></label>
  <label>Tempo totale in minuti<select id="duration"><option>${cup.minutes}</option></select></label>

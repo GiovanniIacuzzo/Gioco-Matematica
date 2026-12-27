@@ -28,13 +28,13 @@ export function slot(n: number) {
   if (!id) throw Error('Prova di scacchi sconosciuta');
   return id;
 }
-export function chessPools(...groups: string[][]): [number[], number[], number[]] {
-  if (groups.length !== 3) throw Error('Servono tre prove');
+export function chessPools(...groups: string[][]): [number[], number[], number[], number[], number[]] {
+  if (groups.length !== 5) throw Error('Servono cinque prove');
   return groups.map((group) =>
     group.map((id) => {
       const key = Object.keys(slots).find((k) => slots[+k] === id);
       if (!key) throw Error('ID di scacchi sconosciuto');
       return Number(key) - 3;
     }),
-  ) as [number[], number[], number[]];
+  ) as [number[], number[], number[], number[], number[]];
 }

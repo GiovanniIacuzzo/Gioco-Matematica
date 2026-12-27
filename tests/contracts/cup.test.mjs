@@ -38,15 +38,13 @@ test('Training stays out of official exports and medals', () => {
   assert.equal(official(s).games, undefined);
   assert.equal(s.state, 'active');
 });
-test('Same code selects three harder chapters per game', () => {
+test('Same code selects five distinct challenges per game', () => {
   for (const id of ids(team().cup))
     for (let i = 0; i < 100; i++) {
       const a = stages('a-' + i, id);
       assert.deepEqual(a, stages(' A-' + i + ' ', id));
-      assert.deepEqual(
-        a.map((x) => Math.floor((x - (id === marble ? 0 : 3)) / 5)),
-        [1, 3, 5],
-      );
+      assert.equal(a.length, 5);
+      assert.equal(new Set(a).size, 5);
     }
 });
 test('One timer per game, best score only, expiry exclusive and no restart', () => {
@@ -61,13 +59,13 @@ test('One timer per game, best score only, expiry exclusive and no restart', () 
   closeHeat(c, marble, t + 400000);
   assert.equal(c.rounds[marble].end, t + 360000);
   assert.throws(() => startHeat(c, marble, t + 400000));
-  assert.equal(report(s).score100, 10);
+  assert.equal(report(s).score100, 6);
   assert.equal(report(s).played, 1);
   const copy = structuredClone(c);
   copy.rounds[marble].best[1] = 100;
   assert.equal(advances(c, copy), false);
 });
-test('Nine best scores are averaged without double rounding and the server freezes delivery', async (t) => {
+test('Fifteen best scores are averaged without double rounding and the server freezes delivery', async (t) => {
   const s = team(),
     c = s.cup;
   const dir = await mkdtemp(join(tmpdir(), 'cup-')),
@@ -85,7 +83,7 @@ test('Nine best scores are averaged without double rounding and the server freez
     }).then((r) => r.status);
   for (const id of ids(c)) {
     startHeat(c, id);
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 5; i++)
       recordHeat(c, id, i, id === 'curve-architect' ? 82.36 : id === 'chess' ? 60 : 100);
     s.revision++;
     assert.equal(await post(official(s)), 200);

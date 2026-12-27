@@ -8,7 +8,7 @@ export const pointsFor = (step: number, count: number, errors = 0) =>
 export const score = (n: number, total: number, errors: number) =>
   pointsFor(Math.ceil(n / 2), Math.ceil(total / 2), errors);
 export function planning(id: string, race: boolean, i: number) {
-  return race ? i === 2 : id === 'train-27';
+  return race ? i === 4 : id === 'train-27';
 }
 export function restore(ids: string[], raw: string | null, plan: boolean): Match {
   const fresh = { slot: 0, games: ids.map((id) => ({ id, step: 0, errors: 0, draft: [], marks: [] })) };

@@ -714,3 +714,9 @@ body:has(.tactics) {
     white-space: nowrap;
   }
 }
+
+.tactics nav:has(> button:nth-child(5)) { gap:3px; }
+.tactics nav:has(> button:nth-child(5)) button {font-size:12px; padding:9px 1px; min-width:0; font-variant-numeric:tabular-nums;}
+@media(max-width:370px),(orientation:landscape) and (max-height:550px){
+ .tactics nav:has(> button:nth-child(5)) button {font-size:11px;line-height:1.2}
+}

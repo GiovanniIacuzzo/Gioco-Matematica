@@ -1,3 +1,4 @@
+import { atlas } from './atlas.ts';
 import { drawCode } from './mission.ts';
 export interface Result {
   points: number;
@@ -46,7 +47,7 @@ export function rank(rows: Round[]) {
 export function saveBest(best: Record<number, Result>, n: number, attempt: Result) {
   if (!best[n] || best[n]!.points < attempt.points) best[n] = attempt;
 }
-const key = 'marble:arena:2';
+const key = 'marble:arena:3';
 interface Book {
   rounds: Round[];
   records: Record<string, Record<number, Result>>;
@@ -76,6 +77,11 @@ export function download(data: unknown) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// One additional star per tournament mission. The diamond is scored separately.
+function starScores(index:number){
+ const count = atlas[index]!.stars.length
+ return Array.from({length:count+1},(_,n)=>Math.floor(80*n/count))
+}
 // Import only closed rounds for the same event, ignoring totals supplied by the file.
 export function readStandings(raw: string, code: string, minutes: number, ids: string[]): Round[] {
   const data = JSON.parse(raw);
@@ -113,7 +119,7 @@ export function readStandings(raw: string, code: string, minutes: number, ids: s
         v.mission !== ids[n] ||
         ![0, 5].includes(v.bonus) ||
         ![0, 5, 10, 15].includes(v.efficiency) ||
-        ![0, 26, 53, 80, 16, 32, 48, 64].includes(v.stars) ||
+        !starScores(n).includes(v.stars) ||
         (v.stars !== 80 && v.efficiency !== 0) ||
         v.points !== v.stars + v.bonus + v.efficiency ||
         !Array.isArray(v.curves)
