@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { precache } from './service-worker.mjs';
 
@@ -31,6 +31,8 @@ export default defineConfig(({command}) => {
           rmSync(resolve('apps/web/dist/wasm/ruscello.' + ext), {force:true});
         if (!productionEngine) return;
         const directory = resolve('apps/web/dist');
+        for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md'])
+          copyFileSync(resolve(file), resolve(directory, file));
         mkdirSync(resolve(directory, enginePath), {recursive: true});
         for (const name of wasmNames)
           renameSync(resolve(directory, 'wasm', name), resolve(directory, enginePath, name));

@@ -158,4 +158,10 @@ Push your branch to your fork and [open a pull request](https://github.com/Giova
 | Games | [Marble and physics engine](games/marble/README.md) · [Interpolation](games/interpolation/web/math.ts) · [Chess](games/chess/README.md) |
 | Tournaments and deployment | [Rounds and scores](shared/cup.ts) · [Challenge selection](shared/sprint.ts) · [GitHub Pages](.github/workflows/torneo-pages.yml) |
 
-**Licence.** A project licence has yet to be selected. See the [licence policy](LICENSE_POLICY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+## License
+
+Copyright © 2026 Giovanni Giuseppe Iacuzzo.
+
+The original code, documentation and artwork of *Matematica in gioco* are available under the [MIT License](LICENSE). You may use, modify and redistribute the project, including commercially. Keep the copyright notice and license text in copies or substantial portions you distribute.
+
+[Third-party components](THIRD_PARTY_NOTICES.md) retain their respective licenses.

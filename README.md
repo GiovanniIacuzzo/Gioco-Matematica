@@ -158,4 +158,10 @@ Invia il ramo al tuo fork e [apri una pull request](https://github.com/GiovanniI
 | Minigiochi | [Marble e motore fisico](games/marble/README.md) · [Interpolazione](games/interpolation/web/math.ts) · [Scacchi](games/chess/README.md) |
 | Torneo e pubblicazione | [Gare e punteggi](shared/cup.ts) · [Selezione delle prove](shared/sprint.ts) · [GitHub Pages](.github/workflows/torneo-pages.yml) |
 
-**Licenza.** La licenza del progetto è ancora da definire. Consulta la [politica di licenza](LICENSE_POLICY.md) e le [note sulle dipendenze di terze parti](THIRD_PARTY_NOTICES.md).
+## Licenza
+
+Copyright © 2026 Giovanni Giuseppe Iacuzzo.
+
+Il codice, la documentazione e le risorse grafiche originali di *Matematica in gioco* sono distribuiti con [licenza MIT](LICENSE). Puoi usare, modificare e ridistribuire il progetto anche per scopi commerciali. Conserva l’avviso di copyright e il testo della licenza nelle copie o nelle parti sostanziali che distribuisci.
+
+Le [componenti di terze parti](THIRD_PARTY_NOTICES.md) mantengono le rispettive licenze.
