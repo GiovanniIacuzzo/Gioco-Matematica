@@ -1,6 +1,14 @@
-# Integrazione
+# Confronto tra esecuzione nativa e WebAssembly
 
-Costruire il core con il preset native-release ed eseguire
-`node --experimental-strip-types tests/integration/level.mjs`.
-La prova usa le stesse regioni e regole del livello web. Passare `--wasm`
-dopo aver generato il modulo Emscripten per confrontare le aree passo per passo.
+Con gli [strumenti del progetto](../../README.md#avvio-locale) attivi, esegui dalla radice
+
+```bash
+npm run build:wasm
+cmake --preset native-release
+cmake --build --preset native-release
+ctest --preset native-release
+node tests/integration/marble-wasm.mjs
+```
+
+Il confronto verifica lo stato dopo 60 passi e l’esito delle tre piste del tutorial.
+Le differenze finali di tempo e posizione sono misure diagnostiche.

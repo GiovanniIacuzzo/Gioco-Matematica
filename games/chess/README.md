@@ -23,5 +23,5 @@ L’allenamento e la bozza sono locali. Nessun dato di allenamento entra nel vot
 
 - `web/engine.ts` genera mosse legali ed esplora le difese. `web/match.ts` controlla stato, punteggi e bozze.
 - `web/puzzles.ts` definisce le posizioni con ID stabili, obiettivo esplicito, sequenza UCI e spiegazione. Per aggiungere una gara assegnare una chiave permanente in `shared/chessSlots.ts` e usare il nome negli insiemi di `shared/sprint.ts`.
-- `web/board.ts` gestisce pezzi, gesti, animazioni e segni. `web/ui.ts` governa le modalità. `web/main.ts` collega i servizi comuni. `web/preview.ts` serve alla demo autonoma.
+- `web/board.ts` gestisce pezzi, gesti, animazioni e segni. `web/ui.ts` governa le modalità. `web/main.ts` collega i servizi comuni.
 - Con Node 24, eseguire `node --test games/chess/tests/*.test.mjs`. Dopo `npm ci`, usare `VITE_STATIC_DEMO=1 npm run dev` per provare gli scacchi o `npm run dev:game` con Emscripten per l’intera raccolta.

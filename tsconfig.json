@@ -18,7 +18,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["games/ruscello/web/main.ts"],
   "include": [
     "apps/web/src/**/*.ts",
     "shared/**/*.ts",

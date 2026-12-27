@@ -43,7 +43,7 @@ function doctor() {
 function buildWasm() {
   if (spawnSync('emcmake', ['cmake', '--version'], {stdio: 'ignore'}).status !== 0)
     throw new Error(sdkHelp);
-  run('emcmake', ['cmake', '-S', '.', '-B', 'build/wasm', '-DCMAKE_BUILD_TYPE=Release', '-DRUSCELLO_BUILD_TESTS=OFF']);
+  run('emcmake', ['cmake', '-S', '.', '-B', 'build/wasm', '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF']);
   run('cmake', ['--build', 'build/wasm', '--target', 'marble_wasm', '--parallel']);
   run('python3', ['tools/build/copy_marble_wasm.py']);
 }
@@ -55,7 +55,7 @@ function runGameServer(viteMode) {
   const service = spawn(process.execPath,['tools/results/service.mjs'],{stdio:'inherit',env:serviceEnv});
   const viteArgs = ['node_modules/vite/bin/vite.js',...(viteMode?[viteMode]:[]),'--config','apps/web/vite.config.ts',
     '--host','127.0.0.1','--strictPort', ...(viteMode==='preview'?['--port','4173']:['--port','5173']), ...process.argv.slice(3)];
-  const vite = spawn(process.execPath,viteArgs,{stdio:'inherit',env:{...process.env,VITE_RUSCELLO_UI_ONLY:'0',VITE_MARBLE_ONLY:mode==='marble'?'1':'0'}});
+  const vite = spawn(process.execPath,viteArgs,{stdio:'inherit',env:{...process.env,VITE_MARBLE_ONLY:mode==='marble'?'1':'0'}});
   const stop = () => {service.kill('SIGTERM');vite.kill('SIGTERM');};
   process.once('SIGINT',stop); process.once('SIGTERM',stop);
   service.once('error',error=>{console.error(`Results service: ${error.message}`);vite.kill('SIGTERM');});
@@ -73,7 +73,7 @@ try {
     else if (mode === 'ui') {
       run(process.execPath, ['node_modules/vite/bin/vite.js', '--config', 'apps/web/vite.config.ts',
         '--host', '127.0.0.1', ...process.argv.slice(3)],
-        {...process.env, VITE_RUSCELLO_UI_ONLY: mode === 'ui' ? '1' : '0'});
+        process.env);
     } else if (mode !== 'wasm') throw new Error('Usa doctor, wasm, game, marble, preview o ui.');
   }
 } catch (error) {

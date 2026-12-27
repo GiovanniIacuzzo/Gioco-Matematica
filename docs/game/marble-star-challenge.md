@@ -6,14 +6,7 @@
 - Configurazioni di livello: `games/marble/web/levels.ts`. Core indipendente:
   `games/marble/core`; parser, campionamento e renderer sono in
   `games/marble/web`.
-- Il menu, la sessione squadra e il servizio `results/` sono condivisi con
-  Ruscello. La partecipazione di un gioco si completa quando tutti e tre i
-  livelli hanno un tentativo valido concluso. Il completamento della sessione
-  squadra è invece un'azione esplicita separata.
-- I tentativi non validi non entrano nel totale. Per ogni livello si seleziona
-  il miglior tentativo valido; a parità si conserva quello concluso prima,
-  quindi l'ID lessicograficamente minore. Punteggio gioco 0–300, raccolta
-  0–600; un livello mai giocato è `null`, distinto dal punteggio zero.
+- Le tre piste qui descritte appartengono al tutorial. Le cinque prove di gara seguono le [regole del torneo](../torneo.md).
 
 ## Sintassi delle funzioni
 
@@ -80,9 +73,9 @@ conclusione manuale. Un timeout reale della scheda non cambia il moto.
 La stessa polilinea campionata viene passata al core C++ e disegnata dal
 canvas. Il ridimensionamento cambia soltanto la trasformazione di rendering.
 Le collisioni sono in C++20 nativo e tramite C ABI/Wasm (`marble_core` e
-`marble_wasm`); Ruscello mantiene il proprio core e Worker.
+`marble_wasm`).
 
-## Livelli e percorsi di riferimento verificati
+## Tutorial e percorsi di riferimento verificati
 
 Tutte le stelle sono centrate sulle superfici dei percorsi indicati. Gli
 ostacoli sono segmenti immobili non attraversabili. Le prove native riportano
@@ -119,12 +112,6 @@ lo stesso scenario nativo. Il confronto dello stato a 60 passi (prima dei
 contatti) è stretto; a fine livello verifica identità delle stelle e registra
 posizione e durata senza imporre parità, perché sequenze di urti ripetuti sono
 sensibili a differenze floating-point e tali quantità non determinano il
-punteggio. `tests/e2e/marble.mjs` usa il modulo Wasm in browser;
-la prova di produzione usa anche WebKit e ricarica offline.
+punteggio.
 
-Non sono implementati attrito viscoso, rotazione, corpi multipli, ostacoli
-mobili, pareti di contenimento al bordo, un risolutore esatto per simultanei
-contatti multipli o la persistenza dello stato fisico durante una ricarica.
-Le curve sono superfici statiche durante il tentativo. I risultati restano
-dati client e il servizio locale valida coerenza e idempotenza, non è un
-meccanismo anti-cheat.
+Il modello del tutorial trascura attrito viscoso e rotazione. Le superfici restano fisse durante il lancio. La ricarica della pagina interrompe la simulazione.

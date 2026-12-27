@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { precache } from '../../apps/web/service-worker.mjs';
 
-const root = 'https://school.example/games/ruscello/';
-const files = ['index.html', 'assets/physics.worker-123.js', 'wasm/ruscello.js', 'wasm/ruscello.wasm'];
+const root = 'https://school.example/Gioco-Matematica/';
+const files = ['index.html', 'assets/physics.worker-123.js', 'wasm/marble.js', 'wasm/marble.wasm'];
 const prefix = 'ruscello:' + root + ':';
 
 function environment() {
@@ -62,14 +62,14 @@ test('cached navigation, worker JS and Wasm work offline across a complete updat
 
   const update = lifecycle(storage, 'next');
   for (const file of files) storage.network.set(root + file, 'next:' + file);
-  storage.network.delete(root + 'wasm/ruscello.wasm');
+  storage.network.delete(root + 'wasm/marble.wasm');
   await assert.rejects(update.stage('install'), /Missing/);
   assert.deepEqual(await storage.keys(), ['unrelated', prefix + 'first']);
-  assert.equal(await old.load('wasm/ruscello.wasm'), 'first:wasm/ruscello.wasm');
+  assert.equal(await old.load('wasm/marble.wasm'), 'first:wasm/marble.wasm');
 
-  storage.network.set(root + 'wasm/ruscello.wasm', 'next:wasm/ruscello.wasm');
+  storage.network.set(root + 'wasm/marble.wasm', 'next:wasm/marble.wasm');
   await update.stage('install');
-  assert.equal(await old.load('wasm/ruscello.wasm'), 'first:wasm/ruscello.wasm');
+  assert.equal(await old.load('wasm/marble.wasm'), 'first:wasm/marble.wasm');
   await update.stage('activate');
   storage.network.clear();
   assert.deepEqual(await storage.keys(), ['unrelated', prefix + 'next']);

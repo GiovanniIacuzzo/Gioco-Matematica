@@ -28,7 +28,7 @@
       "inherits": "native-debug",
       "binaryDir": "${sourceDir}/build/native-asan",
       "cacheVariables": {
-        "RUSCELLO_SANITIZERS": "ON"
+        "GAMES_SANITIZERS": "ON"
       }
     }
   ],

@@ -19,12 +19,12 @@ export default defineConfig(({command}) => {
   return {
     root: 'apps/web',
     base: './',
-    define: { __RUSCELLO_ENGINE_PATH__: JSON.stringify(enginePath), __MARBLE_ENGINE_PATH__: JSON.stringify(enginePath), 'import.meta.env.VITE_RUSCELLO_REVISION': JSON.stringify(revision) },
+    define: { __MARBLE_ENGINE_PATH__: JSON.stringify(enginePath), 'import.meta.env.VITE_GAME_REVISION': JSON.stringify(revision) },
     server: { proxy: {'/api/results': {target:'http://127.0.0.1:4174',changeOrigin:false}} },
     preview: { proxy: {'/api/results': {target:'http://127.0.0.1:4174',changeOrigin:false}} },
     build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
     plugins: [{
-      name: 'ruscello-offline',
+      name: 'matematica-offline',
       apply: 'build',
       closeBundle() {
         for (const ext of ['js', 'wasm'])

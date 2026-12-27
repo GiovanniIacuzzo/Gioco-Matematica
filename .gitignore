@@ -1,6 +1,16 @@
-.nvmrc
-results/
-node_modules/
-build/
-cmake/
+# Local dependencies, build output and generated browser engine
+node_modules
+/build/
+/apps/web/dist/
+/apps/web/public/wasm/*.js
+/apps/web/public/wasm/*.wasm
+
+# Local sessions and development files
+/results/
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+*.pyc
 .DS_Store

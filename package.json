@@ -15,7 +15,7 @@
     "test": "node --experimental-strip-types --test tests/contracts/*.test.mjs games/*/tests/*.test.mjs",
     "test:marble": "node --test games/marble/tests/*.test.mjs",
     "dev:marble": "node tools/build/game.mjs marble",
-    "validate": "python3 tools/content/validate_content.py",
+    "validate": "npm run build:wasm && npm test && npm run build",
     "doctor": "node tools/build/game.mjs doctor",
     "build:wasm": "node tools/build/game.mjs wasm",
     "dev:game": "node tools/build/game.mjs game"

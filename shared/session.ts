@@ -58,7 +58,7 @@ export function newSharedSession(teamName: string, id: string = crypto.randomUUI
     gameId: 'collection',
     sessionId: id,
     teamName,
-    codeRevision: import.meta.env?.VITE_RUSCELLO_REVISION ?? 'working',
+    codeRevision: import.meta.env?.VITE_GAME_REVISION ?? 'working',
     state: 'active',
     startedAt: new Date().toISOString(),
     finalizedAt: null,

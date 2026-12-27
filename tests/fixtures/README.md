@@ -1,5 +1,4 @@
-# fixtures
+# Compatibilità dei risultati
 
-Dati piccoli e riproducibili, con provenienza e risultati attesi.
-
-Nessun test di questa categoria ancora eseguito.
+`session-v1.json` è un esempio del formato storico. I test del servizio
+risultati lo usano per verificare la lettura delle sessioni precedenti.
