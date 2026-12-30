@@ -1,3 +1,4 @@
+import {authenticated} from '../../../../shared/session/profile.ts';
 import { report } from '../../../../shared/score';
 import {
   archiveTeam,
@@ -10,8 +11,10 @@ const home = () => new URL('./', document.baseURI).href;
 export function exportStation() {
   const link = document.createElement('a');
   link.download = 'Postazione-' + new Date().toISOString().replaceAll(':', '-') + '.json';
+  const key=authenticated()?'matematica:cup:v4':storageKey;
+  const stores=backupData().map(data=>Object.fromEntries(Object.entries(data).map(([k,v])=>[k.replace(storageKey,key),v])));
   link.href = URL.createObjectURL(
-    new Blob([JSON.stringify({ date: new Date(), storageKey, stores: backupData() }, null, 2)], {
+    new Blob([JSON.stringify({ date: new Date(), storageKey:key, stores }, null, 2)], {
       type: 'application/json',
     }),
   );
@@ -24,7 +27,7 @@ export function installRecovery() {
   modal.id = 'station-panel';
   modal.innerHTML = `<form method="dialog"><div class="station-tag">GESTIONE POSTAZIONE</div>
  <h2 id="station-title"></h2><p id="station-info"></p><p id="station-error" role="alert"></p>
- <button type="button" id="station-confirm" autofocus></button>
+ <button type="button" id="station-confirm"></button>
  <button type="button" id="station-reload">Ricarica la squadra attuale</button>
  <button type="button" id="station-export">Esporta copia locale</button>
  <button type="submit" id="station-cancel">Annulla · Esc</button></form>`;
@@ -75,7 +78,7 @@ export function installRecovery() {
       }
     };
     if (!modal.open) modal.showModal();
-    get('confirm').focus();
+    get('cancel').focus();
   }
   document.addEventListener(
     'keydown',

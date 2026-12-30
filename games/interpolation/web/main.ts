@@ -1,3 +1,4 @@
+import {gameStore,scopedKey} from '../../../shared/session/profile.ts';
 import { briefing, deliveryPrompt, progressLine, updateClock } from '../../../shared/sprint.ts';
 import { beginRace, deliver, submitScore } from '../../../shared/round.ts';
 import { running, stages } from '../../../shared/cup.ts';
@@ -40,13 +41,13 @@ function warn() {
 }
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify(store));
+    gameStore().setItem(scopedKey(key), JSON.stringify(store));
   } catch {
     warn();
   }
 }
 try {
-  const raw = localStorage.getItem(key);
+  const raw = gameStore().getItem(scopedKey(key));
   if (raw) {
     const data = JSON.parse(raw);
     if (!Array.isArray(data.archive)) throw Error();

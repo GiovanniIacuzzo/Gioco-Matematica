@@ -16,6 +16,7 @@ test('source archive keeps build tools and excludes generated wasm and builds', 
       {encoding: 'utf8'}).trim().split('\n');
     for (const required of ['tools/results/service.mjs', '.nvmrc', 'cmake/CompilerOptions.cmake'])
       assert.ok(listing.includes('Gioco-Matematica/' + required), required);
+    assert.ok(!listing.some(path => path.includes("/Google-Locale/") || path.endsWith(".pem")));
     assert.ok(!listing.some(path => path.startsWith('Gioco-Matematica/apps/web/dist/')));
     assert.ok(!listing.some(path => path.startsWith("Gioco-Matematica/results/")));
     for (const file of ['copy_marble_wasm.py', 'game.mjs'])

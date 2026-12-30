@@ -1,3 +1,4 @@
+import {gameStore,scopedKey} from '../../../shared/session/profile.ts';
 import { atlas } from './atlas.ts';
 import { drawCode } from './mission.ts';
 export interface Result {
@@ -54,7 +55,7 @@ interface Book {
 }
 export function restore(): Book {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? 'null');
+    const raw = JSON.parse(gameStore().getItem(scopedKey(key)) ?? 'null');
     if (raw && Array.isArray(raw.rounds) && raw.records) return raw;
   } catch {
     /* Memory only if local storage is unavailable. */
@@ -63,7 +64,7 @@ export function restore(): Book {
 }
 export function save(book: Book) {
   try {
-    localStorage.setItem(key, JSON.stringify(book));
+    gameStore().setItem(scopedKey(key), JSON.stringify(book));
     return true;
   } catch {
     return false;

@@ -17,3 +17,11 @@ node_modules
 __pycache__/
 *.pyc
 .DS_Store
+
+# Private hosting inputs and local certificates
+.firebase/
+*.pem
+*.p12
+*.pfx
+*.key
+*firebase-adminsdk*.json

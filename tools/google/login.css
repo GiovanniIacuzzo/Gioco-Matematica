@@ -1,0 +1,126 @@
+#ingresso {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(#d2daee 1px, transparent 1.4px) 0 0/24px 24px,
+    #f2f6ff;
+  font: 16px/1.5 system-ui;
+  color: #192f58;
+  padding: 16px;
+  box-sizing: border-box;
+}
+#scheda {
+  width: min(100%, 440px);
+  min-width: 0;
+  background: white;
+  box-shadow: 0 24px 65px #182f611a;
+  border: 1px solid #dfe6f5;
+  border-radius: 26px;
+  overflow: hidden;
+  text-align: center;
+}
+#scheda svg {
+  width: 100%;
+  display: block;
+}
+#scheda h1 {
+  font-size: clamp(23px, 6vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -1px;
+  margin: 26px 0 12px;
+}
+#scheda p {
+  margin: 0 auto 20px;
+  max-width: 320px;
+}
+#scheda section {
+  padding: 0 20px 20px;
+}
+#scheda small {
+  display: block;
+  color: #465573;
+  font-size: 14px;
+  border-top: 1px solid #dde4ee;
+  margin-top: 20px;
+  padding-top: 16px;
+}
+#googleBtn {
+  display: flex;
+  justify-content: center;
+}
+#scheda button {
+  padding: 10px 24px;
+  background: #213667;
+  color: white;
+  border: 0;
+  border-radius: 30px;
+  font: inherit;
+  cursor: pointer;
+}
+#scheda [role='status'] {
+  font-size: 14px;
+  color: #42578a;
+  margin-top: 10px;
+}
+
+#scheda {
+  box-sizing: border-box;
+}
+#scheda section {
+  padding: 0 clamp(10px, 4vw, 20px) 18px;
+}
+#scheda label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+#scheda input {
+  width: 18px;
+  height: 18px;
+  accent-color: #324bc6;
+}
+#scheda details {
+  text-align: left;
+  font-size: 14px;
+  color: #364f75;
+}
+#scheda summary {
+  cursor: pointer;
+  text-align: center;
+  padding: 11px 0;
+  font-weight: 650;
+}
+#scheda details p {
+  margin: 8px auto;
+}
+#scheda [role='status']:empty {
+  display: none;
+}
+#googleBtn {
+  min-height: 44px;
+  min-width: 0;
+}
+#scheda small {
+  margin-top: 4px;
+  padding-top: 10px;
+}
+#scheda a {
+  color: #3349a4;
+}
+@media (max-height: 520px) {
+  #scheda svg {
+    height: 56px;
+    background: #213667;
+  }
+  #scheda h1 {
+    margin-top: 12px;
+  }
+  #ingresso {
+    padding: 6px;
+  }
+}

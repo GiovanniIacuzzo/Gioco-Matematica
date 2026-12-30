@@ -165,3 +165,7 @@ Copyright © 2026 Giovanni Giuseppe Iacuzzo.
 Il codice, la documentazione e le risorse grafiche originali di *Matematica in gioco* sono distribuiti con [licenza MIT](LICENSE). Puoi usare, modificare e ridistribuire il progetto anche per scopi commerciali. Conserva l’avviso di copyright e il testo della licenza nelle copie o nelle parti sostanziali che distribuisci.
 
 Le [componenti di terze parti](THIRD_PARTY_NOTICES.md) mantengono le rispettive licenze.
+
+## Edizione con accesso Google
+
+La demo pubblica su Pages è indipendente dalla versione con autenticazione. Per riprodurre la seconda in locale consulta [Collaudo Google](docs/google.md). Prima di aggiornare esporta i risultati della vecchia versione. Le due modalità non condividono automaticamente le partite.

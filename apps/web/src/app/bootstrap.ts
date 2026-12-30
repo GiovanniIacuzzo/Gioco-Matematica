@@ -1,3 +1,6 @@
+import {scenes} from './guide';
+import {addSummary} from './summary';
+import {authenticated,school} from '../../../../shared/session/profile.ts';
 import { defaultMinutes, durations, stageCount, emptyScores } from '../../../../shared/sprint.ts';
 import './sprint.css';
 import { createCup, running, deadlineOf } from '../../../../shared/cup';
@@ -51,7 +54,7 @@ function expire() {
     label.textContent = 'Tempo rimasto · ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   return false;
 }
-if (demo && import.meta.env.PROD && 'serviceWorker' in navigator)
+if (demo && !authenticated() && import.meta.env.PROD && 'serviceWorker' in navigator)
   void navigator.serviceWorker.register('./sw.js').catch(() => console.warn('Cache offline non disponibile'));
 const live = current?.cup && running(current.cup);
 if (expire() || (selected && live && selected.id !== live)) {
@@ -100,12 +103,12 @@ function showLobby() {
  <header><button class="logo" id="home"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#223568"/><path d="M6 36 Q30 36 40 14" stroke="#7ee8db" fill="none" stroke-width="3"/><circle cx="14" cy="27" r="5" fill="#fff"/><path fill="#ffca4c" d="m27 6 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Matematica in gioco</button>
  <button id="guide">Come si gioca</button><button data-recover class="rescue">↻ Ripristina</button></header>
  <section id="screen"></section>
- <footer><span>${demo ? 'Demo · Dati sul dispositivo' : 'Laboratorio di matematica'}</span><button id="manage">Gestisci postazione</button></footer>
+ <footer><span>${authenticated() ? (school()?'Scheda temporanea · Esporta prima di uscire':'Dispositivo personale · Solo in questo browser') : demo ? 'Demo · Dati sul dispositivo' : 'Laboratorio di matematica'}</span><button id="manage">Gestisci postazione</button></footer>
  <dialog id="admin" aria-labelledby="admin-title"><h2 id="admin-title">Postazione</h2>
- <p>I risultati comprendono le squadre salvate in questo browser. Il CSV include solo squadre che hanno avviato almeno un torneo.</p>
- <button id="csv">Esporta punteggi · CSV</button><button id="export-session">Esporta archivio del browser · JSON</button>
+ <p>I risultati comprendono le squadre salvate nella modalità corrente. Il CSV include solo squadre che hanno avviato almeno un torneo.</p>
+ <button id="csv">Esporta punteggi · CSV</button><button id="export-session">Esporta archivio locale · JSON</button>
  <button id="restore">Apri una sessione · JSON</button><input id="upload" type="file" accept=".json" hidden>
- <p id="help-restore">Seleziona il JSON di una squadra da Scarica risultato o dalla cartella results. L’archivio completo è solo per consultazione. ${demo ? 'La demo conserva i dati su questo dispositivo.' : 'Il servizio verifica il file prima di riaprirlo.'}</p>
+ <p id="help-restore">Seleziona il JSON di una squadra da Scarica risultato o dalla cartella results. L’archivio completo è solo per consultazione. ${authenticated() ? 'Apri solo file di provenienza nota.' : demo ? 'La demo conserva i dati su questo dispositivo.' : 'Il servizio verifica il file prima di riaprirlo.'}</p>
  <p id="file-error" role="alert"></p><button id="dismiss" class="cta">Chiudi</button></dialog></main>`;
   const $ = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const screen = $('screen');
@@ -129,6 +132,7 @@ function showLobby() {
     if (!file) return;
     $('restore').disabled = true;
     try {
+      if(file.size>2*1024*1024)throw Error('Il file supera il limite di 2 MiB.');
       await restoreResult(await file.text());
       location.replace('./');
     } catch (err) {
@@ -137,30 +141,6 @@ function showLobby() {
       $('restore').disabled = false;
     }
   };
-  const scenes = [
-    [
-      'Funzioni',
-      'Marble Star Challenge',
-      'Disegna una rampa e lancia la pallina.',
-      'Scegli una retta e cambia la pendenza. Guarda dove passa la pallina, poi correggi la pista per prendere le stelle.',
-      'Disegna la traiettoria',
-    ],
-    [
-      'Interpolazione',
-      'Curve Architect',
-      'Sposta i punti per modellare la pista.',
-      'Tocca il piano per aggiungere i punti blu. La curva li collega da sola. Raccogli le stelle e raggiungi il portale con meno punti possibili.',
-      'Collega i punti',
-    ],
-    [
-      'Logica e strategia',
-      'Scacco Tattico',
-      'Guadagna materiale e prevedi il matto.',
-      'Conquista materiale, prepara una combinazione e prevedi le risposte del rivale fino allo scacco matto.',
-      'Trova la mossa',
-    ],
-  ];
-
   function display(html: string) {
     screen.innerHTML = html;
     screen.classList.remove('enter');
@@ -174,10 +154,10 @@ function showLobby() {
  <div class="eyebrow"><i></i> Orientamento · Sfida a squadre</div>
  <h1>La matematica<br><em>si gioca.</em></h1>
  <p>${practice ? 'Allenatevi con Marble Star Challenge.' : 'Tre tornei a tempo, un solo punteggio.'} Scegliete un nome e provate a raggiungere <strong>100 punti</strong>.</p>
- <form id="team-form"><label for="team-name">Nome della squadra</label>
+ <form id="team-form"><label for="team-name">Nome della squadra · usa uno pseudonimo</label>
  <div class="input"><input id="team-name" maxlength="24" autocomplete="off" placeholder="Es. I Fuori Asse" required><button class="cta">Inizia →</button></div>
  <button type="button" class="suggest" id="suggest">⤨ &nbsp; Suggerisci un nome</button>
- <details class="settings"><summary>Codice e durata · <span id="event-summary"></span></summary><div><label>Codice gara<input id="event-code" maxlength="16" value="SFIDA"></label><label>Tempo per gioco<select id="event-time">${durations.map(n => `<option value="${n}" ${n === defaultMinutes ? 'selected' : ''}>${n} min · ${n === 5 ? 'Sprint' : n === 8 ? 'Standard' : 'Avanzato'}</option>`).join('')}</select></label></div><p>Usate lo stesso codice e la stessa durata per tutte le squadre. Aumentando il tempo cambiano anche le sfide.</p></details>
+ <details class="settings"><summary>Gara · <span id="event-summary"></span></summary><div><label>Codice gara<input id="event-code" maxlength="16" value="SFIDA"></label><label>Tempo per gioco<select id="event-time">${durations.map(n => `<option value="${n}" ${n === defaultMinutes ? 'selected' : ''}>${n} min · ${n === 5 ? 'Sprint' : n === 8 ? 'Standard' : 'Avanzato'}</option>`).join('')}</select></label></div><p>Usate lo stesso codice e la stessa durata per tutte le squadre. Aumentando il tempo cambiano anche le sfide.</p></details>
  <p id="team-error"  role="alert"></p></form></div>
  <section class="demo"><div id="cover"></div><div class="demo-buttons"></div></section></div>`);
     const name = document.querySelector<HTMLInputElement>('#team-name')!;
@@ -280,6 +260,7 @@ function showLobby() {
  <div id="game-cards"></div><div class="bottom"><button id="change-team" class="${done ? 'cta' : ''}">${done ? 'Nuova squadra →' : 'Cambia squadra'}</button>
  ${done ? '' : '<button id="finish-session">Concludi sessione</button>'}</div></div>`);
     text('lobby-team', s.teamName);
+    if(done)addSummary(document.querySelector<HTMLElement>('.dashboard')!,s);
     document.title = s.teamName + ' · Matematica in gioco';
     $('save-now').hidden = s.saveState === 'saved';
     $('save-now').onclick = () => void retry();

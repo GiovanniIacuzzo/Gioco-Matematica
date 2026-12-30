@@ -741,3 +741,18 @@ body:has(.arena) {
 }
 .arena .slots span {font-size: 12px; padding: 6px 0;}
 .arena .slots b {display:block; font-size:clamp(10px,1.1vw,13px);}
+
+.arena footer {flex-wrap:wrap; gap:10px}
+.arena footer button {min-height:44px}
+.arena :focus-visible,#scheda :focus-visible{outline:3px solid #3356c9;outline-offset:3px}
+.arena .learning{background:white;border:1px solid var(--line);padding:clamp(16px,4vw,36px);border-radius:22px;margin:20px auto;color:#213667;line-height:1.55}
+.learning strong{color:#3447bc}
+.arena .learning button{margin-top:12px;background:#23396d;color:white;padding:12px 18px}
+@media print{
+ body:has(.learning) :is(.arena > header,.arena > footer,.dashboard > :not(.learning),.learning button,.save-failure){display:none!important}
+ body:has(.learning),body:has(.learning) :is(.arena,#screen,.dashboard){display:block!important;background:white!important;overflow:visible!important;height:auto!important}
+ .learning{break-inside:avoid}
+}
+@media(prefers-reduced-motion:reduce){
+ .arena *,.phone-game *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

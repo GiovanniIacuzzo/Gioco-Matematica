@@ -720,3 +720,8 @@ body:has(.tactics) {
 @media(max-width:370px),(orientation:landscape) and (max-height:550px){
  .tactics nav:has(> button:nth-child(5)) button {font-size:11px;line-height:1.2}
 }
+@media (pointer:coarse) and (orientation:portrait){
+ .tactics header button,.tactics .panel button{min-height:44px;min-width:44px}
+ .tactics header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .tactics header{height:auto;min-height:52px;flex-wrap:wrap}
+}

@@ -165,3 +165,7 @@ Copyright © 2026 Giovanni Giuseppe Iacuzzo.
 The original code, documentation and artwork of *Matematica in gioco* are available under the [MIT License](LICENSE). You may use, modify and redistribute the project, including commercially. Keep the copyright notice and license text in copies or substantial portions you distribute.
 
 [Third-party components](THIRD_PARTY_NOTICES.md) retain their respective licenses.
+
+## Google sign-in edition
+
+The Pages demo and Google sign-in builds are separate. See [local checks](docs/google.md) for the Google build. Export previous results before upgrading. Existing matches are not imported automatically.

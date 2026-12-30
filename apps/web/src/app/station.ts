@@ -1,3 +1,4 @@
+import {authenticated} from '../../../../shared/session/profile.ts';
 import { official } from '../../../../shared/cup';
 import { demo } from '../../../../shared/session';
 import {
@@ -82,6 +83,7 @@ export function exportScores() {
 }
 export function saveLabel(s: SharedSession) {
   if (temporary()) return 'Solo in questa scheda · Tienila aperta';
+  if(authenticated())return 'Salvato su questo dispositivo';
   if (demo) return 'Demo · Salvato solo nel browser';
   if (s.cup && !Object.keys(s.cup.rounds).length) return 'Allenamento · Nessuna gara avviata';
   if (s.saveState === 'saved') return 'Salvato su questo computer';

@@ -1,3 +1,4 @@
+import {gameStore,scopedKey} from '../../../shared/session/profile.ts';
 import { piece } from './pieces.ts';
 import { createBoard, colors, pretty, color } from './board.ts';
 import {
@@ -139,7 +140,7 @@ export function mount(api: Api) {
     const key = 'tactics:v2:' + api.key + ':' + mode + ':' + (race ? api.heat()!.start : 0);
     let raw = null;
     try {
-      raw = localStorage.getItem(key);
+      raw = gameStore().getItem(scopedKey(key));
     } catch {}
     const match = restore(list, raw, race);
     const games = match.games;
@@ -173,7 +174,7 @@ export function mount(api: Api) {
     let ink = 0;
     function save() {
       try {
-        localStorage.setItem(key, JSON.stringify(match));
+        gameStore().setItem(scopedKey(key), JSON.stringify(match));
       } catch {
         get('warning').textContent = 'Memoria non disponibile. La posizione non verrà ripristinata.';
       }
