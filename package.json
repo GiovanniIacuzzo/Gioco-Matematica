@@ -28,5 +28,8 @@
   "overrides": {
     "rollup": "4.69.3",
     "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
   }
 }

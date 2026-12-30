@@ -7,8 +7,11 @@ node_modules
 
 # Local sessions and development files
 /results/
+/Google-Locale/
 .env
 .env.*
+.env.local
+.env.*.local
 !.env.example
 *.log
 __pycache__/
