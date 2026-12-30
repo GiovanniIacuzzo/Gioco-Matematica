@@ -17,7 +17,12 @@ export const policy = {
     "worker-src 'self' blob:",
   ].join('; '),
 };
-export function hosting(site) {
+export function hosting(site, strict = false) {
+  const active = { ...policy };
+  if (strict) {
+    active['Content-Security-Policy'] += '; ' + active['Content-Security-Policy-Report-Only'];
+    delete active['Content-Security-Policy-Report-Only'];
+  }
   const entries = (values) => Object.entries(values).map(([key, value]) => ({ key, value }));
   const cache = (source, value) => ({ source, headers: entries({ 'Cache-Control': value }) });
   return {
@@ -26,9 +31,10 @@ export function hosting(site) {
       public: 'public',
       ignore: ['**/.*', '**/node_modules/**', '**/*.pem', '**/*.map'],
       headers: [
-        { source: '**', headers: entries(policy) },
+        { source: '**', headers: entries(active) },
         cache('/', 'no-cache'),
         cache('/index.html', 'no-cache'),
+        cache('/privacy.html', 'no-cache'),
         cache('/wasm/**', 'no-cache'),
         cache('/assets/**', 'public, max-age=31536000, immutable'),
       ],

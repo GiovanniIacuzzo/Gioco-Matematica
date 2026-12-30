@@ -76,3 +76,14 @@ test('Production policy protects framing and leaves Google script restrictions i
     ),
   );
 });
+
+test('Strict CSP is opt-in and does not change the default policy',()=>{
+ const headers=strict=>Object.fromEntries(hosting('test',strict).hosting.headers[0].headers.map(({key,value})=>[key,value]));
+ const strict=headers(true);
+ const csp=strict['Content-Security-Policy'];
+ assert.match(csp,/frame-ancestors 'none'/);
+ assert.match(csp,/script-src 'self' 'wasm-unsafe-eval' https:\/\/accounts.google.com\/gsi\/client/);
+ assert.ok(!csp.includes("'unsafe-eval'"));
+ assert.ok(!strict['Content-Security-Policy-Report-Only']);
+ assert.ok(headers(false)['Content-Security-Policy-Report-Only']);
+});

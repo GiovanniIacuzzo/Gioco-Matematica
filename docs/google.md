@@ -18,3 +18,11 @@ La separazione dei profili nel browser riduce gli scambi accidentali, non proteg
 - Controllare MFA degli amministratori, IAM, domini OAuth e Firebase, provider, quote e avvisi di spesa. Verificare i servizi effettivamente attivi, le rispettive regole e l'eventuale compatibilità con App Check. Non abilitare blocchi senza prima osservare le richieste legittime.
 - Configurare manualmente su GitHub regole del ramo e segnalazioni private. Se CodeQL è già in configurazione predefinita scegliere una sola modalità prima di attivare il workflow personalizzato.
 - Il risultato stampabile è didattico. Una classifica centralizzata richiede un servizio che convalidi identità, prove, orari e consegne. Questa versione non lo attiva.
+
+## Controllo della CSP senza servizi aggiuntivi
+
+Dalla radice del progetto genera l'anteprima con `node tools/google/prepara-hosting.mjs --strict-csp` e avvia `node tools/google/preview.mjs`. Apri http://localhost:5178/?csp=check per abilitare il contatore nella scheda di prova. Usa lo stesso suffisso sull'URL del canale di anteprima Firebase. Il contatore mostra le direttive distinte osservate dopo il caricamento dello script, senza raccogliere URL, account o punteggi. Il pulsante Termina verifica rimuove i dati diagnostici. In caso di pagina vuota controlla la console del browser, perché lo script stesso potrebbe non essersi avviato.
+
+Verifica in Safari e Chrome l'accesso, il caricamento del motore, i tre tutorial, un torneo, la stampa e l'uscita. Per tornare alla modalità di osservazione ripeti la generazione senza il parametro --strict-csp. Ogni generazione sostituisce la configurazione della cartella generata. Prima del deploy controlla l'ultima riga del comando. Non serve un servizio di raccolta dei report.
+
+La pagina /privacy.html descrive i dati e l'uso didattico. Non contiene contatti personali né sostituisce l'informativa del titolare. Fonte per il trattamento tecnico di Firebase e per i periodi indicati dal fornitore: https://firebase.google.com/support/privacy

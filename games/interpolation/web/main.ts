@@ -1,4 +1,4 @@
-import {gameStore,scopedKey} from '../../../shared/session/profile.ts';
+import {openHistory} from './storage.ts';
 import { briefing, deliveryPrompt, progressLine, updateClock } from '../../../shared/sprint.ts';
 import { beginRace, deliver, submitScore } from '../../../shared/round.ts';
 import { running, stages } from '../../../shared/cup.ts';
@@ -23,7 +23,7 @@ import {
 import { target, score } from './model.ts';
 import { Flight, physics } from './physics.ts';
 import { board, coords } from './render.ts';
-import { merge, better, type Store, type Team, type Race } from './session.ts';
+import { merge, better, type Team, type Race } from './session.ts';
 declare const __MARBLE_ENGINE_PATH__: string;
 mount({ title: 'Curve Architect', editor: layout });
 document.title = 'Curve Architect';
@@ -34,36 +34,7 @@ const txt = (id: string, s: unknown) => {
   $(id).textContent = String(s);
 };
 const canvas = document.querySelector<HTMLCanvasElement>('#marble-board')!;
-const key = 'curve-architect-v2-app';
-let store: Store = { ranking: [], archive: [] };
-function warn() {
-  txt('warning', 'Salvataggio locale non disponibile. Esporta i risultati prima di uscire.');
-}
-function save() {
-  try {
-    gameStore().setItem(scopedKey(key), JSON.stringify(store));
-  } catch {
-    warn();
-  }
-}
-try {
-  const raw = gameStore().getItem(scopedKey(key));
-  if (raw) {
-    const data = JSON.parse(raw);
-    if (!Array.isArray(data.archive)) throw Error();
-    store = { ...data, ranking: merge([], data.ranking) };
-  }
-} catch {
-  warn();
-}
-function archive() {
-  if (store.team) {
-    delete store.team.race;
-    store.archive.push(store.team);
-    delete store.team;
-  }
-  save();
-}
+const {store,save,archive}=openHistory(()=>txt('warning','Salvataggio locale non disponibile. Esporta i risultati prima di uscire.'));
 let engineFailed = false;
 let mode = 0,
   index = 0,

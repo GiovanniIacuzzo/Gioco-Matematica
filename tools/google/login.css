@@ -124,3 +124,11 @@
     padding: 6px;
   }
 }
+#scheda .privacy, .arena footer .privacy {display:inline-flex;align-items:center;min-height:44px;font-weight:650;font-size:14px;color:#2547a1;text-underline-offset:3px}
+#scheda #device {background:#f2f6ff;border:0;border-radius:12px;padding:10px 12px;margin:12px auto 4px;max-width:330px}
+#scheda #personal {flex:none}
+#scheda label {font-weight:600;line-height:1.3;margin-bottom:8px}
+#policy-check{position:fixed;z-index:10000;right:6px;bottom:6px;max-width:94vw;background:#142b50;color:white;font:13px/1.5 system-ui;border-radius:10px;padding:6px 12px}
+#policy-check summary{cursor:pointer}
+#policy-check div{white-space:pre-line;max-height:30vh;overflow:auto;margin:8px 0}
+#policy-check button{padding:6px;background:white;color:#142b50}

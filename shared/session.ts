@@ -1,5 +1,6 @@
 import { advances, closeHeat, official, running, validCup, validOfficial, type Cup } from './cup.ts';
-export const demo = import.meta.env?.VITE_STATIC_DEMO === '1';
+import {send,notice} from './session/sync.ts';
+export {demo,syncArchived} from './session/sync.ts';
 import { report } from './score.ts';
 import { gameCatalog, type CatalogGameId } from './catalog.ts';
 import type {SharedSession,SharedAttempt} from './session/types.ts';
@@ -16,10 +17,6 @@ export function readSharedSession(): SharedSession | undefined {
 }
 function same(a: SharedSession, b: SharedSession) {
   return JSON.stringify({ ...a, saveState: null }) === JSON.stringify({ ...b, saveState: null });
-}
-function notice(message: string, session?: SharedSession) {
-  if (typeof window !== 'undefined' && window.dispatchEvent)
-    window.dispatchEvent(new CustomEvent('station-save', { detail: { message, session } }));
 }
 export function saveSharedSession(s: SharedSession) {
   // Existing games and delayed callbacks must never reactivate a detached team.
@@ -161,39 +158,6 @@ export function scoreSummary(s: SharedSession) {
     .filter((game) => s.games[game.id])
     .map((game) => ({ game, participation: s.games[game.id] }));
 }
-async function send(s: SharedSession, foreground = false) {
-  if (demo || (s.cup && !Object.keys(s.cup.rounds).length)) return true;
-  const revision = s.revision;
-  try {
-    const r = await fetch('/api/results', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(s.cup ? official(s) : s),
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!r.ok) {
-      if (
-        foreground &&
-        readSharedSession()?.sessionId === s.sessionId &&
-        readSharedSession()?.revision === revision &&
-        [400, 409, 413].includes(r.status)
-      )
-        notice(
-          r.status === 409
-            ? 'Conflitto tra versioni. Esporta la copia prima di ricaricare.'
-            : 'Il servizio ha rifiutato il risultato. Esporta la copia.',
-          s,
-        );
-      return false;
-    }
-    const x = await r.json();
-    return (
-      x.saved === true && x.sessionId === s.sessionId && x.revision === revision && s.revision === revision
-    );
-  } catch {
-    return false;
-  }
-}
 export async function restoreResult(raw: string) {
   if (rawSession()) throw Error('Cambia squadra prima di aprire un file.');
   const parsed = JSON.parse(raw);
@@ -232,28 +196,4 @@ export async function persistSharedSession(s: SharedSession) {
     notice('saved');
   }
   return saved;
-}
-let syncing = false;
-export async function syncArchived() {
-  if (syncing) return;
-  syncing = true;
-  try {
-    for (const store of stores()) {
-      const keys = Array.from({ length: store.length }, (_, i) => store.key(i)).filter(
-        (k): k is string => !!k?.startsWith(archivePrefix),
-      );
-      for (const key of keys) {
-        try {
-          const s = JSON.parse(store.getItem(key)!) as SharedSession;
-          if (s?.state !== 'completed' || s.saveState !== 'pending' || key !== archivePrefix + s.sessionId)
-            continue;
-          if (await send(s)) store.setItem(key, JSON.stringify({ ...s, saveState: 'saved' }));
-        } catch {
-          /* Preserve unreadable backups for manual export. */
-        }
-      }
-    }
-  } finally {
-    syncing = false;
-  }
 }

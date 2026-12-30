@@ -756,3 +756,25 @@ body:has(.arena) {
 @media(prefers-reduced-motion:reduce){
  .arena *,.phone-game *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Common controls for the three challenges. No change to board coordinates. */
+body.marble-page {background:radial-gradient(ellipse at 82% 0%,#e6ecff,transparent 58%),#f4f7fc}
+.marble-app:not(:has(#node-form)){--race-start:#17295d;--race-end:#304bb3;--race-accent:#ffcf56}
+.marble-app:has(#node-form){--race-start:#123758;--race-end:#096566;--race-accent:#74f1d8}
+body .marble-app .meter,body.phone-mode .marble-app .phone-game .meter{
+ background:linear-gradient(112deg,var(--race-start),var(--race-end));
+ box-shadow:inset 4px 0 var(--race-accent),0 4px 14px #1e34581a;
+ font-variant-numeric:tabular-nums
+}
+body .marble-app #progress{color:#e2eefc}
+body .marble-app .plot,body .tactics #board{box-shadow:0 10px 24px #172f5614,0 0 0 1px #172f5614}
+body .marble-app :is(button,input,select):focus-visible{outline:3px solid #3356c9;outline-offset:1px}
+body .marble-app #timer:not(:empty),body .tactics #timer:not(:empty){font-variant-numeric:tabular-nums}
+body .tactics .panel{border-top:4px solid #19705b;box-shadow:0 10px 26px #142f5912}
+body .tactics .task h1{letter-spacing:-.025em;color:#162d50}
+body .tactics #material{border-radius:12px;background:#eff8f5;color:#174e43}
+body .tactics #material :is(#captures,#gain){color:#174e43}
+body .tactics #feedback:not(:empty){border-radius:10px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){
+ .marble-app *, .tactics *{transition:none!important;scroll-behavior:auto!important}
+}

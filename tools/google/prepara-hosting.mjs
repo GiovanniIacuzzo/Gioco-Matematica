@@ -64,6 +64,7 @@ writeFileSync(
 );
 const { apiKey, authDomain, projectId, appId } = f;
 check(authDomain === projectId + '.firebaseapp.com', 'Controlla authDomain.');
+cpSync(join(home,'diagnostics.js'),join(root,'diagnostics.js'));
 cpSync(join(home, 'login.css'), join(root, 'login.css'));
 writeFileSync(
   join(root, 'accesso.js'),
@@ -103,6 +104,7 @@ for (const name of [
   );
   cpSync(source, join(pub, name));
 }
+cpSync(join(home,'privacy.html'),join(pub,'privacy.html'));
 for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) cpSync(join(src, name), join(pub, name));
 await build({
   configFile: false,
@@ -121,5 +123,7 @@ process.chdir(src);
 if (existsSync(marker)) rmSync(out, { force: true, recursive: true });
 cpSync(join(root, 'dist'), out, { recursive: true });
 writeFileSync(marker, 'Cartella generata. Non aggiungere file personali.');
-writeFileSync(join(bundle, 'firebase.json'), JSON.stringify(hosting(projectId), null, 2));
+writeFileSync(join(bundle, 'firebase.json'), JSON.stringify(hosting(projectId,process.argv.includes('--strict-csp')), null, 2));
 console.log('Anteprima pronta in ' + bundle + '. Nessuna pubblicazione effettuata.');
+
+console.log(process.argv.includes('--strict-csp')?'CSP estesa attiva. Collaudare prima in anteprima.':'CSP estesa in osservazione.');

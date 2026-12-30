@@ -1,10 +1,14 @@
 import { chromium } from 'playwright';
+import { hosting } from './google/policy.mjs';
 import { preview } from 'vite';
 import assert from 'node:assert/strict';
+const headers = Object.fromEntries(
+  hosting('test', true).hosting.headers[0].headers.map(({ key, value }) => [key, value]),
+);
 const server = await preview({
   configFile: false,
   root: 'apps/web',
-  preview: { host: '127.0.0.1', port: 4182, strictPort: true },
+  preview: { headers, host: '127.0.0.1', port: 4182, strictPort: true },
 });
 let browser;
 try {
@@ -12,6 +16,14 @@ try {
   const page = await browser.newPage({ hasTouch: true, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (message) => {
+    if (message.text().startsWith('CSP-TEST ')) errors.push(message.text());
+  });
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (e) =>
+      console.error('CSP-TEST ' + e.effectiveDirective),
+    ),
+  );
   const url = 'http://127.0.0.1:4182/';
   for (const [width, height] of [
     [1366, 800],

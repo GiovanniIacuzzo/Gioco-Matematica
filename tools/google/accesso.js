@@ -1,3 +1,5 @@
+import {monitorPolicy} from './diagnostics.js';
+monitorPolicy();
 import './login.css';
 import { bindProfile, school, clearProfile, gameStore } from '../../shared/session/profile.ts';
 const modeKey = 'mig:device-mode';
@@ -24,7 +26,7 @@ root.innerHTML = `
 <label><input id="personal" type="checkbox"> Dispositivo personale · conserva i risultati</label><div id="googleBtn"></div><div role="status">Verifica della sessione…</div><button hidden>Riprova</button>
 <small id="device"></small>
 <details><summary>Come si gioca</summary><p>Scegli un nome di fantasia e prova i tutorial. Solo i tre tornei a tempo contano per il punteggio. Prima di uscire esporta il risultato dal menu.</p></details>
-<details><summary>Privacy e dati di gioco</summary><p>Google e Firebase Authentication gestiscono l'accesso. Il gioco usa un identificatore derivato dall'account per separare i dati nel browser. I punteggi non vengono sincronizzati tra dispositivi.</p><p>Su un computer condiviso lascia la casella vuota. I file scaricati restano sul dispositivo. Uscire dal gioco non disconnette Google dagli altri siti.</p><p><a href="https://policies.google.com/privacy?hl=it" target="_blank" rel="noopener noreferrer">Privacy di Google</a></p></details>
+<a class="privacy" href="/privacy.html" target="_blank" rel="noopener noreferrer">Dati di gioco e privacy ↗</a>
 </section></div></main>`;
 const status = root.querySelector('[role=status]'),
   retry = root.querySelector('button'),
@@ -118,7 +120,13 @@ function addExit() {
       alert('Uscita non riuscita. Riprova.');
     }
   };
-  footer.append(exit);
+  const privacy=document.createElement('a');
+  privacy.className='privacy';
+  privacy.href='/privacy.html';
+  privacy.target='_blank';
+  privacy.rel='noopener noreferrer';
+  privacy.textContent='Dati di gioco e privacy ↗';
+  footer.append(privacy,exit);
   if (!school()) {
     const remove = document.createElement('button');
     remove.textContent = 'Cancella dati locali';
